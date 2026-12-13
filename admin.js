@@ -23,12 +23,18 @@ async function api(path, opts) {
 
 async function boot() {
   const s = await api("/api/admin/session");
-  if (s.ok && s.body && s.body.ok) return loadOrders();
+  if (s.body && s.body.configured === false) {
+    $("loginError").textContent = "الدخول مش متظبط على السيرفر. محتاج إعداد كلمة المرور.";
+    $("loginError").hidden = false;
+    return show("loginView");
+  }
+  if (s.ok && s.body && s.body.authenticated === true) return loadOrders();
   show("loginView");
 }
 
 async function loadOrders() {
   const r = await api("/api/admin/orders");
+  if (r.status === 401 || r.status === 403) return show("loginView");
   if (!r.ok || !r.body.ok) return fail("مش قادر أجيب الطلبات. جرّب تحديث الصفحة.");
   const rows = r.body.orders || [];
   $("ordersCount").textContent = String(rows.length);
