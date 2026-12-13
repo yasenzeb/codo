@@ -289,7 +289,7 @@ const STATUS = {
   done:    ['خلص', 'done'],
   idle:    ['من غير تقرير', '']
 };
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AR = (d) => {
   try { return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(d)); }
   catch (e) { return String(d || ''); }
@@ -304,7 +304,7 @@ function roomEl(dep) {
   b.className = 'room' + (dep.archive ? ' archive' : '');
   b.type = 'button';
   b.setAttribute('aria-label', dep.name + ' — ' + st[0]);
-  const crew = (dep.crew || []);
+  const crew = Array.isArray(dep.crew) ? dep.crew.filter(c => c && typeof c === 'object') : [];
   const bots = crew.length
     ? '<div class="bots">' + crew.map(c =>
         '<div class="bot">' +
@@ -346,10 +346,13 @@ function render(data) {
 
   const bld = document.getElementById('building');
   bld.innerHTML = '<div class="corridor" aria-hidden="true"></div>';
-  (data.rows || []).forEach((row) => {
+  const rows = Array.isArray(data.rows) ? data.rows : [];
+  rows.forEach((row) => {
+    if (!row || typeof row !== 'object') return;
+    const deps = Array.isArray(row.departments) ? row.departments : [];
     const r = document.createElement('div');
     r.className = 'row';
-    (row.departments || []).forEach(d => r.appendChild(roomEl(d)));
+    deps.forEach(d => { if (d && typeof d === 'object') r.appendChild(roomEl(d)); });
     bld.appendChild(r);
     if (row.band) {
       const s = document.createElement('div');
