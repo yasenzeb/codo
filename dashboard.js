@@ -31,6 +31,10 @@ const I18N = {
     desc_rejected: "This order has been rejected. Please check your phone or email for details or reach out to support.",
     status_suspended: "On Hold",
     desc_suspended: "This order is currently suspended/on hold. We might need extra details to proceed.",
+    status_analyzed: "Analyzed",
+    desc_analyzed: "The analysis is ready. The score, the plan and the recommendations are below.",
+    status_pending_analysis: "Analyzing",
+    desc_pending_analysis: "Your order arrived and the analysis is running. Results appear here as soon as they are ready.",
     // New specs translations
     lblProjectDesc: "Project Description",
     lblBudgetRange: "Budget",
@@ -64,10 +68,10 @@ const I18N = {
     aiRecommendation: "توصية الذكاء الاصطناعي",
     keyFeatures: "الميزات التقنية المقترحة:",
     swotTitle: "تحليل SWOT للمشروع",
-    swotStrengths: "نقاط القوة (Strengths)",
-    swotWeaknesses: "نقاط الضعف (Weaknesses)",
-    swotOpportunities: "الفرص المتاحة (Opportunities)",
-    swotThreats: "التهديدات والمخاطر (Threats)",
+    swotStrengths: "نقاط القوة",
+    swotWeaknesses: "نقاط الضعف",
+    swotOpportunities: "الفرص المتاحة",
+    swotThreats: "التهديدات والمخاطر",
     actionPlan: "خارطة الطريق التنفيذية (30 يوماً)",
     marketingPlan: "أفكار تسويق وجذب العملاء",
     seoTips: "توصيات تحسين محركات البحث والسرعة (SEO)",
@@ -79,6 +83,10 @@ const I18N = {
     desc_rejected: "تم رفض هذا الطلب. يرجى مراجعة بريدك الإلكتروني أو الاتصال بالدعم لمعرفة الأسباب.",
     status_suspended: "معلق مؤقتاً",
     desc_suspended: "تم تعليق طلبك مؤقتاً. ربما نحتاج إلى معلومات إضافية لتفعيل الطلب.",
+    status_analyzed: "تم التحليل",
+    desc_analyzed: "التحليل جاهز. التقييم والخطة والتوصيات ظاهرة تحت.",
+    status_pending_analysis: "جاري التحليل",
+    desc_pending_analysis: "طلبك وصل والتحليل شغال. النتايج هتظهر هنا أول ما تخلص.",
     // New specs translations
     lblProjectDesc: "وصف المشروع",
     lblBudgetRange: "الميزانية",
@@ -121,7 +129,11 @@ function setLanguage(lang) {
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
     if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
+    // (status widget is re-rendered below from live order data)
   });
+  if (typeof orderData !== "undefined" && orderData && orderData.status && typeof updateStatusWidget === "function") {
+    updateStatusWidget(orderData.status);
+  }
   
   document.getElementById("btnEn").classList.toggle("active", lang === "en");
   document.getElementById("btnAr").classList.toggle("active", lang === "ar");
@@ -267,7 +279,7 @@ function renderOrderInfo() {
     "Corporate": "شركة", "Startup": "ناشئة", "Other": "آخر"
   })[orderData.business_type] || orderData.business_type;
   document.getElementById("infoPhone").textContent = orderData.phone;
-  document.getElementById("infoEmail").textContent = orderData.email || "N/A";
+  document.getElementById("infoEmail").textContent = orderData.email || "-";
   
   // Social links formatting
   const socials = orderData.socials || {};
