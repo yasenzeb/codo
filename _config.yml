@@ -1,7 +1,7 @@
-# GitHub Pages: never publish internal notes, generated .md->.html, or the training pack.
+# GitHub Pages: never publish internal notes or generated .md->.html.
+# NOTE: keep these entries exact. A bare "office" also excludes office.html
+# and office-*/ paths, which are public pages.
 exclude:
   - company
   - codo-training
-  - office
   - "*.md"
-  - README.md
