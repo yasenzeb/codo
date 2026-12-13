@@ -1,3 +1,8 @@
+// Where the order API lives. Empty = same origin (Vercel). On a static-only host
+// (GitHub Pages) the form falls back to WhatsApp instead of failing silently.
+const CODO_API_BASE = "";
+const CODO_WHATSAPP = "201061927815";
+
 // ===== translations =====
 const I18N = {
   en: {
@@ -338,6 +343,32 @@ businessForm.addEventListener("submit", async (e) => {
   runLoadingSteps(payload);
 });
 
+
+// The API is unreachable (static host, or the order store is not connected yet).
+// Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
+function showOrderFallback(payload, reason) {
+  const lines = [
+    "طلب جديد من موقع codo",
+    "الاسم: " + (payload.business_name || ""),
+    "النوع: " + (payload.business_type || ""),
+    "التليفون: " + (payload.phone || ""),
+  ];
+  if (payload.email) lines.push("الإيميل: " + payload.email);
+  if (payload.budget_range) lines.push("الميزانية: " + payload.budget_range);
+  if (payload.project_description) lines.push("التفاصيل: " + payload.project_description);
+  const wa = "https://wa.me/" + CODO_WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n"));
+
+  const formView = document.getElementById("view-form");
+  if (!formView) return;
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  formView.classList.add("active");
+  const inner = formView.querySelector(".quiz-inner") || formView;
+  inner.innerHTML =
+    '<h2 class="q-title" style="margin-bottom:12px;">ابعتلنا طلبك على واتساب</h2>' +
+    '<p class="q-desc" style="margin-bottom:18px;">الاستقبال الأونلاين مش متاح دلوقتي، بس بياناتك محفوظة هنا — دوس الزرار وابعتلنا نفس التفاصيل على واتساب وهنرد عليك فوراً.</p>' +
+    '<a href="' + wa + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px;border-radius:12px;background:#241d19;color:#faf9f6;font-weight:600;text-decoration:none;">ابعت الطلب على واتساب</a>';
+}
+
 // ===== loading and submit =====
 function runLoadingSteps(payload){
   document.getElementById("loadBiz").textContent = QUESTIONS[state.lang][0].options[state.answers[0]];
@@ -357,7 +388,7 @@ function runLoadingSteps(payload){
   items[0].classList.add("active");
   
   // Submit request asynchronously
-  const submitPromise = fetch("/api/submit-order", {
+  const submitPromise = fetch(CODO_API_BASE + "/api/submit-order", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -380,8 +411,7 @@ function runLoadingSteps(payload){
             window.location.href = url;
           }, 300);
         } else {
-          alert(data.error || "Submission failed. Please check backend connection.");
-          show("view-form");
+          showOrderFallback(payload, data.error || "");
         }
       });
     } else {
