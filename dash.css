@@ -67,3 +67,16 @@ body{background:var(--dash-bg);color:var(--dash-fg);font-family:var(--dash-font)
   .dash-grid{grid-template-columns:minmax(0,1fr)}
   .dash-shell{padding:104px 18px 72px}
 }
+
+/* Phone: rows become two lines, status stays visible */
+@media (max-width:700px){
+  .dash-table{min-width:0}
+  .dash-table thead{display:none}
+  .dash-table tbody tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:16px 18px;border-bottom:1px solid #f0f2f0}
+  .dash-table td{border:0;padding:0}
+  .dash-table td:nth-child(1){flex:1 1 100%}
+  .dash-table td:nth-child(2){flex:0 0 auto;font-size:12px;color:var(--dash-soft)}
+  .dash-table td:nth-child(3),.dash-table td:nth-child(4){display:none}
+  .dash-table td:nth-child(5),.dash-table td:nth-child(6){flex:0 0 auto}
+  .dash-table tbody tr:last-child{border-bottom:0}
+}
