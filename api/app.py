@@ -573,6 +573,29 @@ def setup_webhook_api():
     return jsonify(set_telegram_webhook("%s://%s/api/telegram-webhook" % (scheme, host)))
 
 
+@app.route("/api/admin/bot-info", methods=["GET"])
+def bot_info_api():
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    cfg = load_config()
+    if not cfg["bot_token"]:
+        return jsonify({"ok": False, "error": "TELEGRAM_BOT_TOKEN is not set"}), 400
+    try:
+        res = requests.get("https://api.telegram.org/bot%s/getMe" % cfg["bot_token"], timeout=8)
+        data = res.json()
+    except Exception:
+        return jsonify({"ok": False, "error": "telegram unreachable"}), 502
+    info = data.get("result") or {}
+    last_chat = None
+    try:
+        last_chat = Store.get("last_chat_id") if Store.configured() else None
+    except Exception:
+        last_chat = None
+    return jsonify({"ok": bool(data.get("ok")), "username": info.get("username"),
+                    "name": info.get("first_name"), "last_chat_id": last_chat})
+
+
 @app.route("/api/submit-order", methods=["POST"])
 def submit_order():
     if not Store.configured():
@@ -594,28 +617,17 @@ def submit_order():
     order_id = "%04d-%s-%s-%s" % (counter, last4_phone, random.randint(1000, 9999), slugify(payload["business_name"]))
     access_token = secrets.token_urlsafe(24)
 
-    analysis = analyze_business(
-        payload["business_name"], payload["business_type"], payload["phone"], payload["email"],
-        payload["socials"], payload["answers"],
-        project_description=payload["project_description"],
-        budget_range=payload["budget_range"],
-        target_audience=payload["target_audience"],
-        competitors=payload["competitors"],
-        preferred_colors=payload["preferred_colors"],
-        has_existing_website=payload["has_existing_website"],
-        existing_website_url=payload["existing_website_url"],
-    )
-
     order = dict(payload)
     order.update({
         "id": order_id,
         "access_token": access_token,
-        "status": "pending",
+        "status": "pending_analysis",
         "payment_status": "unpaid",
         "cost": "لم تحدد بعد",
         "developer": "لم يحدد بعد",
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "analysis": analysis,
+        "analysis": None,
+        "analysis_updated_at": None,
         "user_chat_id": None,
     })
 
@@ -657,7 +669,135 @@ def get_order(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     if not is_admin():
         order = {k: v for k, v in order.items() if k != "access_token"}
+        if order.get("status") != "analyzed" or not order.get("analysis"):
+            order["analysis"] = None
     return jsonify({"ok": True, "order": order})
+
+
+def clean_str(value, limit):
+    """Trimmed string, capped at limit. Non-strings are stringified, None becomes empty."""
+    if value is None:
+        return ""
+    if not isinstance(value, str):
+        value = str(value)
+    return value.strip()[:limit]
+
+
+ANALYSIS_LIST_FIELDS = ("strengths", "weaknesses", "opportunities", "threats")
+
+
+def validate_analysis(data):
+    """Shape check for an analysis written by the reviewer. Returns (analysis, error)."""
+    if not isinstance(data, dict):
+        return None, "Analysis must be a JSON object"
+    analysis = data.get("analysis") if isinstance(data.get("analysis"), dict) else data
+
+    def num(value, name, lo, hi):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None, "%s must be a number" % name
+        if value < lo or value > hi:
+            return None, "%s must be between %s and %s" % (name, lo, hi)
+        return round(float(value), 2), None
+
+    score, err = num(analysis.get("score"), "score", 0, 100)
+    if err:
+        return None, err
+    growth, err = num(analysis.get("growth_potential"), "growth_potential", 0, 100)
+    if err:
+        return None, err
+
+    clean = {"score": score, "growth_potential": growth}
+
+    for key in ("timeline", "investment", "roi"):
+        value = analysis.get(key)
+        if value is not None and not isinstance(value, str):
+            return None, "%s must be a string" % key
+        clean[key] = clean_str(value, 120)
+
+    for key in ("market_analysis", "competitor_analysis", "target_audience_analysis"):
+        value = analysis.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, dict):
+            return None, "%s must be an object with ar/en" % key
+        clean[key] = {lang: clean_str(value.get(lang), 4000) for lang in ("ar", "en") if value.get(lang)}
+
+    swot = analysis.get("swot")
+    if swot is not None:
+        if not isinstance(swot, dict):
+            return None, "swot must be an object"
+        clean_swot = {}
+        for lang in ("ar", "en"):
+            block = swot.get(lang)
+            if not isinstance(block, dict):
+                continue
+            clean_swot[lang] = {}
+            for field in ANALYSIS_LIST_FIELDS:
+                items = block.get(field)
+                if not isinstance(items, list):
+                    return None, "swot.%s.%s must be a list" % (lang, field)
+                clean_swot[lang][field] = [clean_str(x, 400) for x in items[:8] if clean_str(x, 400)]
+        clean["swot"] = clean_swot
+
+    for key, limit in (("marketing_plan", 8), ("action_plan", 10), ("seo_tips", 8)):
+        value = analysis.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, dict):
+            return None, "%s must be an object with ar/en lists" % key
+        block = {}
+        for lang in ("ar", "en"):
+            items = value.get(lang)
+            if items is None:
+                continue
+            if not isinstance(items, list):
+                return None, "%s.%s must be a list" % (key, lang)
+            block[lang] = [clean_str(x, 600) for x in items[:limit] if clean_str(x, 600)]
+        clean[key] = block
+
+    for key in ("ai_summary", "recommended_tech_stack"):
+        value = analysis.get(key)
+        if value is None:
+            continue
+        if isinstance(value, dict):
+            clean[key] = {lang: clean_str(value.get(lang), 4000) for lang in ("ar", "en") if value.get(lang)}
+        elif isinstance(value, list):
+            clean[key] = [clean_str(x, 200) for x in value[:10] if clean_str(x, 200)]
+        else:
+            return None, "%s must be an object or a list" % key
+
+    return clean, None
+
+
+@app.route("/api/admin/orders/<order_id>", methods=["GET"])
+def admin_get_order(order_id):
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    return jsonify({"ok": True, "order": order})
+
+
+@app.route("/api/admin/orders/<order_id>/analysis", methods=["POST"])
+def admin_write_analysis(order_id):
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    analysis, error = validate_analysis(request.get_json(silent=True))
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+    analysis["reviewed_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    order["analysis"] = analysis
+    order["analysis_updated_at"] = analysis["reviewed_at"]
+    order["status"] = "analyzed"
+    DB.save_order(order_id, order)
+    return jsonify({"ok": True, "order_id": order_id, "status": order["status"],
+                    "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, order.get("access_token", ""))})
 
 
 @app.route("/api/order/<order_id>/update-status", methods=["POST"])
@@ -667,7 +807,7 @@ def update_order_status_api(order_id):
         return blocked
     data = request.get_json(silent=True) or {}
     status = str(data.get("status", "")).lower()
-    if status not in ["pending", "approved", "rejected", "suspended"]:
+    if status not in ["pending_analysis", "analyzed", "pending", "approved", "rejected", "suspended"]:
         return jsonify({"ok": False, "error": "Invalid status"}), 400
     order = DB.get_order(order_id)
     if not order:
@@ -713,6 +853,11 @@ def telegram_webhook():
         )
     elif "message" in update:
         msg = update["message"]
+        try:
+            if Store.configured():
+                Store.set("last_chat_id", str((msg.get("chat") or {}).get("id")))
+        except Exception:
+            pass
         process_message_update(
             token, (msg.get("chat") or {}).get("id"), (msg.get("text") or "").strip(),
             msg.get("photo"), msg.get("message_id"),

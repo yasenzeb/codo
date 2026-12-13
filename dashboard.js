@@ -322,8 +322,26 @@ function renderOrderInfo() {
 
 // Render AI Analysis charts and strategies
 function renderAnalysisData() {
-  if (!orderData || !orderData.analysis) return;
-  
+  if (!orderData) return;
+
+  // No analysis written yet: show the state, never canned content.
+  if (!orderData.analysis) {
+    const stale = document.getElementById("analysisPendingNotice");
+    if (stale) stale.remove();
+    const el = document.createElement("div");
+    el.id = "analysisPendingNotice";
+    el.setAttribute("dir", currentLang === "ar" ? "rtl" : "ltr");
+    el.style.cssText = "margin:24px auto;max-width:720px;padding:18px 22px;border:1px solid hsl(var(--border));border-radius:14px;background:hsl(var(--card));color:hsl(var(--foreground));font-size:15px;line-height:1.7;text-align:center";
+    el.textContent = currentLang === "ar"
+      ? "طلبك وصلنا. التحليل قيد الإعداد وهيتحدّث في نفس الصفحة أول ما يخلص — مفيش حاجة محتاجة تعملها."
+      : "We received your order. Your analysis is being prepared and this page will update as soon as it is ready.";
+    const host = document.querySelector("main") || document.body;
+    host.insertBefore(el, host.firstChild);
+    const titleEl = document.getElementById("brandTitle");
+    if (titleEl) titleEl.textContent = orderData.business_name || "";
+    return;
+  }
+
   const analysis = orderData.analysis;
   
   // Brand title
