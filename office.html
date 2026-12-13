@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>مكتب codo</title>
+<meta name="theme-color" content="#0C1A2B" />
+<style>
+  :root{
+    --navy:#0C1A2B; --paper:#F4F1EA; --blue:#1F3F88; --blue-lit:#3A5FB8;
+    --ink:#0C1A2B; --muted:#5C6B7B; --line:rgba(12,26,43,.12);
+    --work:#1F3F88; --wait:#8A6A16; --done:#1E6B4F; --idle:#6B7480;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--navy);color:var(--paper);
+    font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    line-height:1.7;-webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:760px;margin:0 auto;padding:18px 14px 64px}
+  header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 16px}
+  header.top .mark{width:26px;height:26px;fill:var(--blue-lit);flex:none}
+  header.top b{font-weight:600;letter-spacing:.01em}
+  header.top .when{margin-inline-start:auto;font-size:12px;color:#9FB0C4}
+
+  .floor{font-size:11.5px;letter-spacing:.08em;color:#8FA2B8;margin:22px 2px 8px;text-transform:uppercase}
+
+  /* his place */
+  .owner{
+    background:linear-gradient(180deg,rgba(58,95,184,.34),rgba(58,95,184,.10));
+    border:1px solid rgba(159,182,232,.35);border-radius:18px;padding:16px 16px 14px;
+    display:flex;align-items:center;gap:12px;
+  }
+  .owner .dot{width:34px;height:34px;border-radius:50%;background:var(--paper);color:var(--navy);
+    display:grid;place-items:center;font-weight:700;flex:none}
+  .owner h1{margin:0;font-size:17px;font-weight:600}
+  .owner p{margin:2px 0 0;font-size:12.5px;color:#B9C7D8}
+
+  /* manager room */
+  .manager{
+    margin-top:10px;background:rgba(244,241,234,.06);border:1px solid rgba(244,241,234,.16);
+    border-radius:18px;padding:16px;display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:start;
+  }
+  .manager .dragon{width:64px;height:64px;fill:var(--blue-lit);filter:drop-shadow(0 8px 16px rgba(31,63,136,.5))}
+  .manager h2{margin:0;font-size:15.5px;font-weight:600}
+  .manager .sub{font-size:12px;color:#9FB0C4;margin:2px 0 10px}
+  .feed{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .feed li{background:rgba(244,241,234,.07);border-inline-start:2px solid var(--blue-lit);
+    border-radius:0 10px 10px 0;padding:9px 11px;font-size:13px}
+  .feed time{display:block;font-size:11px;color:#8FA2B8;margin-top:4px}
+
+  /* rooms */
+  .rooms{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+  @media(min-width:560px){ .rooms{grid-template-columns:1fr 1fr} }
+  .room{
+    background:rgba(244,241,234,.055);border:1px solid rgba(244,241,234,.14);border-radius:16px;
+    padding:14px;text-align:start;width:100%;color:inherit;font:inherit;cursor:pointer;
+    transition:transform .14s ease,border-color .14s ease,background .14s ease;
+  }
+  .room:active{transform:scale(.985)}
+  .room:hover{border-color:rgba(159,182,232,.45);background:rgba(244,241,234,.08)}
+  .room .head{display:flex;align-items:center;gap:10px}
+  .room .who{min-width:0}
+  .room .nm{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .room .dp{font-size:11.5px;color:#9FB0C4}
+  .chip{margin-inline-start:auto;font-size:11px;padding:3px 9px;border-radius:999px;white-space:nowrap;flex:none;
+    border:1px solid currentColor}
+  .s-working{color:#8FB4FF}
+  .s-waiting{color:#E0BE6A}
+  .s-done{color:#7FD3AE}
+  .s-idle{color:#9AA6B4}
+  .room .task{margin:10px 0 0;font-size:13px;color:#DCE3EC;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .room .last{margin:8px 0 0;font-size:12px;color:#8FA2B8;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .room .av{width:30px;height:30px;border-radius:9px;background:rgba(58,95,184,.35);
+    border:1px solid rgba(159,182,232,.35);display:grid;place-items:center;font-size:12.5px;font-weight:600;flex:none}
+
+  footer.note{margin-top:26px;font-size:11.5px;color:#8FA2B8;line-height:1.7;
+    border-top:1px solid rgba(244,241,234,.14);padding-top:14px}
+  footer.note b{color:#B9C7D8;font-weight:600}
+
+  /* detail sheet */
+  .sheet{position:fixed;inset:0;background:rgba(6,12,20,.62);display:none;align-items:flex-end;z-index:50}
+  .sheet.open{display:flex}
+  .sheet .panel{background:var(--paper);color:var(--ink);width:100%;max-height:86vh;overflow:auto;
+    border-radius:20px 20px 0 0;padding:20px 18px 28px;animation:up .22s ease}
+  @keyframes up{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+  .sheet h3{margin:0;font-size:18px;font-weight:700;color:var(--navy)}
+  .sheet .meta{font-size:12.5px;color:var(--muted);margin:4px 0 16px}
+  .sheet dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13.5px}
+  .sheet dt{color:var(--muted);white-space:nowrap}
+  .sheet dd{margin:0;color:var(--ink)}
+  .sheet .close{margin-top:18px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
+    background:#fff;font:inherit;font-weight:600;color:var(--navy);cursor:pointer}
+  .sheet .big{font-size:14px;line-height:1.8;white-space:pre-wrap;background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:12px;margin:14px 0 0}
+  @media (prefers-reduced-motion:reduce){ .sheet .panel{animation:none} .room{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="mark" viewBox="-51 -56 120 112" aria-hidden="true"><path fill-rule="evenodd" d="M0.96 -49.99 C1.77 -50.03 4.47 -46.16 5.00 -45.65 C5.97 -44.72 7.03 -43.90 8.14 -43.14 C9.85 -41.98 11.56 -40.82 13.33 -39.76 C13.92 -39.41 14.44 -38.95 15.06 -38.66 C15.21 -38.59 15.36 -38.52 15.52 -38.47 C16.06 -38.30 16.32 -38.18 16.54 -38.50 C16.66 -38.67 16.56 -38.92 16.50 -39.11 C16.16 -40.18 15.84 -41.26 15.68 -42.37 C15.59 -43.00 15.27 -43.89 15.83 -44.45 C16.54 -45.16 17.49 -42.74 17.66 -42.49 C17.85 -42.21 18.06 -41.94 18.28 -41.68 C18.85 -41.03 19.47 -40.41 20.13 -39.85 C20.39 -39.63 20.67 -39.44 20.95 -39.26 C22.76 -38.11 24.54 -36.89 26.50 -36.03 C27.59 -35.55 28.69 -35.11 29.77 -34.62 C30.83 -34.14 30.02 -34.76 31.04 -33.82 C31.29 -33.59 31.51 -33.33 31.68 -33.04 C32.11 -32.31 32.20 -31.42 32.57 -30.65 C33.03 -29.70 33.42 -29.45 34.35 -28.89 C34.80 -28.62 35.27 -28.39 35.74 -28.16 C37.23 -27.44 39.38 -26.66 40.38 -27.23 C41.22 -27.71 41.27 -29.10 42.24 -28.32 C43.76 -27.10 45.00 -24.22 45.10 -22.22 C45.13 -21.66 45.13 -19.81 44.72 -18.80 C44.60 -18.52 44.44 -18.25 44.24 -18.02 C43.75 -17.47 42.39 -16.86 42.10 -17.53 C41.90 -17.99 41.17 -18.88 40.57 -18.86 C39.33 -18.82 38.96 -17.23 37.81 -17.50 C37.14 -17.66 37.27 -19.49 37.10 -19.84 C36.83 -20.40 35.50 -20.80 34.61 -20.99 C32.70 -21.40 28.06 -21.89 27.17 -21.41 C26.59 -21.10 27.10 -20.61 27.87 -20.01 C28.13 -19.80 28.39 -19.59 28.64 -19.36 C29.39 -18.68 29.98 -17.86 30.63 -17.09 C31.48 -16.10 31.92 -15.36 33.10 -15.02 C34.30 -14.67 34.86 -15.67 35.57 -15.08 C36.04 -14.69 35.63 -13.68 36.14 -13.34 C36.79 -12.91 37.83 -14.00 38.46 -13.55 C39.13 -13.07 38.10 -10.78 37.56 -10.24 C37.44 -10.12 37.32 -10.00 37.19 -9.89 C36.57 -9.35 35.07 -8.76 34.47 -8.59 C33.14 -8.21 29.53 -7.95 29.20 -8.50 C29.03 -8.79 29.65 -9.52 29.64 -10.28 C29.63 -11.43 27.54 -13.38 26.65 -13.95 C22.92 -16.34 17.32 -14.45 13.73 -17.04 C12.06 -18.24 11.39 -19.01 10.68 -21.01 C10.55 -21.37 10.26 -23.04 9.88 -23.17 C9.61 -23.26 9.50 -22.71 9.46 -22.43 C9.44 -22.27 9.42 -22.10 9.41 -21.94 C9.37 -21.43 9.38 -20.92 9.29 -20.42 C9.18 -19.75 9.30 -19.70 8.67 -19.37 C7.71 -18.86 6.53 -18.95 5.47 -18.71 C3.86 -18.34 2.29 -17.82 0.75 -17.24 C-1.73 -16.31 -4.12 -15.06 -6.28 -13.52 C-6.68 -13.24 -7.05 -12.93 -7.43 -12.62 C-7.81 -12.31 -8.18 -11.99 -8.56 -11.69 C-9.11 -11.25 -10.62 -9.69 -11.00 -9.20 C-11.30 -8.82 -11.62 -8.46 -11.92 -8.08 C-12.41 -7.46 -12.86 -6.82 -13.32 -6.18 C-13.92 -5.36 -14.51 -4.53 -14.98 -3.63 C-16.08 -1.49 -17.07 0.73 -17.69 3.06 C-19.01 8.02 -19.07 13.61 -17.90 18.74 C-17.68 19.71 -17.34 20.64 -17.02 21.58 C-16.80 22.21 -16.56 22.84 -16.31 23.46 C-16.12 23.94 -15.91 24.41 -15.68 24.87 C-14.93 26.40 -14.01 27.85 -13.02 29.23 C-12.64 29.76 -12.21 30.25 -11.78 30.74 C-9.79 33.00 -7.41 34.90 -5.02 36.74 C-4.34 37.27 -3.65 37.80 -2.89 38.21 C-1.22 39.10 0.56 39.79 2.36 40.39 C3.02 40.61 3.70 40.72 4.38 40.86 C6.02 41.20 7.67 41.56 9.34 41.70 C10.03 41.76 10.42 41.84 11.37 41.80 C12.93 41.73 19.49 40.91 23.48 39.36 C25.17 38.70 26.48 37.10 28.26 36.76 C28.49 36.72 29.77 37.40 29.94 37.97 C30.09 38.49 29.98 38.77 29.66 39.24 C29.35 39.70 27.96 41.03 27.49 41.40 C26.50 42.19 25.49 42.95 24.45 43.67 C22.48 45.03 20.40 46.29 18.16 47.12 C15.47 48.12 12.73 49.12 9.88 49.48 C8.57 49.65 7.26 49.94 5.94 49.99 C-1.99 50.30 -12.04 47.89 -20.62 40.10 C-21.25 39.53 -21.84 38.91 -22.38 38.26 C-24.05 36.25 -25.56 34.11 -27.02 31.94 C-27.11 31.80 -27.21 31.66 -27.31 31.52 C-27.41 31.38 -27.51 31.24 -27.61 31.10 C-27.80 30.83 -27.97 30.54 -28.14 30.26 C-28.44 29.76 -29.22 28.69 -29.37 28.71 C-29.55 28.73 -29.65 28.98 -29.69 29.16 C-29.72 29.30 -29.73 29.45 -29.74 29.60 C-29.75 29.91 -29.72 30.23 -29.69 30.54 C-29.61 31.32 -29.53 32.11 -29.37 32.88 C-29.00 34.67 -28.74 36.49 -28.27 38.26 C-28.23 38.42 -28.19 38.59 -28.15 38.75 C-28.00 39.38 -27.78 39.99 -27.71 40.63 C-27.69 40.78 -27.72 41.03 -27.87 41.05 C-28.88 41.17 -30.08 38.70 -30.31 38.34 C-31.68 36.24 -32.96 34.06 -33.83 31.71 C-34.19 30.74 -34.54 29.77 -34.74 28.76 C-34.81 28.42 -34.86 28.07 -34.92 27.73 C-34.95 27.56 -34.98 27.39 -35.01 27.22 C-35.04 27.05 -35.07 26.88 -35.10 26.71 C-35.13 26.55 -35.17 26.39 -35.21 26.23 C-35.31 25.80 -35.37 25.36 -35.56 24.96 C-36.36 23.27 -37.53 28.13 -38.48 29.74 C-38.90 30.45 -38.89 30.18 -39.13 29.83 C-40.57 27.74 -40.72 19.92 -40.05 15.26 C-39.96 14.66 -38.69 9.48 -38.92 9.05 C-39.28 8.38 -40.50 9.28 -41.11 9.74 C-41.89 10.32 -43.79 12.36 -44.24 12.89 C-44.43 13.11 -45.01 13.46 -45.08 13.17 C-45.92 9.65 -42.54 1.95 -40.45 -1.28 C-40.37 -1.41 -35.98 -6.55 -36.34 -7.01 C-37.32 -8.29 -44.23 -4.10 -43.83 -6.10 C-43.77 -6.42 -43.63 -6.72 -43.48 -7.01 C-43.18 -7.60 -42.78 -8.14 -42.43 -8.70 C-42.17 -9.12 -41.89 -9.53 -41.61 -9.94 C-41.10 -10.69 -37.86 -14.40 -37.43 -14.73 C-35.33 -16.37 -33.26 -18.10 -30.88 -19.30 C-30.34 -19.57 -29.22 -19.94 -28.96 -20.57 C-28.85 -20.84 -29.46 -21.20 -29.47 -21.20 C-29.61 -21.25 -29.75 -21.27 -29.89 -21.30 C-31.60 -21.61 -35.52 -20.09 -35.09 -21.78 C-34.99 -22.18 -34.37 -22.97 -33.99 -23.37 C-32.99 -24.42 -32.06 -25.53 -31.12 -26.64 C-30.91 -26.89 -30.69 -27.13 -30.45 -27.36 C-29.79 -27.99 -29.04 -28.53 -28.35 -29.13 C-26.53 -30.72 -24.56 -32.13 -22.50 -33.39 C-21.49 -34.01 -20.50 -34.67 -19.41 -35.14 C-19.12 -35.26 -18.83 -35.40 -18.52 -35.43 C-17.81 -35.50 -17.80 -34.14 -17.77 -33.43 C-17.70 -31.80 -17.63 -31.35 -17.04 -30.08 C-16.17 -28.19 -15.67 -27.87 -13.95 -26.77 C-13.51 -26.49 -12.77 -26.05 -12.43 -26.19 C-12.30 -26.24 -12.27 -26.48 -12.34 -26.60 C-12.40 -26.71 -12.50 -26.80 -12.59 -26.89 C-13.19 -27.46 -14.81 -28.81 -14.28 -29.55 C-13.06 -31.26 -9.27 -32.20 -7.71 -32.65 C-6.90 -32.88 -6.09 -33.12 -5.29 -33.37 C-5.04 -33.45 -4.75 -33.52 -4.56 -33.70 C-3.72 -34.50 -6.48 -35.06 -7.59 -35.41 C-7.97 -35.53 -8.82 -35.69 -8.60 -36.02 C-7.87 -37.12 -5.62 -36.88 -4.62 -37.02 C-2.34 -37.34 1.76 -37.30 3.40 -37.08 C4.76 -36.90 5.45 -36.28 7.24 -36.39 C7.43 -36.40 7.69 -36.47 7.74 -36.65 C7.96 -37.49 5.71 -39.04 5.32 -39.46 C5.09 -39.71 4.87 -39.98 4.67 -40.26 C2.86 -42.86 0.68 -46.12 0.86 -49.75 M24.20 -31.38 C23.25 -30.52 26.49 -28.05 27.27 -29.07 C28.01 -30.03 25.72 -31.28 24.52 -31.43 M52.19 -17.21 C52.97 -17.26 54.41 -17.21 54.88 -16.70 C55.33 -16.22 53.38 -15.73 53.68 -15.15 C53.83 -14.86 54.42 -14.65 54.77 -14.52 C55.58 -14.21 56.34 -13.79 57.07 -13.33 C58.38 -12.49 58.98 -12.07 60.75 -11.98 C61.45 -11.94 63.14 -12.29 62.84 -11.65 C62.59 -11.11 61.56 -10.81 61.00 -10.56 C59.50 -9.90 57.74 -9.81 56.07 -10.22 C55.42 -10.38 54.76 -10.53 54.13 -10.75 C53.80 -10.86 53.49 -11.01 53.18 -11.16 C52.45 -11.51 52.26 -11.77 51.28 -11.79 C50.82 -11.80 50.19 -11.36 50.22 -10.90 C50.24 -10.58 50.64 -10.09 50.93 -9.87 C50.99 -9.82 51.69 -9.52 51.66 -9.17 C51.64 -8.98 51.40 -8.86 51.22 -8.79 C51.08 -8.74 50.93 -8.70 50.78 -8.68 C49.58 -8.50 48.45 -8.74 47.35 -9.01 C46.49 -9.22 40.75 -13.69 40.57 -14.62 C40.54 -14.77 40.70 -14.96 40.85 -14.99 C42.06 -15.25 43.33 -14.66 44.55 -14.84 C47.03 -15.21 49.25 -16.72 51.72 -17.14"/></svg>
+    <b>مكتب codo</b>
+    <span class="when" id="when"></span>
+  </header>
+
+  <div class="floor">فوق</div>
+  <section class="owner" id="owner"></section>
+
+  <div class="floor">أوضة المدير</div>
+  <section class="manager" id="manager"></section>
+
+  <div class="floor">الأوض</div>
+  <div class="rooms" id="rooms"></div>
+
+  <footer class="note">
+    <b>إزاي ده شغال:</b> كل موديل شغال في أداته هو. الصفحة دي بتقرا ملف حالة واحد
+    (<span dir="ltr">office.json</span>) وبتعرض آخر حالة وآخر مخرج لكل قسم، مش بث مباشر ولا فيديو.
+    أي تحديث في الملف بيظهر هنا على طول من غير ما نعمل الموقع من جديد.
+    <br>آخر تحديث للملف: <span id="upd" dir="ltr">—</span>
+  </footer>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="panel">
+    <h3 id="sheetTitle"></h3>
+    <p class="meta" id="sheetMeta"></p>
+    <dl>
+      <dt>الحالة</dt><dd id="dStatus"></dd>
+      <dt>الشغل الحالي</dt><dd id="dTask"></dd>
+      <dt>آخر مخرج</dt><dd id="dLast"></dd>
+      <dt>آخر تحديث</dt><dd id="dAt"></dd>
+    </dl>
+    <div class="big" id="dBig"></div>
+    <button class="close" id="close" type="button">قفل</button>
+  </div>
+</div>
+
+<script>
+const STATUS = {
+  working: ['شغال', 's-working'],
+  waiting: ['مستني', 's-waiting'],
+  done:    ['خلص', 's-done'],
+  idle:    ['من غير تقرير', 's-idle']
+};
+const AR = (d) => {
+  try {
+    return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(d));
+  } catch (e) { return String(d || ''); }
+};
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const initials = (s) => (String(s || '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2)) || '؟';
+
+function render(data) {
+  const owner = data.owner || {};
+  document.getElementById('owner').innerHTML =
+    '<span class="dot">' + esc(initials(owner.name)) + '</span>' +
+    '<div><h1>' + esc(owner.name || '') + '</h1><p>' + esc(owner.role || '') + (owner.line ? ' · ' + esc(owner.line) : '') + '</p></div>';
+
+  const m = data.manager || {};
+  const feed = (m.instructions || []).map(i =>
+    '<li>' + esc(i.text) + '<time>' + esc(AR(i.at)) + '</time></li>').join('');
+  document.getElementById('manager').innerHTML =
+    '<svg class="dragon" viewBox="-51 -56 120 112" aria-hidden="true"><path fill-rule="evenodd" d="' + document.querySelector('header.top .mark path').getAttribute('d') + '"/></svg>' +
+    '<div><h2>' + esc(m.name || 'المدير') + '</h2><div class="sub">' + esc(m.role || '') + '</div>' +
+    '<ul class="feed">' + feed + '</ul></div>';
+
+  const rooms = document.getElementById('rooms');
+  rooms.innerHTML = '';
+  (data.employees || []).forEach((e) => {
+    const st = STATUS[e.status] || STATUS.idle;
+    const b = document.createElement('button');
+    b.className = 'room';
+    b.type = 'button';
+    b.innerHTML =
+      '<div class="head">' +
+        '<span class="av">' + esc(initials(e.dept || e.name)) + '</span>' +
+        '<span class="who"><span class="nm">' + esc(e.name) + '</span><span class="dp">' + esc(e.dept) + '</span></span>' +
+        '<span class="chip ' + st[1] + '">' + st[0] + '</span>' +
+      '</div>' +
+      '<p class="task">' + esc(e.task || '—') + '</p>' +
+      '<p class="last">آخر مخرج: ' + esc(e.last || '—') + '</p>';
+    b.addEventListener('click', () => open(e, st));
+    rooms.appendChild(b);
+  });
+
+  document.getElementById('when').textContent = data.updated ? AR(data.updated) : '';
+  document.getElementById('upd').textContent = data.updated || '—';
+}
+
+function open(e, st) {
+  document.getElementById('sheetTitle').textContent = e.name || '';
+  document.getElementById('sheetMeta').textContent = (e.dept || '') + (e.model ? ' · ' + e.model : '');
+  document.getElementById('dStatus').textContent = st[0];
+  document.getElementById('dTask').textContent = e.task || '—';
+  document.getElementById('dLast').textContent = e.last || '—';
+  document.getElementById('dAt').textContent = e.at ? AR(e.at) : '—';
+  document.getElementById('dBig').textContent = e.detail || e.last || 'مفيش تفاصيل أكتر مسجّلة.';
+  document.getElementById('sheet').classList.add('open');
+}
+document.getElementById('close').addEventListener('click', () => document.getElementById('sheet').classList.remove('open'));
+document.getElementById('sheet').addEventListener('click', (ev) => {
+  if (ev.target.id === 'sheet') document.getElementById('sheet').classList.remove('open');
+});
+
+fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
+  .then(r => r.json())
+  .then(render)
+  .catch(() => {
+    document.getElementById('rooms').innerHTML =
+      '<p style="color:#9AA6B4;font-size:13px">ملف الحالة مش مقروء دلوقتي. جرّب تحديث الصفحة.</p>';
+  });
+</script>
+</body>
+</html>
