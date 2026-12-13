@@ -959,51 +959,35 @@ def send_telegram_notification(order):
     dev = html.escape(str(order.get("developer", "لم يحدد بعد")))
     pay_status = "✅ تم الدفع" if order.get("payment_status") == "paid" else "❌ لم يتم الدفع"
 
-    msg = f"<b>📊 طلب تحليل نشاط تجاري جديد</b>\n"
-    msg += f"━━━━━━━━━━━━━━━━━━\n"
-    msg += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
-    msg += f"🏢 <b>اسم النشاط:</b> {name}\n"
-    msg += f"🏷️ <b>النوع:</b> {biz_type}\n"
-    msg += f"📞 <b>رقم الهاتف:</b> {phone}\n"
-    msg += f"📧 <b>البريد:</b> {email}\n"
-    msg += f"━━━━━━━━━━━━━━━━━━\n"
-    msg += f"📝 <b>وصف المشروع:</b>\n{p_desc}\n"
-    msg += f"💰 <b>الميزانية:</b> {budget}\n"
-    msg += f"👥 <b>الجمهور المستهدف:</b> {audience}\n"
-    msg += f"🏁 <b>المنافسون:</b> {comps}\n"
-    msg += f"🎨 <b>الألوان المفضلة:</b> {colors}\n"
-    msg += f"━━━━━━━━━━━━━━━━━━\n"
-    msg += f"🌐 <b>التواصل الاجتماعي:</b>\n"
-    msg += f"  • إنستجرام: {inst}\n"
-    msg += f"  • تيك توك: {tik}\n"
-    msg += f"  • فيسبوك: {fb}\n"
-    msg += f"━━━━━━━━━━━━━━━━━━\n"
-    msg += f"📊 <b>تفاصيل العمل الحالية:</b>\n"
-    msg += f"💵 <b>التكلفة:</b> {cost}\n"
-    msg += f"👨‍💻 <b>المطور:</b> {dev}\n"
-    msg += f"💳 <b>حالة الدفع:</b> {pay_status}\n"
-    msg += f"━━━━━━━━━━━━━━━━━━\n"
-    msg += f"⚙️ <b>التحكم في حالة الطلب والعمليات:</b>"
+    socials = []
+    if inst != "N/A" and inst.strip():
+        socials.append("إنستجرام: %s" % inst)
+    if tik != "N/A" and tik.strip():
+        socials.append("تيك توك: %s" % tik)
+    if fb != "N/A" and fb.strip():
+        socials.append("فيسبوك: %s" % fb)
+
+    short_desc = p_desc if len(p_desc) <= 300 else p_desc[:300] + "…"
+
+    msg = "<b>📥 طلب جديد</b>\n"
+    msg += "🆔 <code>%s</code>\n" % order_id
+    msg += "🏢 <b>%s</b>\n" % name
+    msg += "🏷️ %s\n" % biz_type
+    msg += "📞 %s\n" % phone
+    if email and email != "N/A":
+        msg += "📧 %s\n" % email
+    if socials:
+        msg += "🌐 %s\n" % " · ".join(socials)
+    if short_desc and short_desc != "لا يوجد":
+        msg += "\n📝 %s\n" % short_desc
+    msg += "\n⏳ التحليل قيد الإعداد."
 
     reply_markup = {
         "inline_keyboard": [
             [
-                {"text": "✅ قبول", "callback_data": f"approve_{order_id}"},
-                {"text": "⏳ تعليق", "callback_data": f"suspend_{order_id}"},
-                {"text": "❌ رفض", "callback_data": f"reject_{order_id}"}
-            ],
-            [
-                {"text": "💰 تحديد التكلفة", "callback_data": f"setcost_{order_id}"},
-                {"text": "👨‍💻 تعيين مطور", "callback_data": f"setdev_{order_id}"}
-            ],
-            [
-                {"text": "🤖 إرفاق توكن تسليم (للتسليم)", "callback_data": f"settoken_{order_id}"}
-            ],
-            [
-                {"text": "🔘 إضافة زر للعميل", "callback_data": f"addbtn_{order_id}"}
-            ],
-            [
-                {"text": "🗑️ حذف الطلب نهائياً", "callback_data": f"delete_{order_id}"}
+                {"text": "✅ قبول", "callback_data": "approve_%s" % order_id},
+                {"text": "❌ رفض", "callback_data": "reject_%s" % order_id},
+                {"text": "🗑️ حذف", "callback_data": "delete_%s" % order_id},
             ]
         ]
     }
