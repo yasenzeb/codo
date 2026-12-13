@@ -550,8 +550,12 @@ def admin_orders():
         rows.append({
             "id": order_id,
             "business_name": order.get("business_name", ""),
+            "business_type": order.get("business_type", ""),
             "phone": order.get("phone", ""),
+            "email": order.get("email", ""),
             "status": order.get("status", ""),
+            "has_analysis": bool(order.get("analysis")),
+            "analysis_updated_at": order.get("analysis_updated_at"),
             "payment_status": order.get("payment_status", ""),
             "created_at": order.get("created_at", ""),
         })
