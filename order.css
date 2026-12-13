@@ -186,3 +186,8 @@ body{background:var(--bg)}
 @media(max-width:520px){
   #businessForm > div[style*="grid-template-columns: 1fr 1fr"]{ grid-template-columns:1fr !important; }
 }
+/* real site chrome */
+body{background:#faf9f6;color:var(--fg)}
+main{padding-top:64px}
+.order-topbar{display:none}
+@media(max-width:900px){ .desktop-navigation{display:none} }
