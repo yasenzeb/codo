@@ -1,0 +1,199 @@
+// codo admin: order inbox. Reads /api/admin/orders and /api/admin/orders/<id>.
+const $ = (id) => document.getElementById(id);
+const views = ["loginView", "listView", "detailView", "errorView"];
+function show(name) { views.forEach(v => { const el = $(v); if (el) el.hidden = v !== name; }); }
+
+const STATUS_AR = {
+  pending_analysis: "جاري التحليل",
+  analyzed: "تم التحليل",
+  pending: "قيد الانتظار",
+  approved: "مقبول",
+  rejected: "مرفوض",
+  suspended: "موقوف",
+};
+const stateOf = (row) => (row.status === "analyzed" || row.has_analysis ? "analyzed" : (row.status || "pending_analysis"));
+const label = (row) => STATUS_AR[row.status] || STATUS_AR[stateOf(row)] || row.status || "—";
+
+async function api(path, opts) {
+  const res = await fetch(path, Object.assign({ credentials: "same-origin" }, opts || {}));
+  let body = {};
+  try { body = await res.json(); } catch (e) {}
+  return { ok: res.ok, status: res.status, body };
+}
+
+async function boot() {
+  const s = await api("/api/admin/session");
+  if (s.ok && s.body && s.body.ok) return loadOrders();
+  show("loginView");
+}
+
+async function loadOrders() {
+  const r = await api("/api/admin/orders");
+  if (!r.ok || !r.body.ok) return fail("مش قادر أجيب الطلبات. جرّب تحديث الصفحة.");
+  const rows = r.body.orders || [];
+  $("ordersCount").textContent = String(rows.length);
+  const body = $("ordersBody");
+  body.innerHTML = "";
+  rows.forEach((row) => {
+    const tr = document.createElement("tr");
+    tr.dataset.id = row.id;
+    const name = document.createElement("td");
+    const strong = document.createElement("span");
+    strong.className = "dash-name";
+    strong.textContent = row.business_name || row.id;
+    name.appendChild(strong);
+    if (row.email) {
+      const sub = document.createElement("span");
+      sub.className = "dash-sub";
+      sub.textContent = row.email;
+      name.appendChild(sub);
+    }
+    const type = document.createElement("td"); type.textContent = row.business_type || "—";
+    const phone = document.createElement("td"); phone.textContent = row.phone || "—";
+    const date = document.createElement("td"); date.textContent = row.created_at || "—";
+    const analysis = document.createElement("td");
+    const pill = document.createElement("span");
+    pill.className = "dash-pill";
+    pill.dataset.state = stateOf(row);
+    pill.textContent = row.has_analysis ? "جاهز" : "لسه";
+    analysis.appendChild(pill);
+    const status = document.createElement("td");
+    const sp = document.createElement("span");
+    sp.className = "dash-pill";
+    sp.dataset.state = stateOf(row);
+    sp.textContent = label(row);
+    status.appendChild(sp);
+    [name, type, phone, date, analysis, status].forEach((td) => tr.appendChild(td));
+    tr.addEventListener("click", () => openOrder(row.id));
+    body.appendChild(tr);
+  });
+  $("ordersEmpty").hidden = rows.length > 0;
+  show("listView");
+}
+
+function fail(msg) { $("errorText").textContent = msg; show("errorView"); }
+
+function fact(dl, k, v) {
+  if (v === undefined || v === null || v === "") return;
+  const dt = document.createElement("dt"); dt.textContent = k;
+  const dd = document.createElement("dd"); dd.textContent = v;
+  dl.appendChild(dt); dl.appendChild(dd);
+}
+
+function listBlock(parent, title, items) {
+  if (!items || !items.length) return;
+  const box = document.createElement("div");
+  const h = document.createElement("h3"); h.textContent = title;
+  const ul = document.createElement("ul");
+  items.forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+  box.appendChild(h); box.appendChild(ul); parent.appendChild(box);
+}
+
+function renderAnalysis(order) {
+  const pending = $("analysisPending"), bodyEl = $("analysisBody");
+  const a = order.analysis;
+  if (!a) {
+    pending.hidden = false; bodyEl.hidden = true; bodyEl.innerHTML = "";
+    return;
+  }
+  pending.hidden = true; bodyEl.hidden = false; bodyEl.innerHTML = "";
+
+  const metrics = document.createElement("div"); metrics.className = "dash-metrics";
+  const metric = (k, v) => {
+    if (v === undefined || v === null || v === "") return;
+    const d = document.createElement("div"); d.className = "dash-metric";
+    const s = document.createElement("span"); s.textContent = k;
+    const b = document.createElement("strong"); b.textContent = String(v);
+    d.appendChild(s); d.appendChild(b); metrics.appendChild(d);
+  };
+  metric("التقييم", a.score !== undefined && a.score !== null ? a.score + "/100" : null);
+  metric("إمكانية النمو", a.growth_potential !== undefined && a.growth_potential !== null ? a.growth_potential + "/100" : null);
+  if (metrics.children.length) bodyEl.appendChild(metrics);
+
+  const summary = a.ai_summary && typeof a.ai_summary === "object" ? (a.ai_summary.ar || a.ai_summary.en) : a.ai_summary;
+  if (summary) {
+    const h = document.createElement("h2"); h.className = "dash-h2"; h.textContent = "ملخص التحليل";
+    const p = document.createElement("p"); p.className = "dash-body"; p.textContent = summary;
+    bodyEl.appendChild(h); bodyEl.appendChild(p);
+  }
+
+  const swot = a.swot && typeof a.swot === "object" ? (a.swot.ar || a.swot.en) : a.swot;
+  if (swot) {
+    const h = document.createElement("h2"); h.className = "dash-h2 dash-h2-spaced"; h.textContent = "تحليل SWOT";
+    const grid = document.createElement("div"); grid.className = "dash-swot";
+    listBlock(grid, "نقاط القوة", swot.strengths);
+    listBlock(grid, "نقاط الضعف", swot.weaknesses);
+    listBlock(grid, "الفرص", swot.opportunities);
+    listBlock(grid, "التهديدات", swot.threats);
+    bodyEl.appendChild(h); bodyEl.appendChild(grid);
+  }
+
+  const plan = a.action_plan && typeof a.action_plan === "object" ? (a.action_plan.ar || a.action_plan.en) : a.action_plan;
+  const marketing = a.marketing_plan && typeof a.marketing_plan === "object" ? (a.marketing_plan.ar || a.marketing_plan.en) : a.marketing_plan;
+  const seo = a.seo_tips && typeof a.seo_tips === "object" ? (a.seo_tips.ar || a.seo_tips.en) : a.seo_tips;
+  const extra = document.createElement("div"); extra.className = "dash-swot dash-h2-spaced";
+  listBlock(extra, "خطة العمل", plan);
+  listBlock(extra, "خطة التسويق", marketing);
+  listBlock(extra, "نصائح SEO", seo);
+  if (extra.children.length) bodyEl.appendChild(extra);
+}
+
+async function openOrder(id) {
+  const r = await api("/api/admin/orders/" + encodeURIComponent(id));
+  if (!r.ok || !r.body.ok || !r.body.order) return fail("مش قادر أفتح الطلب ده.");
+  const o = r.body.order;
+  $("dBusinessName").textContent = o.business_name || o.id;
+  $("dMeta").textContent = [o.business_type, o.created_at].filter(Boolean).join(" · ");
+  const st = $("dStatus");
+  st.dataset.state = stateOf(o);
+  st.textContent = label(o);
+
+  const facts = $("dFacts"); facts.innerHTML = "";
+  fact(facts, "الهاتف", o.phone);
+  fact(facts, "الإيميل", o.email);
+  fact(facts, "إنستجرام", o.socials && o.socials.instagram);
+  fact(facts, "تيك توك", o.socials && o.socials.tiktok);
+  fact(facts, "فيسبوك", o.socials && o.socials.facebook);
+  fact(facts, "الميزانية", o.budget_range);
+  fact(facts, "الجمهور", o.target_audience);
+  fact(facts, "المنافسين", o.competitors);
+  fact(facts, "الألوان", o.preferred_colors);
+  fact(facts, "موقع موجود", o.has_existing_website ? (o.existing_website_url || "نعم") : null);
+  fact(facts, "حالة الدفع", o.payment_status);
+  fact(facts, "آخر تحديث للتحليل", o.analysis_updated_at);
+
+  $("dDescription").textContent = o.project_description || "—";
+  const answers = $("dAnswers"); answers.innerHTML = "";
+  (o.answers || []).forEach((pair) => fact(answers, pair.question || "سؤال", pair.answer));
+
+  renderAnalysis(o);
+  show("detailView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("loginError"); err.hidden = true;
+  const r = await api("/api/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: $("loginPassword").value }),
+  });
+  if (!r.ok || !r.body.ok) {
+    err.textContent = (r.body && r.body.error) || "كلمة المرور غير صحيحة";
+    err.hidden = false;
+    return;
+  }
+  $("loginPassword").value = "";
+  loadOrders();
+});
+
+$("refreshBtn").addEventListener("click", loadOrders);
+$("backToList").addEventListener("click", () => { show("listView"); });
+const logout = $("logoutBtn");
+if (logout) logout.addEventListener("click", async () => {
+  await api("/api/admin/logout", { method: "POST" });
+  show("loginView");
+});
+
+boot();

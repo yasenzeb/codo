@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>الطلبات — codo</title>
+<link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
+<link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
+<link rel="stylesheet" href="dash.css" />
+</head>
+<body class="_26Ossq_variable Hz-EDq_variable P39Oya_variable w5WOra_variable Llaocq_variable">
+<header class="site-header editorial-header"><div class="header-inner shell"><a class="brand" aria-label="codo — الرئيسية" href="./index.html"><span class="brand-symbol"><img alt="" width="512" height="512" decoding="async" data-nimg="1" class="brand-dragon" style="color:transparent" srcSet="./brand/dragon-mark.webp 1x, ./brand/dragon-mark.webp 2x" src="./brand/dragon-mark.webp"/></span><span>codo</span></a><nav class="desktop-navigation" aria-label="القائمة الرئيسية"><a class="nav-link notch-app notch-app-services" href="./index.html#identity" aria-label="حلولنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/services-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">حلولنا</span></a><a class="nav-link notch-app notch-app-work" href="./index.html#tools" aria-label="أدواتنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/work-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">أدواتنا</span></a><a class="nav-link notch-app notch-app-process" href="./index.html#approach" aria-label="كيف نعمل"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/process-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كيف نعمل</span></a><a class="nav-link notch-app notch-app-about" href="./index.html#why-wait" aria-label="codo"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/about-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">codo</span></a><a class="nav-link notch-app notch-app-contact" href="./index.html#why-wait" aria-label="كلّمني"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/contact-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كلّمني</span></a></nav><button class="notch-language admin-logout" id="logoutBtn" type="button" aria-label="تسجيل الخروج">خروج</button></div></header>
+<main id="main" class="dash-shell">
+
+  <section class="dash-card dash-login" id="loginView" hidden>
+    <h1 class="dash-h1">لوحة الطلبات</h1>
+    <p class="dash-lede">ادخل بكلمة المرور لعرض الطلبات الواردة.</p>
+    <form id="loginForm" class="dash-form">
+      <label class="dash-field">
+        <span>كلمة المرور</span>
+        <input type="password" id="loginPassword" autocomplete="current-password" required />
+      </label>
+      <p class="dash-error" id="loginError" hidden></p>
+      <button type="submit" class="dash-btn dash-btn-primary">دخول</button>
+    </form>
+  </section>
+
+  <section id="listView" hidden>
+    <div class="dash-toolbar">
+      <div>
+        <h1 class="dash-h1">الطلبات</h1>
+        <p class="dash-lede"><span id="ordersCount">0</span> طلب، الأحدث أولًا.</p>
+      </div>
+      <button type="button" class="dash-btn dash-btn-ghost" id="refreshBtn">تحديث</button>
+    </div>
+    <div class="dash-table-wrap">
+      <table class="dash-table">
+        <thead>
+          <tr>
+            <th>النشاط</th><th>النوع</th><th>الهاتف</th><th>التاريخ</th><th>التحليل</th><th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="ordersBody"></tbody>
+      </table>
+      <p class="dash-empty" id="ordersEmpty" hidden>لا توجد طلبات بعد.</p>
+    </div>
+  </section>
+
+  <section id="detailView" hidden>
+    <button type="button" class="dash-back" id="backToList">→ كل الطلبات</button>
+    <div class="dash-detail-head">
+      <div>
+        <h1 class="dash-h1" id="dBusinessName">—</h1>
+        <p class="dash-lede" id="dMeta">—</p>
+      </div>
+      <span class="dash-pill" id="dStatus">—</span>
+    </div>
+
+    <div class="dash-grid">
+      <div class="dash-card">
+        <h2 class="dash-h2">بيانات الطلب</h2>
+        <dl class="dash-facts" id="dFacts"></dl>
+      </div>
+      <div class="dash-card">
+        <h2 class="dash-h2">الوصف</h2>
+        <p class="dash-body" id="dDescription">—</p>
+        <h2 class="dash-h2 dash-h2-spaced">إجابات الأسئلة</h2>
+        <dl class="dash-facts" id="dAnswers"></dl>
+      </div>
+    </div>
+
+    <div class="dash-card dash-analysis" id="analysisCard">
+      <div class="dash-pending" id="analysisPending" hidden>
+        <span class="dash-dot"></span>
+        <div>
+          <h2 class="dash-h2">جاري التحليل</h2>
+          <p class="dash-lede">الطلب وصل، والتحليل لسه بيتجهّز. مفيش نتايج معروضة لحد ما يخلص.</p>
+        </div>
+      </div>
+      <div id="analysisBody" hidden></div>
+    </div>
+  </section>
+
+  <section class="dash-card dash-error-card" id="errorView" hidden>
+    <h1 class="dash-h1">مش قادر أعرض الطلبات</h1>
+    <p class="dash-lede" id="errorText">حصل خطأ في الاتصال. جرّب تحديث الصفحة.</p>
+  </section>
+
+</main>
+<footer class="site-copyright" aria-label="حقوق النشر"><p class="site-copyright-owner"><bdi>© <!-- -->2026<!-- --> codo</bdi><span>جميع الحقوق محفوظة.</span></p><p>نسخ الموقع أو أي جزء من محتواه ممنوع منعًا باتًّا، ولا يُسمح به إلا بإذن كتابي من Mohamed Wahba. ومن يخالف ذلك يتحمّل كامل المسؤولية القانونية.</p><p class="site-copyright-trademarks">العلامات التجارية للجهات الأخرى مملوكة لأصحابها.</p><p class="site-credit">فكرة البورتفوليو الأصلية تعود إلى <a href="https://linktr.ee/aiwahba44" target="_blank" rel="noopener noreferrer">Mohamed Wahba</a>، وقد استلهمنا منها تصميمنا.</p></footer>
+<script src="admin.js"></script>
+</body>
+</html>
