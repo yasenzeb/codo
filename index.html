@@ -46,6 +46,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .f-glass{position:absolute;inset:0;clip-path:url(#fclip);-webkit-clip-path:url(#fclip);background:linear-gradient(158deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.74) 28%,rgba(226,228,234,.64) 56%,rgba(250,250,252,.86) 100%)}
 .f-glass::before{content:"";position:absolute;inset:0;backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
 .f-glass::after{content:"";position:absolute;inset:-40% -20% auto -20%;height:120%;background:linear-gradient(116deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.35) 32%,rgba(255,255,255,0) 55%)}
+.f-hint{position:absolute;inset:22% -6% -12% -6%;filter:blur(20px);opacity:.75;background:radial-gradient(58% 62% at 72% 62%,rgba(58,95,184,.55),rgba(58,95,184,0) 72%)}
+.folder:nth-child(2) .f-hint{background:radial-gradient(58% 62% at 30% 58%,rgba(226,67,31,.42),rgba(226,67,31,0) 72%)}
+.folder:nth-child(3) .f-hint{background:radial-gradient(58% 62% at 68% 60%,rgba(56,198,160,.42),rgba(56,198,160,0) 72%)}
+.folder:nth-child(4) .f-hint{background:radial-gradient(58% 62% at 34% 62%,rgba(154,107,224,.45),rgba(154,107,224,0) 72%)}
+.folder:nth-child(5) .f-hint{background:radial-gradient(58% 62% at 66% 58%,rgba(240,160,58,.45),rgba(240,160,58,0) 72%)}
 .f-pill{position:absolute;top:2.5%;inset-inline-end:4%;font-size:clamp(7px,1.5vw,10px);font-weight:600;padding:1px 7px;border-radius:999px;background:#1B2130;color:#F3F1EC;line-height:1.8;white-space:nowrap;z-index:2}
 .f-title{position:absolute;bottom:28%;inset-inline-end:6%;font-size:clamp(14px,3.5vw,19px);font-weight:700;color:#141A26;line-height:1.25;z-index:2}
 .f-cap{position:absolute;bottom:13%;inset-inline-end:6%;font-size:clamp(8px,1.9vw,10.5px);color:#5E6572;line-height:1.4;z-index:2}
@@ -176,31 +181,31 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
         </div>
         <div class="folders">
           <button class="folder" data-folder="work" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"></span>
+            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
             <span class="f-pill">٠١</span>
             <span class="f-title">الشغل</span>
             <span class="f-cap">انقر لفتح</span>
           </button>
           <button class="folder" data-folder="price" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"></span>
+            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
             <span class="f-pill">٠٢</span>
             <span class="f-title">السعر</span>
             <span class="f-cap">انقر لفتح</span>
           </button>
           <button class="folder" data-folder="process" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"></span>
+            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
             <span class="f-pill">٠٣</span>
             <span class="f-title">إزاي بنشتغل</span>
             <span class="f-cap">انقر لفتح</span>
           </button>
           <button class="folder" data-folder="marketing" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"></span>
+            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
             <span class="f-pill">٠٤</span>
             <span class="f-title">الماركتينج</span>
             <span class="f-cap">انقر لفتح</span>
           </button>
           <button class="folder" data-folder="contact" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"></span>
+            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
             <span class="f-pill">٠٥</span>
             <span class="f-title">كلّمني</span>
             <span class="f-cap">انقر لفتح</span>
@@ -399,4 +404,4 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 })();
 </script>
 </body>
-       </html>
+  </html>
