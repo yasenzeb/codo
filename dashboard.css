@@ -1,7 +1,7 @@
-@font-face{font-family:'thmanyahSans';src:url('/_next/static/site/media/thmanyahsans_Regular.p.0ip8ziwypg5ml.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:'thmanyahSans';src:url('/_next/static/site/media/thmanyahsans_Medium.p.28wgf2fo5q4l7.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:'thmanyahSans';src:url('/_next/static/site/media/thmanyahsans_Bold.p.0vi26u1p0-lts.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:'thmanyahDisplay';src:url('/_next/static/site/media/thmanyahserifdisplay_Bold-s.p.1z8tk29wt7u5k.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'thmanyahSans';src:url('_next/static/site/media/thmanyahsans_Regular.p.0ip8ziwypg5ml.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'thmanyahSans';src:url('_next/static/site/media/thmanyahsans_Medium.p.28wgf2fo5q4l7.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:'thmanyahSans';src:url('_next/static/site/media/thmanyahsans_Bold.p.0vi26u1p0-lts.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:'thmanyahDisplay';src:url('_next/static/site/media/thmanyahserifdisplay_Bold-s.p.1z8tk29wt7u5k.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 /* ===== Shadcn-style Color System ===== */
 :root {
   --background: 0 0% 100%;
