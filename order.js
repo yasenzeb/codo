@@ -161,6 +161,19 @@ function setLang(lang){
   // if quiz visible, redraw
   if (document.getElementById("view-quiz").classList.contains("active")) renderQuestion();
 }
+// ===== prefill from the contact form (./order.html?email=...&message=...) =====
+(function prefillFromContact(){
+  try{
+    const p = new URLSearchParams(location.search);
+    const email = (p.get("email")||"").trim();
+    const message = (p.get("message")||"").trim();
+    const emailEl = document.getElementById("bizEmail");
+    const descEl = document.getElementById("projectDescription");
+    if (email && emailEl && !emailEl.value) emailEl.value = email;
+    if (message && descEl && !descEl.value) descEl.value = message;
+  }catch(err){}
+})();
+
 document.querySelectorAll(".lang-btn").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.lang)));
 
 // ===== views =====
