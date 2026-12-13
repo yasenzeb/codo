@@ -30,3 +30,10 @@ changes below **before** anyone builds from it, or the build will silently reint
 4. **Order page styling** (`order.css`, `order.html`, `order.js`)
    Sage accent, ink selection state, pill buttons, 12px fields with a sage focus ring, Arabic
    placeholders, and the paired form rows stacked under 520px.
+
+5. **Ringtone button could not be unmuted** (`_next/static/site/chunks/201ts4f0eubt2.js`)
+   The mute toggle called `play()` and then the effect's cleanup ran `pause()` on the same
+   element, so the play promise rejected with AbortError and the catch set the muted state
+   again: the ringtone could never be switched on. The click path now defers its `play()` by
+   90 ms (after the cleanup) and both play paths ignore AbortError. The component's source
+   project needs the same change; the real fix is to not pause in the effect cleanup.
