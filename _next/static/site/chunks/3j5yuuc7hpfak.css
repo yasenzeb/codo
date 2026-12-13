@@ -11,3 +11,6 @@ html[lang=en]{--font-body-stack:var(--font-bricolage),Arial,sans-serif}html[lang
 @media (max-width:767px){
   .forge-art .forge-image{transform:translateY(-100px) scale(.60);transform-origin:50% 50%}
 }
+
+html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;object-fit:contain}
+@media (max-width:767px){html .editorial-header .brand-symbol img.brand-dragon{width:26px;height:26px}}
