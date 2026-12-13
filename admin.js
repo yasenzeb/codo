@@ -50,7 +50,7 @@ async function loadOrders() {
     }
     const type = document.createElement("td"); type.textContent = row.business_type || "—";
     const phone = document.createElement("td"); phone.textContent = row.phone || "—";
-    const date = document.createElement("td"); date.textContent = row.created_at || "—";
+    const date = document.createElement("td"); date.dir = "ltr"; date.textContent = row.created_at || "—";
     const analysis = document.createElement("td");
     const pill = document.createElement("span");
     pill.className = "dash-pill";
