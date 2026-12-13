@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="dashboardTitle">تحليل النشاط التجاري - لوحة التحكم</title>
+  <!-- Shadcn styling system -->
+  <link rel="stylesheet" href="dashboard.css" />
+</head>
+<body>
+
+  <!-- Theme and Language Bar -->
+  <header class="dash-header">
+    <div class="dash-brand">
+      <i data-lucide="bar-chart-3" class="logo-icon-svg" style="width: 22px; height: 22px;"></i>
+      <h1 id="brandTitle">codo1 AI Analysis</h1>
+    </div>
+    
+    <div class="header-actions">
+      <!-- Back button -->
+      <a href="/" class="btn-ghost" data-i18n="backToHome">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span data-i18n="backToHomeText">الرئيسية</span>
+      </a>
+      
+      <!-- Language Switch -->
+      <div class="lang-switch-inline">
+        <button class="lang-btn" id="btnEn">EN</button>
+        <button class="lang-btn active" id="btnAr">AR</button>
+      </div>
+      
+      <!-- Dark mode switch -->
+      <button class="theme-toggle" id="themeToggle" title="Toggle Theme">
+        <svg class="sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg class="moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+
+  <!-- Login / admin index (shown when the visitor has no valid order link or admin session) -->
+  <section id="authGate" style="display:none; max-width:460px; margin:48px auto; padding:28px; border:1px solid #d0cac3; border-radius:14px; background:#fff; font-family:inherit;">
+    <h2 id="gateTitle" style="margin:0 0 6px; font-size:20px;">لوحة الطلبات</h2>
+    <p id="gateDesc" style="margin:0 0 18px; color:#62584f; font-size:14px;">ادخل كلمة المرور لعرض الطلبات.</p>
+    <form id="loginForm" style="display:flex; flex-direction:column; gap:12px;">
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور" required
+             style="height:44px; padding:0 14px; border:1px solid #d0cac3; border-radius:10px; font-family:inherit; font-size:15px;" />
+      <button type="submit" style="height:46px; border:0; border-radius:10px; background:#241d19; color:#faf9f6; font-family:inherit; font-size:15px; cursor:pointer;">دخول</button>
+      <p id="loginError" style="display:none; margin:0; color:#a72d25; font-size:13px;"></p>
+    </form>
+    <div id="adminIndex" style="display:none; margin-top:20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:15px;">أحدث الطلبات</strong>
+        <button id="logoutBtn" type="button" style="border:1px solid #d0cac3; background:transparent; border-radius:999px; padding:6px 12px; font-family:inherit; font-size:12px; cursor:pointer;">خروج</button>
+      </div>
+      <ul id="adminOrderList" style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;"></ul>
+    </div>
+  </section>
+
+  <main class="dash-container">
+    
+    <!-- Left Column: Business info & order status -->
+    <div class="dash-sidebar">
+      
+      <!-- Order Status Card -->
+      <div class="card status-card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="statusTitle">حالة الطلب الحالية</h2>
+          <div class="live-indicator">
+            <span class="ping-dot"></span>
+            <span data-i18n="liveUpdates">تحديث مباشر</span>
+          </div>
+        </div>
+        <div class="card-content">
+          <div class="status-badge-container">
+            <div class="status-badge pending" id="statusBadge">
+              <span class="status-icon" id="statusIcon" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;"></span>
+              <span class="status-text" id="statusText" data-i18n="status_pending">قيد الانتظار</span>
+            </div>
+          </div>
+          <p class="status-description" id="statusDesc" data-i18n="desc_pending">طلبك قيد المراجعة حالياً من قبل فريق العمل. يمكنك متابعة التحديثات هنا فوراً.</p>
+        </div>
+      </div>
+
+      <!-- Business Info Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="businessDetails">تفاصيل النشاط</h2>
+        </div>
+        <div class="card-content info-list">
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblBizName">اسم النشاط</span>
+            <span class="info-val" id="infoName">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblBizType">نوع النشاط</span>
+            <span class="info-val" id="infoType">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblPhone">رقم الهاتف</span>
+            <span class="info-val" id="infoPhone">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblEmail">البريد الإلكتروني</span>
+            <span class="info-val" id="infoEmail">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblSocials">وسائل التواصل</span>
+            <div class="info-social-links" id="infoSocials">
+              <!-- Inst/Tiktok/Fb icons will be injected -->
+            </div>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblProjectDesc">وصف المشروع</span>
+            <span class="info-val" id="infoProjectDesc" style="font-size: 13px; line-height: 1.4; display: block; margin-top: 4px; white-space: pre-wrap;">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblBudgetRange">الميزانية</span>
+            <span class="info-val" id="infoBudget">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblPreferredColors">الألوان المفضلة</span>
+            <span class="info-val" id="infoColors">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblTargetAudience">الجمهور المستهدف</span>
+            <span class="info-val" id="infoAudience">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblCompetitors">المنافسين</span>
+            <span class="info-val" id="infoCompetitors">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblHasWebsite">الموقع الحالي</span>
+            <span class="info-val" id="infoWebsite">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cost & Dev Status Card -->
+      <div class="card status-details-card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="costDevDetails">تفاصيل التنفيذ والتكلفة</h2>
+        </div>
+        <div class="card-content info-list">
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblDeveloper">المطور المسؤول</span>
+            <span class="info-val" id="infoDeveloper" style="font-weight: 600; color: hsl(var(--primary));">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblCost">التكلفة الإجمالية</span>
+            <span class="info-val" id="infoCost" style="font-weight: 600; color: hsl(var(--primary));">-</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label" data-i18n="lblPaymentStatus">حالة الدفع</span>
+            <span class="info-val" id="infoPaymentStatus" style="font-weight: 600;">-</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: AI Analysis details -->
+    <div class="dash-content">
+      
+      <!-- Metrics Overview -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-title" data-i18n="businessScore">تقييم النشاط التجاري</span>
+            <i data-lucide="target" style="width: 18px; height: 18px; color: var(--muted-foreground)"></i>
+          </div>
+          <div class="metric-value" id="valScore">-/100</div>
+          <div class="metric-progress-wrapper">
+            <div class="metric-progress-bar" id="scoreBar" style="width: 0%"></div>
+          </div>
+        </div>
+        
+        <div class="metric-card">
+          <div class="metric-header">
+            <span class="metric-title" data-i18n="growthPotential">إمكانية النمو</span>
+            <i data-lucide="trending-up" style="width: 18px; height: 18px; color: var(--muted-foreground)"></i>
+          </div>
+          <div class="metric-value" id="valGrowth">-%</div>
+          <div class="metric-progress-wrapper">
+            <div class="metric-progress-bar" id="growthBar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Strategy & Solution -->
+      <div class="card main-analysis-card">
+        <div class="card-header">
+          <div class="header-with-badge">
+            <span class="badge" data-i18n="aiRecommendation">توصية الذكاء الاصطناعي</span>
+            <h2 class="card-title-large" id="solutionTitle">-</h2>
+          </div>
+        </div>
+        <div class="card-content">
+          <p class="ai-summary-text" id="aiSummary">-</p>
+          
+          <h3 class="section-subtitle" data-i18n="keyFeatures">الميزات التقنية المقترحة:</h3>
+          <ul class="features-grid" id="featuresList">
+            <!-- Will be loaded dynamically -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- SWOT Analysis Grid -->
+      <h2 class="section-title" data-i18n="swotTitle">تحليل SWOT للمشروع</h2>
+      <div class="swot-grid">
+        <div class="swot-card strength">
+          <div class="swot-header">
+            <i data-lucide="shield-check" style="width: 18px; height: 18px; color: #22c55e;"></i>
+            <span data-i18n="swotStrengths">نقاط القوة (Strengths)</span>
+          </div>
+          <ul id="swotStrengthsList"></ul>
+        </div>
+
+        <div class="swot-card weakness">
+          <div class="swot-header">
+            <i data-lucide="alert-triangle" style="width: 18px; height: 18px; color: #ef4444;"></i>
+            <span data-i18n="swotWeaknesses">نقاط الضعف (Weaknesses)</span>
+          </div>
+          <ul id="swotWeaknessesList"></ul>
+        </div>
+
+        <div class="swot-card opportunity">
+          <div class="swot-header">
+            <i data-lucide="sparkles" style="width: 18px; height: 18px; color: #3b82f6;"></i>
+            <span data-i18n="swotOpportunities">الفرص المتاحة (Opportunities)</span>
+          </div>
+          <ul id="swotOpportunitiesList"></ul>
+        </div>
+
+        <div class="swot-card threat">
+          <div class="swot-header">
+            <i data-lucide="shield-alert" style="width: 18px; height: 18px; color: #f97316;"></i>
+            <span data-i18n="swotThreats">التهديدات والمخاطر (Threats)</span>
+          </div>
+          <ul id="swotThreatsList"></ul>
+        </div>
+      </div>
+
+      <!-- Action Plan & Marketing -->
+      <div class="grid-2-col">
+        <!-- Action Roadmap -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="actionPlan">خارطة الطريق التنفيذية (30 يوماً)</h2>
+          </div>
+          <div class="card-content">
+            <div class="roadmap-timeline" id="actionPlanList"></div>
+          </div>
+        </div>
+
+        <!-- Marketing Ideas -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="marketingPlan">أفكار تسويق وجذب العملاء</h2>
+          </div>
+          <div class="card-content">
+            <ul class="marketing-list" id="marketingPlanList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEO Tips -->
+      <div class="card mt-6">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="seoTips">توصيات تحسين محركات البحث والسرعة (SEO)</h2>
+        </div>
+        <div class="card-content">
+          <ul class="marketing-list" id="seoTipsList"></ul>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Error Screen View (outside grid) -->
+  <div id="errorView" style="display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: 48px 24px; max-width: 500px; margin: 0 auto; gap: 20px;">
+    <i data-lucide="shield-alert" style="width: 64px; height: 64px; color: hsl(var(--destructive));"></i>
+    <h2 style="font-size: 26px; font-weight: 700; font-family: 'Cairo', sans-serif;" data-i18n="errOrderNotFound">الطلب غير متوفر</h2>
+    <p style="color: hsl(var(--muted-foreground)); font-size: 16px; line-height: 1.6;" data-i18n="errOrderNotFoundDesc">عذراً، هذا الطلب غير موجود في النظام أو تم حذفه نهائياً من قبل الإدارة.</p>
+    <a href="/" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border-radius: 8px;" data-i18n="backToHomeText">الرجوع للرئيسية</a>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

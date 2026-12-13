@@ -1,0 +1,1860 @@
+# -*- coding: utf-8 -*-
+"""codo1 — orders API, Telegram bot and dashboard backend.
+
+Storage: Upstash Redis REST (Vercel KV) when KV_REST_API_URL/KV_REST_API_TOKEN are set,
+Supabase when SUPABASE_URL/SUPABASE_KEY are set, local JSON file for local development only.
+On Vercel with no store configured the app refuses to take orders instead of writing to /tmp.
+"""
+import base64
+import hashlib
+import hmac
+import html
+import json
+import os
+import random
+import re
+import secrets
+import sys
+import threading
+import time
+
+import requests
+from flask import Flask, jsonify, make_response, request, send_from_directory
+
+try:
+    from api.ai_analyzer import analyze_business
+except ImportError:
+    try:
+        from ai_analyzer import analyze_business
+    except ImportError:
+        sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+        from ai_analyzer import analyze_business
+
+APP_VERSION = "2026-12-13-security"
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(BASE_DIR)
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+LOCAL_STORE_FILE = os.path.join("/tmp" if ON_VERCEL else ROOT_DIR, "local_store.json")
+
+SESSION_COOKIE = "codo_admin"
+SESSION_TTL = 12 * 3600
+
+
+# --------------------------------------------------------------------------- config
+def load_config():
+    return {
+        "bot_token": (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip(),
+        "chat_id": (os.environ.get("TELEGRAM_CHAT_ID") or "").strip(),
+        "webhook_secret": (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip(),
+        "admin_password": os.environ.get("ADMIN_PASSWORD") or "",
+        "session_secret": os.environ.get("SESSION_SECRET") or "",
+    }
+
+
+class StoreNotConfigured(RuntimeError):
+    pass
+
+
+# --------------------------------------------------------------------------- store
+class Store:
+    """Key/value store: KV (Upstash Redis REST) -> Supabase -> local JSON (dev only)."""
+
+    @staticmethod
+    def _kv():
+        url = os.environ.get("KV_REST_API_URL") or os.environ.get("UPSTASH_REDIS_REST_URL")
+        token = os.environ.get("KV_REST_API_TOKEN") or os.environ.get("UPSTASH_REDIS_REST_TOKEN")
+        if url and token:
+            return url.rstrip("/"), token
+        return None
+
+    @staticmethod
+    def _supabase():
+        url = os.environ.get("SUPABASE_URL")
+        key = os.environ.get("SUPABASE_KEY")
+        if url and key:
+            return url.rstrip("/"), key
+        return None
+
+    @staticmethod
+    def backend():
+        if Store._kv():
+            return "kv"
+        if Store._supabase():
+            return "supabase"
+        if ON_VERCEL:
+            return "none"
+        return "local"
+
+    @staticmethod
+    def configured():
+        return Store.backend() != "none"
+
+    # -- redis rest -------------------------------------------------------
+    @staticmethod
+    def _kv_cmd(*args):
+        kv = Store._kv()
+        if not kv:
+            raise StoreNotConfigured("kv")
+        url, token = kv
+        res = requests.post(
+            url,
+            headers={"Authorization": "Bearer %s" % token, "Content-Type": "application/json"},
+            json=[str(a) for a in args],
+            timeout=8,
+        )
+        if res.status_code >= 400:
+            raise RuntimeError("kv http %s" % res.status_code)
+        return res.json().get("result")
+
+    # -- supabase ---------------------------------------------------------
+    @staticmethod
+    def _supabase_request(method, path, payload=None, prefer=None):
+        sb = Store._supabase()
+        if not sb:
+            raise StoreNotConfigured("supabase")
+        url, key = sb
+        headers = {
+            "apikey": key,
+            "Authorization": "Bearer %s" % key,
+            "Content-Type": "application/json",
+        }
+        if prefer:
+            headers["Prefer"] = prefer
+        res = requests.request(method, "%s/rest/v1/codo_kv%s" % (url, path), json=payload, headers=headers, timeout=8)
+        if res.status_code >= 400:
+            raise RuntimeError("supabase http %s" % res.status_code)
+        return res
+
+    # -- local (dev) ------------------------------------------------------
+    @staticmethod
+    def _local_read():
+        try:
+            with open(LOCAL_STORE_FILE, "r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            return data if isinstance(data, dict) else {}
+        except Exception:
+            return {}
+
+    @staticmethod
+    def _local_write(data):
+        with open(LOCAL_STORE_FILE, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False)
+
+    # -- public api -------------------------------------------------------
+    @staticmethod
+    def get(key):
+        backend = Store.backend()
+        if backend == "kv":
+            raw = Store._kv_cmd("GET", key)
+        elif backend == "supabase":
+            res = Store._supabase_request("GET", "?key=eq.%s&select=value" % key)
+            rows = res.json() or []
+            raw = rows[0]["value"] if rows else None
+            if isinstance(raw, str):
+                try:
+                    return json.loads(raw)
+                except Exception:
+                    return raw
+            return raw
+        elif backend == "local":
+            raw = Store._local_read().get(key)
+        else:
+            raise StoreNotConfigured("none")
+        if raw is None:
+            return None
+        try:
+            return json.loads(raw)
+        except Exception:
+            return raw
+
+    @staticmethod
+    def set(key, value, ttl=None):
+        backend = Store.backend()
+        raw = json.dumps(value, ensure_ascii=False)
+        if backend == "kv":
+            Store._kv_cmd("SET", key, raw)
+            if ttl:
+                Store._kv_cmd("EXPIRE", key, int(ttl))
+        elif backend == "supabase":
+            Store._supabase_request("POST", "", {"key": key, "value": raw}, prefer="resolution=merge-duplicates")
+        elif backend == "local":
+            data = Store._local_read()
+            data[key] = raw
+            Store._local_write(data)
+        else:
+            raise StoreNotConfigured("none")
+        return True
+
+    @staticmethod
+    def delete(key):
+        backend = Store.backend()
+        if backend == "kv":
+            Store._kv_cmd("DEL", key)
+        elif backend == "supabase":
+            Store._supabase_request("DELETE", "?key=eq.%s" % key)
+        elif backend == "local":
+            data = Store._local_read()
+            if key in data:
+                del data[key]
+                Store._local_write(data)
+        else:
+            raise StoreNotConfigured("none")
+
+    @staticmethod
+    def incr(key):
+        backend = Store.backend()
+        if backend == "kv":
+            return int(Store._kv_cmd("INCR", key) or 0)
+        current = Store.get(key) or 0
+        try:
+            current = int(current)
+        except Exception:
+            current = 0
+        current += 1
+        Store.set(key, current)
+        return current
+
+    @staticmethod
+    def expire(key, seconds):
+        if Store.backend() == "kv":
+            Store._kv_cmd("EXPIRE", key, int(seconds))
+
+
+def slugify(text):
+    """ASCII slug for order ids and lookups. Arabic names fall back to a short hash."""
+    raw = (text or "").lower().strip()
+    text = re.sub(r"\s+", "-", raw)
+    text = re.sub(r"[^a-z0-9\-]", "", text).strip("-")
+    text = re.sub(r"-{2,}", "-", text)
+    if not text:
+        text = "shop-" + hashlib.md5(raw.encode("utf-8")).hexdigest()[:6]
+    return text[:24]
+
+
+class DB:
+    """Orders and bot state on top of Store. Same method names the bot code already uses."""
+
+    @staticmethod
+    def order_ids():
+        ids = Store.get("order_ids") or []
+        return ids if isinstance(ids, list) else []
+
+    @staticmethod
+    def get_order(order_id):
+        return Store.get("order:%s" % order_id)
+
+    @staticmethod
+    def save_order(order_id, order_data):
+        Store.set("order:%s" % order_id, order_data)
+        brand_slug = slugify(order_data.get("business_name", ""))
+        if brand_slug:
+            Store.set("order_by_brand:%s" % brand_slug, order_id)
+        ids = DB.order_ids()
+        if order_id not in ids:
+            ids.append(order_id)
+            Store.set("order_ids", ids)
+
+    @staticmethod
+    def delete_order(order_id):
+        order = DB.get_order(order_id)
+        Store.delete("order:%s" % order_id)
+        if order:
+            brand_slug = slugify(order.get("business_name", ""))
+            if brand_slug:
+                Store.delete("order_by_brand:%s" % brand_slug)
+        ids = DB.order_ids()
+        if order_id in ids:
+            ids.remove(order_id)
+            Store.set("order_ids", ids)
+
+    @staticmethod
+    def get_order_by_brand(brand_name):
+        order_id = Store.get("order_by_brand:%s" % slugify(brand_name))
+        return DB.get_order(order_id) if order_id else None
+
+    @staticmethod
+    def next_counter():
+        return Store.incr("order_counter")
+
+    @staticmethod
+    def save_pending_action(chat_id, action_data):
+        Store.set("pending:%s" % chat_id, action_data, ttl=6 * 3600)
+
+    @staticmethod
+    def get_pending_action(chat_id):
+        return Store.get("pending:%s" % chat_id)
+
+    @staticmethod
+    def delete_pending_action(chat_id):
+        Store.delete("pending:%s" % chat_id)
+
+    # kept for older call sites
+    @staticmethod
+    def _load_local_orders():
+        return {}
+
+    @staticmethod
+    def _supabase_url():
+        return None
+
+
+# --------------------------------------------------------------------------- auth
+def _session_key():
+    cfg = load_config()
+    key = cfg["session_secret"] or cfg["admin_password"]
+    return key.encode("utf-8") if key else b""
+
+
+def _sign(payload):
+    key = _session_key()
+    if not key:
+        return ""
+    return hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def make_session():
+    exp = str(int(time.time()) + SESSION_TTL)
+    return "%s.%s" % (exp, _sign(exp))
+
+
+def session_valid(token):
+    if not token or "." not in token:
+        return False
+    exp, sig = token.rsplit(".", 1)
+    if not exp.isdigit() or int(exp) < time.time():
+        return False
+    expected = _sign(exp)
+    return bool(expected) and hmac.compare_digest(sig, expected)
+
+
+def auth_configured():
+    return bool(load_config()["admin_password"])
+
+
+def is_admin():
+    return session_valid(request.cookies.get(SESSION_COOKIE, ""))
+
+
+def require_admin():
+    if not auth_configured():
+        return jsonify({"ok": False, "error": "Dashboard login is not configured (ADMIN_PASSWORD)."}), 503
+    if not is_admin():
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    return None
+
+
+_login_hits = {}
+_login_lock = threading.Lock()
+
+
+def login_allowed(ip):
+    now = time.time()
+    with _login_lock:
+        hits = [t for t in _login_hits.get(ip, []) if now - t < 600]
+        _login_hits[ip] = hits
+        return len(hits) < 8
+
+
+def note_login_failure(ip):
+    with _login_lock:
+        _login_hits.setdefault(ip, []).append(time.time())
+
+
+# --------------------------------------------------------------------------- rate limit
+_local_hits = {}
+_local_lock = threading.Lock()
+
+
+def client_ip():
+    fwd = request.headers.get("X-Forwarded-For", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+
+def rate_limit(bucket, key, limit, window):
+    """True when the caller is still under the limit."""
+    if Store.configured():
+        try:
+            slot = "%s:%s:%d" % (bucket, key, int(time.time()) // window)
+            count = Store.incr("rl:%s" % slot)
+            if count == 1:
+                Store.expire("rl:%s" % slot, window * 2)
+            return count <= limit
+        except Exception:
+            pass
+    now = time.time()
+    slot = "%s:%s" % (bucket, key)
+    with _local_lock:
+        hits = [t for t in _local_hits.get(slot, []) if now - t < window]
+        _local_hits[slot] = hits
+        if len(hits) >= limit:
+            return False
+        hits.append(now)
+        return True
+
+
+# --------------------------------------------------------------------------- validation
+def clean(value, max_len):
+    if value is None:
+        return ""
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(value)).strip()
+    return text[:max_len]
+
+
+EGYPT_PHONE = re.compile(r"^(\+?2?01[0125]\d{8})$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def parse_order_payload(data):
+    """Validate the public order form. Returns (payload, error)."""
+    if not isinstance(data, dict):
+        return None, "Invalid request body"
+
+    business_name = clean(data.get("business_name"), 120)
+    if len(business_name) < 2:
+        return None, "Business name is required"
+    phone = clean(data.get("phone"), 20).replace(" ", "")
+    if not EGYPT_PHONE.match(phone):
+        return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
+    email = clean(data.get("email"), 120)
+    if email and not EMAIL_RE.match(email):
+        return None, "Invalid email address"
+
+    socials_in = data.get("socials") if isinstance(data.get("socials"), dict) else {}
+    socials = {
+        key: clean(socials_in.get(key), 200)
+        for key in ("instagram", "tiktok", "facebook")
+        if clean(socials_in.get(key), 200)
+    }
+
+    answers_in = data.get("answers") if isinstance(data.get("answers"), list) else []
+    answers = []
+    for item in answers_in[:12]:
+        if not isinstance(item, dict):
+            continue
+        answers.append({
+            "question": clean(item.get("question"), 200),
+            "answer": clean(item.get("answer"), 500),
+        })
+
+    payload = {
+        "business_name": business_name,
+        "business_type": clean(data.get("business_type"), 80),
+        "phone": phone,
+        "email": email,
+        "socials": socials,
+        "answers": answers,
+        "project_description": clean(data.get("project_description"), 2000),
+        "budget_range": clean(data.get("budget_range"), 80),
+        "target_audience": clean(data.get("target_audience"), 200),
+        "competitors": clean(data.get("competitors"), 500),
+        "preferred_colors": clean(data.get("preferred_colors"), 120),
+        "has_existing_website": bool(data.get("has_existing_website")),
+        "existing_website_url": clean(data.get("existing_website_url"), 300),
+    }
+    return payload, None
+
+
+# --------------------------------------------------------------------------- static (local dev)
+ALLOWED_EXTENSIONS = {".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".webp", ".woff2", ".ttf"}
+
+
+@app.route("/")
+def serve_root():
+    return send_from_directory(ROOT_DIR, "index.html")
+
+
+@app.route("/<path:path>")
+def serve_static(path):
+    safe_path = os.path.normpath(path)
+    if safe_path.startswith("..") or safe_path.startswith("/") or safe_path.startswith("api"):
+        return jsonify({"ok": False, "error": "Access denied"}), 403
+    ext = os.path.splitext(safe_path)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return jsonify({"ok": False, "error": "File type not allowed"}), 403
+    return send_from_directory(ROOT_DIR, safe_path)
+
+
+# --------------------------------------------------------------------------- public api
+@app.route("/api/health", methods=["GET"])
+def health():
+    cfg = load_config()
+    return jsonify({
+        "ok": True,
+        "version": APP_VERSION,
+        "storage": Store.backend(),
+        "storage_ready": Store.configured(),
+        "telegram": bool(cfg["bot_token"] and cfg["chat_id"]),
+        "webhook_secret": bool(cfg["webhook_secret"]),
+        "dashboard_auth": auth_configured(),
+    })
+
+
+@app.route("/api/config", methods=["GET"])
+def get_config_api():
+    cfg = load_config()
+    return jsonify({
+        "bot_configured": bool(cfg["bot_token"] and cfg["chat_id"]),
+        "storage": Store.backend(),
+        "storage_ready": Store.configured(),
+        "orders_open": Store.configured(),
+    })
+
+
+@app.route("/api/admin/session", methods=["GET"])
+def admin_session():
+    return jsonify({"ok": True, "authenticated": is_admin(), "configured": auth_configured()})
+
+
+@app.route("/api/admin/login", methods=["POST"])
+def admin_login():
+    if not auth_configured():
+        return jsonify({"ok": False, "error": "Dashboard login is not configured (ADMIN_PASSWORD)."}), 503
+    ip = client_ip()
+    if not login_allowed(ip):
+        return jsonify({"ok": False, "error": "Too many attempts. Try again later."}), 429
+    data = request.get_json(silent=True) or {}
+    password = str(data.get("password") or "")
+    if not hmac.compare_digest(password.encode("utf-8"), load_config()["admin_password"].encode("utf-8")):
+        note_login_failure(ip)
+        return jsonify({"ok": False, "error": "Wrong password"}), 401
+    resp = make_response(jsonify({"ok": True}))
+    resp.set_cookie(SESSION_COOKIE, make_session(), max_age=SESSION_TTL, httponly=True, secure=True, samesite="Lax", path="/")
+    return resp
+
+
+@app.route("/api/admin/logout", methods=["POST"])
+def admin_logout():
+    resp = make_response(jsonify({"ok": True}))
+    resp.delete_cookie(SESSION_COOKIE, path="/")
+    return resp
+
+
+@app.route("/api/admin/orders", methods=["GET"])
+def admin_orders():
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    try:
+        ids = DB.order_ids()
+    except StoreNotConfigured:
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    rows = []
+    for order_id in reversed(ids[-100:]):
+        order = DB.get_order(order_id) or {}
+        rows.append({
+            "id": order_id,
+            "business_name": order.get("business_name", ""),
+            "phone": order.get("phone", ""),
+            "status": order.get("status", ""),
+            "payment_status": order.get("payment_status", ""),
+            "created_at": order.get("created_at", ""),
+        })
+    return jsonify({"ok": True, "orders": rows})
+
+
+@app.route("/api/setup-webhook", methods=["POST"])
+def setup_webhook_api():
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    cfg = load_config()
+    if not cfg["bot_token"]:
+        return jsonify({"ok": False, "error": "TELEGRAM_BOT_TOKEN is not set"}), 400
+    if not cfg["webhook_secret"]:
+        return jsonify({"ok": False, "error": "TELEGRAM_WEBHOOK_SECRET is not set"}), 400
+    host = request.headers.get("Host", "")
+    scheme = request.headers.get("X-Forwarded-Proto", "https")
+    return jsonify(set_telegram_webhook("%s://%s/api/telegram-webhook" % (scheme, host)))
+
+
+@app.route("/api/submit-order", methods=["POST"])
+def submit_order():
+    if not Store.configured():
+        return jsonify({
+            "ok": False,
+            "error": "استقبال الطلبات متوقف مؤقتاً: قاعدة بيانات الطلبات غير مربوطة. كلّمنا على واتساب وهنسجّل طلبك.",
+            "error_en": "Orders are temporarily unavailable: no order database is connected.",
+        }), 503
+    if not rate_limit("submit", client_ip(), 5, 60) or not rate_limit("submit-hour", client_ip(), 20, 3600):
+        return jsonify({"ok": False, "error": "Too many submissions. Please try again later."}), 429
+
+    data = request.get_json(silent=True)
+    payload, error = parse_order_payload(data)
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+
+    counter = DB.next_counter()
+    last4_phone = payload["phone"][-4:]
+    order_id = "%04d-%s-%s-%s" % (counter, last4_phone, random.randint(1000, 9999), slugify(payload["business_name"]))
+    access_token = secrets.token_urlsafe(24)
+
+    analysis = analyze_business(
+        payload["business_name"], payload["business_type"], payload["phone"], payload["email"],
+        payload["socials"], payload["answers"],
+        project_description=payload["project_description"],
+        budget_range=payload["budget_range"],
+        target_audience=payload["target_audience"],
+        competitors=payload["competitors"],
+        preferred_colors=payload["preferred_colors"],
+        has_existing_website=payload["has_existing_website"],
+        existing_website_url=payload["existing_website_url"],
+    )
+
+    order = dict(payload)
+    order.update({
+        "id": order_id,
+        "access_token": access_token,
+        "status": "pending",
+        "payment_status": "unpaid",
+        "cost": "لم تحدد بعد",
+        "developer": "لم يحدد بعد",
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "analysis": analysis,
+        "user_chat_id": None,
+    })
+
+    DB.save_order(order_id, order)
+
+    host = request.headers.get("Host")
+    if host and "127.0.0.1" not in host and "localhost" not in host:
+        scheme = request.headers.get("X-Forwarded-Proto", "https")
+        set_telegram_webhook("%s://%s/api/telegram-webhook" % (scheme, host))
+
+    send_telegram_notification(order)
+
+    return jsonify({
+        "ok": True,
+        "order_id": order_id,
+        "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, access_token),
+    })
+
+
+def order_for_reader(order_id):
+    """Admin cookie, or the per-order access token from the link the customer was given."""
+    if is_admin():
+        return DB.get_order(order_id)
+    token = request.args.get("t", "")
+    order = DB.get_order(order_id)
+    if not order:
+        return None
+    if token and hmac.compare_digest(token, str(order.get("access_token", ""))):
+        return order
+    return None
+
+
+@app.route("/api/order/<order_id>", methods=["GET"])
+def get_order(order_id):
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = order_for_reader(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not is_admin():
+        order = {k: v for k, v in order.items() if k != "access_token"}
+    return jsonify({"ok": True, "order": order})
+
+
+@app.route("/api/order/<order_id>/update-status", methods=["POST"])
+def update_order_status_api(order_id):
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    data = request.get_json(silent=True) or {}
+    status = str(data.get("status", "")).lower()
+    if status not in ["pending", "approved", "rejected", "suspended"]:
+        return jsonify({"ok": False, "error": "Invalid status"}), 400
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order["status"] = status
+    DB.save_order(order_id, order)
+    return jsonify({"ok": True, "message": "Status updated"})
+
+
+@app.route("/api/order/<order_id>", methods=["DELETE"])
+def delete_order_api(order_id):
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    if not DB.get_order(order_id):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    DB.delete_order(order_id)
+    return jsonify({"ok": True, "message": "Order deleted"})
+
+
+# --------------------------------------------------------------------------- telegram webhook
+@app.route("/api/telegram-webhook", methods=["POST"])
+def telegram_webhook():
+    cfg = load_config()
+    expected = cfg["webhook_secret"]
+    if not expected:
+        return jsonify({"ok": False, "error": "Webhook is not configured"}), 503
+    provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
+    if not hmac.compare_digest(provided, expected):
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+
+    update = request.get_json(silent=True) or {}
+    token = cfg["bot_token"]
+    if not token:
+        return jsonify({"ok": True})
+
+    if "callback_query" in update:
+        cb = update["callback_query"]
+        msg = cb.get("message", {}) or {}
+        process_callback_query(
+            token, cb.get("id", ""), cb.get("data", ""),
+            (msg.get("chat") or {}).get("id"), msg.get("message_id"), msg.get("text", ""),
+        )
+    elif "message" in update:
+        msg = update["message"]
+        process_message_update(
+            token, (msg.get("chat") or {}).get("id"), (msg.get("text") or "").strip(),
+            msg.get("photo"), msg.get("message_id"),
+        )
+    return jsonify({"ok": True})
+
+
+def set_telegram_webhook(url):
+    cfg = load_config()
+    token = cfg["bot_token"]
+    if not token or not cfg["webhook_secret"]:
+        return {"ok": False, "error": "Bot token or webhook secret missing"}
+    try:
+        res = requests.post(
+            "https://api.telegram.org/bot%s/setWebhook" % token,
+            json={
+                "url": url,
+                "secret_token": cfg["webhook_secret"],
+                "allowed_updates": ["message", "callback_query"],
+            },
+            timeout=8,
+        )
+        data = res.json() if res.content else {}
+        return {"ok": bool(data.get("ok")), "description": data.get("description", ""), "webhook_url": url}
+    except Exception as exc:
+        print("Error setting Telegram webhook: %s" % exc)
+        return {"ok": False, "error": "webhook request failed"}
+
+
+# --------------------------------------------------------------------------- error handlers
+@app.errorhandler(413)
+def too_large(_exc):
+    return jsonify({"ok": False, "error": "Request body is too large"}), 413
+
+
+@app.errorhandler(404)
+def not_found(_exc):
+    if request.path.startswith("/api/"):
+        return jsonify({"ok": False, "error": "Not found"}), 404
+    return jsonify({"ok": False, "error": "Not found"}), 404
+
+
+@app.errorhandler(500)
+def server_error(_exc):
+    return jsonify({"ok": False, "error": "Something went wrong. Please try again."}), 500
+
+
+def send_telegram_notification(order):
+    config = load_config()
+    token = config.get("bot_token")
+    chat_id = config.get("chat_id")
+
+    if not token or token == "YOUR_TELEGRAM_BOT_TOKEN" or not chat_id or chat_id == "YOUR_TELEGRAM_CHAT_ID":
+        print("Telegram bot not configured. Skipping notification.")
+        return
+
+    order_id = order["id"]
+    name = html.escape(str(order["business_name"]))
+    biz_type = html.escape(str(order["business_type"]))
+    phone = html.escape(str(order["phone"]))
+    email = html.escape(str(order["email"] or "N/A"))
+    
+    inst = html.escape(str(order["socials"].get("instagram", "N/A")))
+    tik = html.escape(str(order["socials"].get("tiktok", "N/A")))
+    fb = html.escape(str(order["socials"].get("facebook", "N/A")))
+    
+    p_desc = html.escape(str(order.get("project_description", "لا يوجد")))
+    budget = html.escape(str(order.get("budget_range", "غير محدد")))
+    audience = html.escape(str(order.get("target_audience", "غير محدد")))
+    comps = html.escape(str(order.get("competitors", "لا يوجد")))
+    colors = html.escape(str(order.get("preferred_colors", "غير محدد")))
+    
+    cost = html.escape(str(order.get("cost", "لم تحدد بعد")))
+    dev = html.escape(str(order.get("developer", "لم يحدد بعد")))
+    pay_status = "✅ تم الدفع" if order.get("payment_status") == "paid" else "❌ لم يتم الدفع"
+
+    msg = f"<b>📊 طلب تحليل نشاط تجاري جديد</b>\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
+    msg += f"🏢 <b>اسم النشاط:</b> {name}\n"
+    msg += f"🏷️ <b>النوع:</b> {biz_type}\n"
+    msg += f"📞 <b>رقم الهاتف:</b> {phone}\n"
+    msg += f"📧 <b>البريد:</b> {email}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"📝 <b>وصف المشروع:</b>\n{p_desc}\n"
+    msg += f"💰 <b>الميزانية:</b> {budget}\n"
+    msg += f"👥 <b>الجمهور المستهدف:</b> {audience}\n"
+    msg += f"🏁 <b>المنافسون:</b> {comps}\n"
+    msg += f"🎨 <b>الألوان المفضلة:</b> {colors}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"🌐 <b>التواصل الاجتماعي:</b>\n"
+    msg += f"  • إنستجرام: {inst}\n"
+    msg += f"  • تيك توك: {tik}\n"
+    msg += f"  • فيسبوك: {fb}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"📊 <b>تفاصيل العمل الحالية:</b>\n"
+    msg += f"💵 <b>التكلفة:</b> {cost}\n"
+    msg += f"👨‍💻 <b>المطور:</b> {dev}\n"
+    msg += f"💳 <b>حالة الدفع:</b> {pay_status}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"⚙️ <b>التحكم في حالة الطلب والعمليات:</b>"
+
+    reply_markup = {
+        "inline_keyboard": [
+            [
+                {"text": "✅ قبول", "callback_data": f"approve_{order_id}"},
+                {"text": "⏳ تعليق", "callback_data": f"suspend_{order_id}"},
+                {"text": "❌ رفض", "callback_data": f"reject_{order_id}"}
+            ],
+            [
+                {"text": "💰 تحديد التكلفة", "callback_data": f"setcost_{order_id}"},
+                {"text": "👨‍💻 تعيين مطور", "callback_data": f"setdev_{order_id}"}
+            ],
+            [
+                {"text": "🤖 إرفاق توكن تسليم (للتسليم)", "callback_data": f"settoken_{order_id}"}
+            ],
+            [
+                {"text": "🔘 إضافة زر للعميل", "callback_data": f"addbtn_{order_id}"}
+            ],
+            [
+                {"text": "🗑️ حذف الطلب نهائياً", "callback_data": f"delete_{order_id}"}
+            ]
+        ]
+    }
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = {
+        "chat_id": chat_id,
+        "text": msg,
+        "parse_mode": "HTML",
+        "reply_markup": reply_markup
+    }
+
+    try:
+        requests.post(url, json=payload, timeout=10)
+    except Exception as e:
+        print(f"Error sending Telegram notification: {e}")
+
+# Telegram Polling (Fallback for local dev)
+def telegram_polling():
+    offset = 0
+    print("Starting Telegram Bot Polling Thread...")
+    while True:
+        config = load_config()
+        token = config.get("bot_token")
+        if not token or token == "YOUR_TELEGRAM_BOT_TOKEN":
+            time.sleep(5)
+            continue
+
+        url = f"https://api.telegram.org/bot{token}/getUpdates"
+        payload = {"timeout": 3, "offset": offset}
+        try:
+            res = requests.get(url, params=payload, timeout=5)
+            if res.status_code == 200:
+                data = res.json()
+                if data.get("ok"):
+                    for update in data.get("result", []):
+                        offset = update["update_id"] + 1
+                        if "callback_query" in update:
+                            cb = update["callback_query"]
+                            cb_id = cb["id"]
+                            cb_data = cb.get("data", "")
+                            msg = cb.get("message", {})
+                            chat_id = msg.get("chat", {}).get("id")
+                            msg_id = msg.get("message_id")
+                            
+                            process_callback_query(token, cb_id, cb_data, chat_id, msg_id, msg.get("text", ""))
+                        elif "message" in update:
+                            msg = update["message"]
+                            chat_id = msg.get("chat", {}).get("id")
+                            text = msg.get("text", "").strip()
+                            photo = msg.get("photo")
+                            process_message_update(token, chat_id, text, photo, msg.get("message_id"))
+        except Exception as e:
+            time.sleep(5)
+        time.sleep(1)
+
+def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text):
+    config = load_config()
+    admin_chat_id = str(config.get("chat_id") or "")
+    is_admin_chat = bool(admin_chat_id) and str(chat_id) == admin_chat_id
+    ADMIN_ACTIONS = (
+        "admin_back", "adminmsg_", "adminview_", "pay_approve_", "pay_reject_",
+        "setcost_", "setdev_", "settoken_", "addbtn_", "btnmode_", "clearbtn_",
+        "approve_", "reject_", "suspend_", "delete_",
+    )
+    if cb_data.startswith(ADMIN_ACTIONS) and not is_admin_chat:
+        requests.post(
+            "https://api.telegram.org/bot%s/answerCallbackQuery" % token,
+            json={"callback_query_id": cb_id, "text": "Not authorized"},
+        )
+        return
+    action = ""
+    status = ""
+    order_id = ""
+
+    # ---- Admin-only callbacks ----
+    if cb_data == "admin_back":
+        # Re-render the /admin orders list
+        config = load_config()
+        admin_chat_id = config.get("chat_id")
+        if str(chat_id) == str(admin_chat_id):
+            ids = DB.order_ids()
+            if not ids:
+                requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
+                    "chat_id": chat_id, "message_id": msg_id,
+                    "text": "📦 <b>لا توجد طلبات نشطة حالياً.</b>", "parse_mode": "HTML"
+                })
+            else:
+                reply_markup = {"inline_keyboard": []}
+                for o_id in ids[-20:]:
+                    reply_markup["inline_keyboard"].append([
+                        {"text": f"📦 {o_id}", "callback_data": f"adminview_{o_id}"}
+                    ])
+                requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
+                    "chat_id": chat_id, "message_id": msg_id,
+                    "text": "👑 <b>قائمة الإدارة - الطلبات النشطة:</b>\nاضغط على أي طلب لفتحه وإدارته:",
+                    "parse_mode": "HTML", "reply_markup": reply_markup
+                })
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("adminmsg_"):
+        order_id = cb_data.replace("adminmsg_", "")
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+            "chat_id": chat_id,
+            "text": f"📩 اكتب الرسالة التي تريد إرسالها لعميل الطلب:\n<code>{order_id}</code>",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        })
+        DB.save_pending_action(chat_id, {"action": "admin_send_msg", "order_id": order_id, "original_msg_id": msg_id})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    # Check state commands
+    if cb_data == "inquiry":
+        # Force reply to user
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": "من فضلك أرسل رقم الطلب أو اسم البراند للاستعلام عن الحالة:",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "inquiry"})
+        # answer query
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+        
+    elif cb_data == "payment":
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": "من فضلك أرسل رقم الطلب الخاص بك أولاً لتأكيد الدفع:",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "payment_id"})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data == "delivery":
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": "لاستلام أوردرك، من فضلك أرسل اسم البراند الخاص بك أو رقم الطلب:",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "order_delivery"})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data == "consultation":
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": "💡 ممتاز! اترك لنا رقم هاتفك وسيقوم أحد خبرائنا بالتواصل معك في أقرب وقت لتقديم استشارة مجانية حول نشاطك:",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "free_consultation"})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data == "pricing":
+        msg = "📚 <b>دليل الخدمات والأسعار:</b>\n\n"
+        msg += "1️⃣ <b>بناء الهوية الرقمية (Starter):</b> يبدأ من 2,000 ج.م\n"
+        msg += "2️⃣ <b>تصميم وتطوير المواقع (Business):</b> يبدأ من 5,000 ج.م\n"
+        msg += "3️⃣ <b>برمجة البوتات الذكية (AI Bots):</b> يبدأ من 3,500 ج.م\n"
+        msg += "4️⃣ <b>إدارة الحملات الإعلانية (Growth):</b> تحدد حسب الميزانية\n\n"
+        msg += "<i>ملاحظة: جميع الأسعار قابلة للتخصيص حسب متطلبات مشروعك بدقة بعد تحليل نشاطك مجاناً عبر موقعنا.</i>"
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data == "offers":
+        msg = "💼 <b>العروض والخصومات الحصرية:</b>\n\n"
+        msg += "🔥 <b>عرض البداية القوية:</b> احصل على تصميم هوية كاملة + بوت تيليجرام للرد الآلي بخصم 20% لفترة محدودة!\n"
+        msg += "🚀 <b>عرض المتاجر الإلكترونية:</b> برمجة متجر متكامل مع استضافة مجانية لمدة سنة بأفضل سعر في السوق.\n\n"
+        msg += "للطلب والاستفسار، تواصل مع فريق المبيعات من قائمة الدعم الفني."
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data == "support":
+        msg = "📞 <b>الدعم الفني والمبيعات:</b>\n\n"
+        msg += "نحن هنا لخدمتك دائماً. يمكنك التواصل معنا عبر الطرق التالية:\n"
+        msg += "📧 البريد الإلكتروني: support@codo1.com\n"
+        msg += "💬 واتساب: 01095817701\n"
+        msg += "أو اترك رسالتك هنا وسنقوم بالرد عليك في أقرب وقت!"
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    # Admin actions on payments
+    if cb_data.startswith("pay_approve_"):
+        order_id = cb_data.replace("pay_approve_", "")
+        order = DB.get_order(order_id)
+        if order:
+            order["payment_status"] = "paid"
+            DB.save_order(order_id, order)
+            # Notify admin
+            requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
+                "chat_id": chat_id,
+                "message_id": msg_id,
+                "text": f"✅ تم الموافقة على تحويل الدفعة للطلب <code>{order_id}</code> بنجاح وتم تحديث حالة الطلب.",
+                "parse_mode": "HTML"
+            })
+            # Notify user if chat id exists
+            user_chat = order.get("user_chat_id")
+            if user_chat:
+                usr_msg = f"🎉 <b>تم تأكيد استلام الدفع!</b>\n\nتمت الموافقة على إيصال التحويل الخاص بك بنجاح لطلبك <code>{order_id}</code>.\nتم البدء بالعمل وجاري تنفيذ استراتيجيتك الرقمية."
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": user_chat,
+                    "text": usr_msg,
+                    "parse_mode": "HTML"
+                })
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("pay_reject_"):
+        order_id = cb_data.replace("pay_reject_", "")
+        order = DB.get_order(order_id)
+        if order:
+            requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
+                "chat_id": chat_id,
+                "message_id": msg_id,
+                "text": f"❌ تم رفض إيصال التحويل للطلب <code>{order_id}</code>.",
+                "parse_mode": "HTML"
+            })
+            user_chat = order.get("user_chat_id")
+            if user_chat:
+                usr_msg = f"⚠️ <b>تنبيه بخصوص الدفع!</b>\n\nللأسف تم رفض إيصال التحويل المرسل لطلبك <code>{order_id}</code>.\nيرجى التحقق من عملية التحويل وإرسال صورة واضحة مرة أخرى، أو التواصل مع الدعم."
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": user_chat,
+                    "text": usr_msg,
+                    "parse_mode": "HTML"
+                })
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    # Admin cost/developer inline updates
+    if cb_data.startswith("setcost_"):
+        order_id = cb_data.replace("setcost_", "")
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": f"أرسل تكلفة الطلب الإجمالية بالجنيه المصري (مثال: 5000) للطلب:\n<code>{order_id}</code>",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "set_cost", "order_id": order_id, "original_msg_id": msg_id})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("setdev_"):
+        order_id = cb_data.replace("setdev_", "")
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": f"أرسل اسم المطور المسؤول عن هذا العمل للطلب:\n<code>{order_id}</code>",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "set_developer", "order_id": order_id, "original_msg_id": msg_id})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("settoken_"):
+        order_id = cb_data.replace("settoken_", "")
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": f"🤖 أرسل التوكن (Token) الخاص بالبوت ليتم حفظه وتسليمه للعميل للطلب:\n<code>{order_id}</code>",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "set_token", "order_id": order_id, "original_msg_id": msg_id})
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("addbtn_"):
+        order_id = cb_data.replace("addbtn_", "")
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": "⚙️ <b>اختر وظيفة الزر المطلوب إضافته للعميل:</b>",
+            "parse_mode": "HTML",
+            "reply_markup": {
+                "inline_keyboard": [
+                    [{"text": "💬 عرض رسالة/رابط فقط", "callback_data": f"btnmode_{order_id}_text"}],
+                    [{"text": "📸 طلب سكرين شوت تحويل", "callback_data": f"btnmode_{order_id}_screenshot"}],
+                    [{"text": "✍️ طلب إجابة نصية للعميل", "callback_data": f"btnmode_{order_id}_input"}]
+                ]
+            }
+        }
+        requests.post(url, json=payload)
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("btnmode_"):
+        # Format: btnmode_{order_id}_{mode}
+        parts = cb_data.split("_")
+        order_id = parts[1]
+        mode = parts[2]
+        
+        mode_ar = {"text": "رسالة/رابط", "screenshot": "سكرين شوت تحويل", "input": "إجابة نصية"}.get(mode, mode)
+        
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": f"✍️ <b>المطلوب: زر ميزة [{mode_ar}]</b>\n\nأرسل اسم/عنوان الزر للعميل:\nمثال: <code>تأكيد التحويل</code>",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {
+            "action": "addbtn_get_title",
+            "order_id": order_id,
+            "mode": mode,
+            "original_msg_id": msg_id
+        })
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("clearbtn_"):
+        order_id = cb_data.replace("clearbtn_", "")
+        order = DB.get_order(order_id)
+        if order:
+            order["custom_buttons"] = []
+            DB.save_order(order_id, order)
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": f"🗑️ تم حذف جميع الأزرار المخصصة للطلب <code>{order_id}</code> بنجاح.",
+                "parse_mode": "HTML"
+            })
+            update_admin_message(token, chat_id, msg_id, order)
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    elif cb_data.startswith("adminview_"):
+        order_id = cb_data.replace("adminview_", "")
+        order = DB.get_order(order_id)
+        if order:
+            update_admin_message(token, chat_id, msg_id, order)
+            requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        else:
+            requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": "الطلب غير موجود أو تم حذفه", "show_alert": True})
+        return
+
+    elif cb_data.startswith("custombtn_"):
+        parts = cb_data.split("_")
+        if len(parts) >= 3:
+            order_id = parts[1]
+            btn_idx = int(parts[2])
+            order = DB.get_order(order_id)
+            if order and "custom_buttons" in order and len(order["custom_buttons"]) > btn_idx:
+                btn = order["custom_buttons"][btn_idx]
+                msg_body = btn["msg"]
+                mode = btn.get("mode", "text")
+                
+                # Show client the prompt
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": chat_id,
+                    "text": msg_body,
+                    "parse_mode": "HTML"
+                })
+                
+                # If needs input, wait for screenshot or text
+                if mode == "screenshot":
+                    DB.save_pending_action(chat_id, {
+                        "action": f"client_custom_screenshot:{order_id}:{btn_idx}"
+                    })
+                elif mode == "input":
+                    DB.save_pending_action(chat_id, {
+                        "action": f"client_custom_input:{order_id}:{btn_idx}"
+                    })
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
+        return
+
+    # Order lifecycle updates
+    if cb_data.startswith("approve_"):
+        order_id = cb_data.replace("approve_", "")
+        action = "تأكيد"
+        status = "approved"
+    elif cb_data.startswith("reject_"):
+        order_id = cb_data.replace("reject_", "")
+        action = "رفض"
+        status = "rejected"
+    elif cb_data.startswith("suspend_"):
+        order_id = cb_data.replace("suspend_", "")
+        action = "تعليق"
+        status = "suspended"
+    elif cb_data.startswith("delete_"):
+        order_id = cb_data.replace("delete_", "")
+        order = DB.get_order(order_id)
+        user_chat = order.get("user_chat_id") if order else None
+        
+        DB.delete_order(order_id)
+        
+        # update message
+        del_msg = f"🗑️ <b>تم حذف هذا الطلب نهائياً من قاعدة البيانات!</b>\nرقم الطلب: <code>{order_id}</code>"
+        requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
+            "chat_id": chat_id,
+            "message_id": msg_id,
+            "text": del_msg,
+            "parse_mode": "HTML"
+        })
+        
+        if user_chat:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": user_chat,
+                "text": f"⚠️ <b>تنبيه بخصوص طلبك!</b>\n\nتم إلغاء وحذف طلبك رقم <code>{order_id}</code> نهائياً من النظام. إذا كان هذا خطأ، يرجى التواصل مع الدعم.",
+                "parse_mode": "HTML",
+                "reply_markup": {"remove_keyboard": True}
+            })
+            
+        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": "تم حذف الطلب نهائياً"})
+        return
+
+    if not order_id:
+        return
+
+    order = DB.get_order(order_id)
+    if not order:
+        url = f"https://api.telegram.org/bot{token}/answerCallbackQuery"
+        requests.post(url, json={"callback_query_id": cb_id, "text": "الطلب غير موجود في النظام أو تم حذفه", "show_alert": True})
+        return
+
+    # Update database
+    order["status"] = status
+    DB.save_order(order_id, order)
+
+    requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": f"تم {action} الطلب بنجاح"})
+    update_admin_message(token, chat_id, msg_id, order)
+
+def process_message_update(token, chat_id, text, photo, msg_id):
+    pending = DB.get_pending_action(chat_id)
+    
+    if text == "/admin":
+        config = load_config()
+        admin_chat_id = config.get("chat_id")
+        if str(chat_id) == str(admin_chat_id):
+            DB.delete_pending_action(chat_id)
+            ids = DB.order_ids()
+                
+            if not ids:
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": "📦 <b>لا توجد طلبات نشطة حالياً.</b>", "parse_mode": "HTML"})
+                return
+                
+            reply_markup = {"inline_keyboard": []}
+            for o_id in ids[-20:]: # Show up to 20 recent orders
+                reply_markup["inline_keyboard"].append([
+                    {"text": f"📦 عرض الطلب: {o_id}", "callback_data": f"adminview_{o_id}"}
+                ])
+                
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id, 
+                "text": "👑 <b>قائمة الإدارة - الطلبات النشطة:</b>\nاضغط على أي طلب لفتحه وإدارته:", 
+                "parse_mode": "HTML",
+                "reply_markup": reply_markup
+            })
+            return
+
+    if text == "/start":
+        DB.delete_pending_action(chat_id)
+        msg_text = "👋 <b>مرحباً بك في بوت خدمة العملاء والمبيعات!</b>\n\nأنا الموظف الافتراضي المخصص لخدمتك وتلبية طلباتك على مدار الساعة.\nمن فضلك اختر إحدى الخدمات من القائمة أدناه لتنفيذها فوراً:"
+        reply_markup = {
+            "inline_keyboard": [
+                [
+                    {"text": "🚀 استلم أوردراتك (تسليم فوري)", "callback_data": "delivery"}
+                ],
+                [
+                    {"text": "📋 استعلام عن طلب حالي", "callback_data": "inquiry"},
+                    {"text": "💳 إرسال إيصال الدفع", "callback_data": "payment"}
+                ],
+                [
+                    {"text": "💡 طلب استشارة مجانية", "callback_data": "consultation"},
+                    {"text": "📚 دليل الخدمات والأسعار", "callback_data": "pricing"}
+                ],
+                [
+                    {"text": "💼 عروض وخصومات حصريّة", "callback_data": "offers"},
+                    {"text": "📞 الدعم الفني", "callback_data": "support"}
+                ]
+            ]
+        }
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+            "chat_id": chat_id,
+            "text": msg_text,
+            "parse_mode": "HTML",
+            "reply_markup": reply_markup
+        })
+        return
+
+    if not pending:
+        return
+
+    action = pending.get("action")
+    ADMIN_ACTIONS = ("set_cost", "set_developer", "set_token", "admin_send_msg", "addbtn_get_title", "addbtn_get_msg")
+    if action in ADMIN_ACTIONS and str(chat_id) != str(load_config().get("chat_id") or ""):
+        DB.delete_pending_action(chat_id)
+        return
+    order_id = pending.get("order_id")
+    orig_msg_id = pending.get("original_msg_id")
+
+    if action == "set_cost":
+        order = DB.get_order(order_id)
+        if order:
+            order["cost"] = f"{text} ج.م"
+            DB.save_order(order_id, order)
+            DB.delete_pending_action(chat_id)
+            # Acknowledge to admin
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": f"💵 تم تحديد التكلفة: <b>{text} ج.م</b> للطلب <code>{order_id}</code>" ,
+                "parse_mode": "HTML",
+                "reply_to_message_id": msg_id
+            })
+            update_admin_message(token, chat_id, orig_msg_id, order)
+            
+    elif action == "set_developer":
+        order = DB.get_order(order_id)
+        if order:
+            order["developer"] = text
+            DB.save_order(order_id, order)
+            DB.delete_pending_action(chat_id)
+            # Acknowledge to admin
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": f"👨‍💻 تم تعيين المطور: <b>{text}</b> للطلب <code>{order_id}</code>" ,
+                "parse_mode": "HTML",
+                "reply_to_message_id": msg_id
+            })
+            update_admin_message(token, chat_id, orig_msg_id, order)
+
+    elif action == "set_token":
+        order = DB.get_order(order_id)
+        if order:
+            order["delivery_token"] = text.strip()
+            DB.save_order(order_id, order)
+            DB.delete_pending_action(chat_id)
+            # Acknowledge to admin
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": f"✅ تم حفظ توكن التسليم للطلب <code>{order_id}</code> وهو جاهز ليستلمه العميل." ,
+                "parse_mode": "HTML",
+                "reply_to_message_id": msg_id
+            })
+            update_admin_message(token, chat_id, orig_msg_id, order)
+
+    elif action == "admin_send_msg":
+        order = DB.get_order(order_id)
+        if order:
+            user_chat = order.get("user_chat_id")
+            DB.delete_pending_action(chat_id)
+            if user_chat:
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": user_chat,
+                    "text": f"📩 <b>رسالة من الإدارة بخصوص طلبك ({order.get('business_name')}):</b>\n\n{text}",
+                    "parse_mode": "HTML"
+                })
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": chat_id,
+                    "text": f"✅ تم إرسال الرسالة بنجاح للعميل ({order.get('business_name')}).",
+                    "reply_to_message_id": msg_id
+                })
+            else:
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": chat_id,
+                    "text": "❌ لا يوجد Chat ID لهذا العميل. لم يتواصل العميل مع البوت بعد.",
+                    "reply_to_message_id": msg_id
+                })
+
+    elif action == "addbtn_get_title":
+        # Save title, move to get msg prompt
+        mode = pending.get("mode")
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": f"💬 أرسل الآن الرسالة/الطلب الذي سيظهر للعميل عند ضغط الزر <b>[{text}]</b>:",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {
+            "action": "addbtn_get_msg",
+            "order_id": order_id,
+            "mode": mode,
+            "title": text,
+            "original_msg_id": orig_msg_id
+        })
+        return
+
+    elif action == "addbtn_get_msg":
+        mode = pending.get("mode")
+        title = pending.get("title")
+        order = DB.get_order(order_id)
+        if order:
+            if "custom_buttons" not in order:
+                order["custom_buttons"] = []
+            order["custom_buttons"].append({
+                "text": title,
+                "mode": mode,
+                "msg": text
+            })
+            DB.save_order(order_id, order)
+            DB.delete_pending_action(chat_id)
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": f"✅ تم إضافة الزر المخصص <b>[{title}]</b> بنجاح للطلب <code>{order_id}</code>",
+                "parse_mode": "HTML",
+                "reply_to_message_id": msg_id
+            })
+            update_admin_message(token, chat_id, orig_msg_id, order)
+        return
+
+    elif action.startswith("client_custom_input:"):
+        # Format: client_custom_input:{order_id}:{btn_idx}
+        parts = action.split(":")
+        order_id = parts[1]
+        btn_idx = int(parts[2])
+        
+        order = DB.get_order(order_id)
+        DB.delete_pending_action(chat_id)
+        
+        if order and "custom_buttons" in order and len(order["custom_buttons"]) > btn_idx:
+            btn = order["custom_buttons"][btn_idx]
+            btn_title = btn["text"]
+            
+            # Forward input to admin
+            config = load_config()
+            admin_chat_id = config.get("chat_id")
+            
+            admin_text = f"✍️ <b>إجابة جديدة من العميل بخصوص زر مخصص!</b>\n\n"
+            admin_text += f"🏢 <b>البراند:</b> {order.get('business_name')}\n"
+            admin_text += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
+            admin_text += f"🔘 <b>الزر المخصص:</b> {btn_title}\n"
+            admin_text += f"━━━━━━━━━━━━━━━━━━\n"
+            admin_text += f"📝 <b>إجابة العميل:</b>\n{text}"
+            
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": admin_chat_id,
+                "text": admin_text,
+                "parse_mode": "HTML"
+            })
+            
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "✅ تم إرسال إجابتك للإدارة بنجاح. شكراً لك!"
+            })
+        return
+
+    elif action == "inquiry":
+        # Search by order_id or brand name
+        order = DB.get_order(text)
+        if not order:
+            order = DB.get_order_by_brand(text)
+        
+        DB.delete_pending_action(chat_id)
+        if not order:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ لم نتمكن من العثور على طلب بهذا الرقم أو بهذا الاسم. يرجى التأكد وإعادة المحاولة.",
+                "reply_to_message_id": msg_id
+            })
+            return
+
+        # Save user chat_id to the order so we can send push messages later
+        order_id = order["id"]
+        order["user_chat_id"] = chat_id
+        DB.save_order(order_id, order)
+
+        status_ar = {
+            "pending": "⏳ قيد المراجعة والدراسة",
+            "approved": "✅ تم تأكيد وقبول طلبك وجاري التنفيذ",
+            "rejected": "❌ تم رفض الطلب (يرجى الاتصال بنا)",
+            "suspended": "⚠️ معلق مؤقتاً"
+        }.get(order.get("status"), order.get("status"))
+
+        pay_status = order.get("payment_status", "unpaid")
+        cost = order.get("cost", "لم تحدد بعد")
+        dev = order.get("developer", "لم يحدد بعد")
+        brand = order.get("business_name", "")
+
+        msg_body = f"<b>📋 تفاصيل الطلب الخاص بك:</b>\n\n"
+        msg_body += f"🏢 <b>اسم البراند:</b> {brand}\n"
+        msg_body += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
+        msg_body += f"🚦 <b>حالة الطلب:</b> {status_ar}\n"
+        msg_body += f"👨‍💻 <b>المطور المسؤول:</b> {dev}\n"
+        msg_body += f"💵 <b>التكلفة الإجمالية:</b> {cost}\n"
+        
+        if pay_status == "paid":
+            msg_body += f"💳 <b>حالة الدفع:</b> ✅ تم دفع كامل المبلغ / العربون وجاري العمل."
+        else:
+            msg_body += f"💳 <b>حالة الدفع:</b> ❌ لم يتم دفع العربون بعد.\n\n"
+            msg_body += f"💸 <b>طريقة التحويل المعتمدة:</b>\n"
+            msg_body += f"يرجى تحويل نصف التكلفة كعربون استلام لبدء العمل على الرقم التالي:\n"
+            msg_body += f"<code>01095817701</code> (فودافون كاش)\n"
+            msg_body += f"بعد التحويل، يرجى الضغط على زر 'تأكيد الدفع' وإرفاق صورة الإيصال."
+
+        payload = {
+            "chat_id": chat_id,
+            "text": msg_body,
+            "parse_mode": "HTML"
+        }
+        
+        reply_markup = {"inline_keyboard": []}
+        if "custom_buttons" in order:
+            for idx, btn in enumerate(order["custom_buttons"]):
+                reply_markup["inline_keyboard"].append([
+                    {"text": btn["text"], "callback_data": f"custombtn_{order_id}_{idx}"}
+                ])
+        
+        if reply_markup["inline_keyboard"]:
+            payload["reply_markup"] = reply_markup
+
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json=payload)
+
+    elif action == "free_consultation":
+        DB.delete_pending_action(chat_id)
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+            "chat_id": chat_id,
+            "text": "✅ شكراً لك! تم تسجيل طلبك بنجاح. سيقوم أحد خبرائنا بالاتصال بك على هذا الرقم قريباً.",
+            "reply_to_message_id": msg_id
+        })
+        # notify admin
+        config = load_config()
+        admin_chat_id = config.get("chat_id")
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+            "chat_id": admin_chat_id,
+            "text": f"💡 <b>طلب استشارة مجانية جديد:</b>\n\nالرقم المرسل: {text}\nيرجى التواصل معه في أقرب وقت.",
+            "parse_mode": "HTML"
+        })
+
+    elif action == "order_delivery":
+        order = DB.get_order(text)
+        if not order:
+            order = DB.get_order_by_brand(text)
+            
+        DB.delete_pending_action(chat_id)
+        if not order:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ لم نتمكن من العثور على طلب بهذا الرقم أو بهذا الاسم. يرجى التأكد وإعادة المحاولة.",
+                "reply_to_message_id": msg_id
+            })
+            return
+
+        order_id = order["id"]
+        order["user_chat_id"] = chat_id
+        DB.save_order(order_id, order)
+
+        pay_status = order.get("payment_status", "unpaid")
+        cost = order.get("cost", "لم تحدد بعد")
+        brand = order.get("business_name", "")
+        delivery_token = order.get("delivery_token", "")
+
+        if pay_status == "paid":
+            if delivery_token:
+                msg_body = f"🎉 <b>مبروك! تم تجهيز وتسليم الأوردر الخاص بك (البراند: {brand}).</b>\n\n"
+                msg_body += f"🤖 <b>بيانات البوت الخاص بك جاهزة الآن للاستخدام:</b>\n"
+                msg_body += f"🔑 <b>التوكن (Token):</b>\n<code>{delivery_token}</code>\n"
+                msg_body += f"💬 <b>معرف الدردشة الأساسي الخاص بك:</b>\n<code>{chat_id}</code>\n\n"
+                msg_body += f"نسعد دائماً بخدمتكم! لا تترددوا في طلب أي تعديلات لاحقة."
+            else:
+                msg_body = f"✅ <b>تم تأكيد دفعك بنجاح للبراند: {brand}.</b>\n\n"
+                msg_body += f"جاري حالياً رفع ملفات المشروع وإعداد البوت الخاص بك من قبل المطور. بمجرد الانتهاء سيصلك التوكن فوراً على هذه الدردشة. شكراً لثقتكم بنا!"
+        else:
+            msg_body = f"⚠️ <b>عذراً، لا يمكننا تسليم الأوردر في الوقت الحالي!</b>\n\n"
+            msg_body += f"البراند: <b>{brand}</b>\n"
+            msg_body += f"لم تقم بدفع كافة المستحقات المطلوبة. يرجى سداد المبلغ المتبقي لتفعيل الخدمة واستلام الأوردر.\n"
+            msg_body += f"💵 التكلفة الإجمالية المطلوبة: <b>{cost}</b>\n\n"
+            msg_body += f"لإتمام الدفع، يرجى الضغط على زر تأكيد الدفع من القائمة الرئيسية."
+
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+            "chat_id": chat_id,
+            "text": msg_body,
+            "parse_mode": "HTML"
+        })
+
+    elif action == "payment_id":
+        order = DB.get_order(text)
+        if not order:
+            order = DB.get_order_by_brand(text)
+        
+        if not order:
+            DB.delete_pending_action(chat_id)
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ لم نتمكن من العثور على طلب بهذا الرقم أو بهذا الاسم. يرجى التأكد وإعادة المحاولة.",
+                "reply_to_message_id": msg_id
+            })
+            return
+
+        order_id = order["id"]
+        order["user_chat_id"] = chat_id
+        DB.save_order(order_id, order)
+
+        # Prompt for screenshot
+        url = f"https://api.telegram.org/bot{token}/sendMessage"
+        payload = {
+            "chat_id": chat_id,
+            "text": f"✅ تم العثور على البراند: <b>{order.get('business_name')}</b>.\n\nيرجى إرسال صورة إيصال التحويل (Screenshot) الآن:",
+            "parse_mode": "HTML",
+            "reply_markup": {"force_reply": True, "selective": True}
+        }
+        requests.post(url, json=payload)
+        DB.save_pending_action(chat_id, {"action": "payment_photo", "order_id": order_id})
+
+    elif action == "payment_photo":
+        if not photo:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ خطأ: يرجى إرسال إيصال الدفع كصورة وليس كملف أو نص.",
+                "reply_markup": {"force_reply": True, "selective": True}
+            })
+            return
+
+        # Largest photo size
+        file_id = photo[-1]["file_id"]
+        order = DB.get_order(order_id)
+        if not order:
+            DB.delete_pending_action(chat_id)
+            return
+
+        DB.delete_pending_action(chat_id)
+
+        # Notify admin chat
+        config = load_config()
+        admin_chat_id = config.get("chat_id")
+        
+        admin_text = f"📬 <b>إيصال تحويل دفعة جديد!</b>\n\n"
+        admin_text += f"🏢 <b>البراند:</b> {order.get('business_name')}\n"
+        admin_text += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
+        admin_text += f"💵 <b>التكلفة:</b> {order.get('cost')}\n"
+        admin_text += f"📞 <b>الهاتف:</b> {order.get('phone')}\n\n"
+        admin_text += f"يرجى التحقق من عملية التحويل عبر رقم فودافون كاش واتخاذ القرار:"
+
+        reply_markup = {
+            "inline_keyboard": [
+                [
+                    {"text": "✅ موافقة وتأكيد الدفع", "callback_data": f"pay_approve_{order_id}"},
+                    {"text": "❌ رفض الإيصال", "callback_data": f"pay_reject_{order_id}"}
+                ]
+            ]
+        }
+
+        # Send photo to admin
+        photo_url = f"https://api.telegram.org/bot{token}/sendPhoto"
+        res = requests.post(photo_url, json={
+            "chat_id": admin_chat_id,
+            "photo": file_id,
+            "caption": admin_text,
+            "parse_mode": "HTML",
+            "reply_markup": reply_markup
+        })
+
+        if res.status_code == 200:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "👍 <b>تم إرسال إيصال التحويل بنجاح!</b>\n\nجاري مراجعة التحويل وتدقيق العملية من قبل الإدارة وسوف نخطرك هنا فور تأكيد الدفع."
+            })
+        else:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": f"❌ عذراً، حدث خطأ أثناء إرسال الصورة للإدارة. يرجى المحاولة لاحقاً."
+            })
+
+    elif action.startswith("client_custom_screenshot:"):
+        if not photo:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ خطأ: يرجى إرسال الإثبات كصورة وليس كملف أو نص.",
+                "reply_markup": {"force_reply": True, "selective": True}
+            })
+            return
+
+        parts = action.split(":")
+        order_id = parts[1]
+        btn_idx = int(parts[2])
+
+        order = DB.get_order(order_id)
+        DB.delete_pending_action(chat_id)
+
+        if order and "custom_buttons" in order and len(order["custom_buttons"]) > btn_idx:
+            btn = order["custom_buttons"][btn_idx]
+            btn_title = btn["text"]
+            file_id = photo[-1]["file_id"]
+
+            config = load_config()
+            admin_chat_id = config.get("chat_id")
+
+            admin_text = f"📸 <b>إيصال/صورة جديدة مرسلة من العميل!</b>\n\n"
+            admin_text += f"🏢 <b>البراند:</b> {order.get('business_name')}\n"
+            admin_text += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
+            admin_text += f"🔘 <b>الزر المخصص:</b> {btn_title}"
+
+            requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", json={
+                "chat_id": admin_chat_id,
+                "photo": file_id,
+                "caption": admin_text,
+                "parse_mode": "HTML"
+            })
+
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "✅ تم إرسال الصورة/السكرين شوت للإدارة بنجاح. شكراً لك!"
+            })
+
+def update_admin_message(token, chat_id, msg_id, order):
+    order_id = order["id"]
+    name = html.escape(str(order["business_name"]))
+    biz_type = html.escape(str(order["business_type"]))
+    phone = html.escape(str(order["phone"]))
+    email = html.escape(str(order["email"] or "N/A"))
+    
+    inst = html.escape(str(order["socials"].get("instagram", "N/A")))
+    tik = html.escape(str(order["socials"].get("tiktok", "N/A")))
+    fb = html.escape(str(order["socials"].get("facebook", "N/A")))
+    
+    p_desc = html.escape(str(order.get("project_description", "لا يوجد")))
+    budget = html.escape(str(order.get("budget_range", "غير محدد")))
+    audience = html.escape(str(order.get("target_audience", "غير محدد")))
+    comps = html.escape(str(order.get("competitors", "لا يوجد")))
+    colors = html.escape(str(order.get("preferred_colors", "غير محدد")))
+    
+    cost = html.escape(str(order.get("cost", "لم تحدد بعد")))
+    dev = html.escape(str(order.get("developer", "لم يحدد بعد")))
+    pay_status = "✅ تم الدفع" if order.get("payment_status") == "paid" else "❌ لم يتم الدفع"
+    
+    status_emoji = {
+        "pending": "⏳ قيد الانتظار",
+        "approved": "✅ تم تأكيد الطلب",
+        "rejected": "❌ تم رفض الطلب",
+        "suspended": "⏳ تم تعليق الطلب"
+    }.get(order.get("status"), "Status Updated")
+
+    msg = f"<b>📊 طلب تحليل نشاط تجاري جديد</b>\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
+    msg += f"🏢 <b>اسم النشاط:</b> {name}\n"
+    msg += f"🏷️ <b>النوع:</b> {biz_type}\n"
+    msg += f"📞 <b>رقم الهاتف:</b> {phone}\n"
+    msg += f"📧 <b>البريد:</b> {email}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"📝 <b>وصف المشروع:</b>\n{p_desc}\n"
+    msg += f"💰 <b>الميزانية:</b> {budget}\n"
+    msg += f"👥 <b>الجمهور المستهدف:</b> {audience}\n"
+    msg += f"🏁 <b>المنافسون:</b> {comps}\n"
+    msg += f"🎨 <b>الألوان المفضلة:</b> {colors}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"🌐 <b>التواصل الاجتماعي:</b>\n"
+    msg += f"  • إنستجرام: {inst}\n"
+    msg += f"  • تيك توك: {tik}\n"
+    msg += f"  • فيسبوك: {fb}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"📊 <b>تفاصيل العمل الحالية:</b>\n"
+    msg += f"💵 <b>التكلفة:</b> {cost}\n"
+    msg += f"👨‍💻 <b>المطور:</b> {dev}\n"
+    msg += f"💳 <b>حالة الدفع:</b> {pay_status}\n"
+    msg += f"🚦 <b>الحالة الحالية:</b> {status_emoji}\n"
+    msg += f"━━━━━━━━━━━━━━━━━━\n"
+    msg += f"⚙️ <b>التحكم في حالة الطلب والعمليات:</b>"
+
+    reply_markup = {
+        "inline_keyboard": [
+            [
+                {"text": "✅ قبول", "callback_data": f"approve_{order_id}"},
+                {"text": "⏳ تعليق", "callback_data": f"suspend_{order_id}"},
+                {"text": "❌ رفض", "callback_data": f"reject_{order_id}"}
+            ],
+            [
+                {"text": "💰 تحديد التكلفة", "callback_data": f"setcost_{order_id}"},
+                {"text": "👨‍💻 تعيين مطور", "callback_data": f"setdev_{order_id}"}
+            ],
+            [
+                {"text": "🤖 إرفاق توكن تسليم", "callback_data": f"settoken_{order_id}"}
+            ],
+            [
+                {"text": "🔘 إضافة زر للعميل", "callback_data": f"addbtn_{order_id}"},
+                {"text": "🗑️ حذف أزرار العميل", "callback_data": f"clearbtn_{order_id}"}
+            ],
+            [
+                {"text": "📩 إرسال رسالة للعميل", "callback_data": f"adminmsg_{order_id}"}
+            ],
+            [
+                {"text": "🗑️ حذف الطلب نهائياً", "callback_data": f"delete_{order_id}"}
+            ],
+            [
+                {"text": "🔙 العودة لقائمة الطلبات", "callback_data": "admin_back"}
+            ]
+        ]
+    }
+
+    # Try editMessageText first; if fails (e.g. message too long or same), send new
+    edit_url = f"https://api.telegram.org/bot{token}/editMessageText"
+    res = requests.post(edit_url, json={
+        "chat_id": chat_id,
+        "message_id": msg_id,
+        "text": msg,
+        "parse_mode": "HTML",
+        "reply_markup": reply_markup
+    })
+    # If edit fails, send as new message
+    if res.status_code != 200:
+        requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+            "chat_id": chat_id,
+            "text": msg,
+            "parse_mode": "HTML",
+            "reply_markup": reply_markup
+        })
+
+
+# Local development only: poll Telegram when there is no public webhook.
+if not ON_VERCEL and os.environ.get("LOCAL_TELEGRAM_POLLING") == "1":
+    threading.Thread(target=telegram_polling, daemon=True).start()
+
+
+if __name__ == "__main__":
+    print("codo1 dev server on http://127.0.0.1:8000 (storage=%s)" % Store.backend())
+    app.run(host="127.0.0.1", port=8000, debug=False)
