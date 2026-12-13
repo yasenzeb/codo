@@ -846,7 +846,7 @@ main{display:block}
 #frag-approach h3{margin:0 0 10px;font-size:clamp(18px,1.8vw,28px);font-weight:700;line-height:1.6;color:var(--brand-navy,#0D182A)}
 #frag-approach p{max-width:270px;margin-inline:auto;font-size:clamp(14px,1.1vw,18px);line-height:1.95;color:var(--ink-soft,#1d1d1fa6)}
 #frag-identity .codo-reveal, #frag-approach .codo-reveal, #frag-why-wait .codo-reveal, #frag-contact .codo-reveal{transition-delay:var(--d,0ms)}
-#frag-why-wait{position:relative;background:var(--page,#faf9f6);height:270svh}
+#frag-why-wait{position:relative;background:var(--page,#faf9f6);height:270svh;view-timeline-name:--why;view-timeline-axis:block}
 #frag-why-wait .cw{position:sticky;top:0;isolation:isolate;overflow:hidden;height:100svh;display:grid;place-items:center;padding:90px 5vw 55px;background:var(--page,#faf9f6);color:var(--ink,#1d1d1f)}
 #frag-why-wait .cw-marks{position:absolute;inset:0;z-index:-1;pointer-events:none}
 #frag-why-wait .cw-mark{position:absolute;font-weight:700;line-height:1;color:var(--brand-navy,#0D182A);opacity:var(--o,.04);user-select:none;font-size:125vh}
@@ -860,7 +860,7 @@ main{display:block}
 #frag-why-wait .cw-punct{position:absolute;top:0;right:100%;display:block;width:max-content;padding-inline-start:.08em;letter-spacing:-.1em;white-space:nowrap}
 #frag-why-wait .cw-punct > span{display:inline-block}
 #frag-why-wait .cw-note{max-width:30ch;margin:clamp(24px,3.4vw,52px) auto 0;font-size:clamp(13px,1.15vw,18px);line-height:1.95;color:var(--ink-soft,#1d1d1fa6);text-wrap:balance}
-@supports (animation-timeline:view()){#frag-why-wait .cw-mark{animation:cw-mark-in linear both;animation-timeline:view();animation-range:cover calc(8% + var(--i,0) * 14%) calc(26% + var(--i,0) * 14%)}}
+@supports (animation-timeline:view()) and (view-timeline-name:--x){#frag-why-wait .cw-mark{animation:cw-mark-in linear both;animation-timeline:--why;animation-range:cover calc(10% + var(--i,0) * 8%) calc(40% + var(--i,0) * 8%)}}
 @keyframes cw-mark-in{from{opacity:0;transform:translateY(5%) scale(.94)}to{opacity:var(--o,.04);transform:none}}
 @media (prefers-reduced-motion:reduce){#frag-why-wait .cw-mark{animation:none;opacity:var(--o,.04)}}
 #frag-contact{background:var(--page,#faf9f6);color:var(--ink,#1d1d1f)}
