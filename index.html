@@ -40,20 +40,16 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .appicon{width:clamp(32px,6.6vw,50px);height:clamp(32px,6.6vw,50px);border-radius:12px;position:relative;display:grid;place-items:center;font-family:var(--latin);font-weight:600;font-size:clamp(12px,2.4vw,18px);color:#fff;box-shadow:0 8px 18px -10px rgba(0,0,0,.9);overflow:hidden;flex:none}
 .appicon::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.55),rgba(255,255,255,0) 46%);border-radius:inherit}
 .a1{background:linear-gradient(160deg,#3A6BE0,#1B3E92)}.a2{background:linear-gradient(160deg,#F0A03A,#D9541F)}.a3{background:linear-gradient(160deg,#38C6A0,#12866A)}.a4{background:linear-gradient(160deg,#9A6BE0,#5A2FA0)}.a5{background:linear-gradient(160deg,#E7E9EE,#A9B0BE);color:#2A3446}
-.folders{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2.8vw,26px);width:100%}
-.folder{position:relative;padding:0;border:0;background:none;aspect-ratio:218/133;display:block;transition:transform .18s ease;filter:drop-shadow(0 14px 20px rgba(0,0,0,.35))}
-.folder:hover{transform:translateY(-5px)}
-.f-glass{position:absolute;inset:0;clip-path:url(#fclip);-webkit-clip-path:url(#fclip);background:linear-gradient(158deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.74) 28%,rgba(226,228,234,.64) 56%,rgba(250,250,252,.86) 100%)}
-.f-glass::before{content:"";position:absolute;inset:0;backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35)}
-.f-glass::after{content:"";position:absolute;inset:-40% -20% auto -20%;height:120%;background:linear-gradient(116deg,rgba(255,255,255,.9) 0%,rgba(255,255,255,.35) 32%,rgba(255,255,255,0) 55%)}
-.f-hint{position:absolute;inset:22% -6% -12% -6%;filter:blur(20px);opacity:.75;background:radial-gradient(58% 62% at 72% 62%,rgba(58,95,184,.55),rgba(58,95,184,0) 72%)}
-.folder:nth-child(2) .f-hint{background:radial-gradient(58% 62% at 30% 58%,rgba(226,67,31,.42),rgba(226,67,31,0) 72%)}
-.folder:nth-child(3) .f-hint{background:radial-gradient(58% 62% at 68% 60%,rgba(56,198,160,.42),rgba(56,198,160,0) 72%)}
-.folder:nth-child(4) .f-hint{background:radial-gradient(58% 62% at 34% 62%,rgba(154,107,224,.45),rgba(154,107,224,0) 72%)}
-.folder:nth-child(5) .f-hint{background:radial-gradient(58% 62% at 66% 58%,rgba(240,160,58,.45),rgba(240,160,58,0) 72%)}
-.f-pill{position:absolute;top:18.8%;inset-inline-end:4%;transform:translateY(-50%);font-size:clamp(7px,1.6vw,10px);font-weight:600;padding:2px 8px;border-radius:999px;background:#1B2130;color:#F3F1EC;line-height:1.5;white-space:nowrap;z-index:2}
-.f-title{position:absolute;bottom:22%;inset-inline-end:6%;font-size:clamp(13px,3.2vw,18px);font-weight:700;color:#141A26;line-height:1.25;z-index:2}
-.f-cap{position:absolute;bottom:9%;inset-inline-end:6%;font-size:clamp(8px,1.8vw,10px);color:#5E6572;line-height:1.4;z-index:2}
+.folders{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,3vw,26px);width:100%}
+.folder{position:relative;width:100%;aspect-ratio:272/184;border-radius:16px;background:linear-gradient(#fff,#F2F2F0);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(0,0,0,.1),0 10px 26px -8px rgba(10,12,20,.28);transform-origin:50% 100%;transition:transform .75s cubic-bezier(.16,1,.3,1),box-shadow .3s ease;padding:0;border:0;text-align:start;display:block}
+.folder:hover{transform:translateY(-6px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(0,0,0,.12),0 18px 34px -10px rgba(10,12,20,.34)}
+.f-tab{position:absolute;top:-10px;inset-inline-end:16px;width:clamp(64px,26%,104px);height:12px;border-radius:8px 8px 0 0;background:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(0,0,0,.08)}
+.f-label{position:absolute;top:10px;left:15px;right:15px;max-width:265px;height:26px;border-radius:7px;background:#1d1d1f;color:#fff;font-size:clamp(9px,2vw,11.5px);font-weight:700;display:flex;align-items:center;justify-content:flex-end;padding:0 10px;margin-inline-start:auto}
+.f-tile{position:absolute;top:46px;inset-inline-start:16px;width:clamp(28px,9%,38px);height:clamp(28px,9%,38px);border-radius:9px;background:linear-gradient(160deg,#2A3446,#12161F);color:#F3F1EC;display:grid;place-items:center;font-family:var(--latin);font-weight:600;font-size:clamp(11px,2.4vw,15px);box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.f-title{position:absolute;bottom:30px;inset-inline-end:16px;font-size:clamp(15px,4.4vw,23px);font-weight:700;line-height:1.5;color:#1d1d1f}
+.f-meta{position:absolute;bottom:12px;inset-inline-end:16px;font-size:clamp(10px,2.4vw,13px);font-weight:700;color:#1d1d1fa6}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease-out,transform .55s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
 .statement{background:var(--paper);padding:clamp(44px,9vw,100px) clamp(18px,4.4vw,70px);text-align:center}
 .statement p{margin:0 auto;max-width:22em;font-size:clamp(19px,3.4vw,34px);line-height:1.55;font-weight:600;color:var(--ink)}
 .statement .ic{display:inline-grid;place-items:center;width:.9em;height:.9em;border-radius:.26em;vertical-align:-.06em;margin:0 .05em;background:linear-gradient(160deg,#3A6BE0,#1B3E92)}
@@ -179,35 +175,40 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
           <span class="appicon a3">S</span>
         </div>
         <div class="folders">
-          <button class="folder" data-folder="work" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
-            <span class="f-pill">متجرين شغالين</span>
+          <button class="folder reveal" data-folder="work" aria-haspopup="dialog">
+            <span class="f-tab" aria-hidden="true"></span>
+            <span class="f-label">متجرين شغالين</span>
+            <span class="f-tile" aria-hidden="true">V</span>
             <span class="f-title">الشغل</span>
-            <span class="f-cap">انقر لفتح</span>
+            <span class="f-meta">انقر لفتح</span>
           </button>
-          <button class="folder" data-folder="price" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
-            <span class="f-pill">من ٨٠٠ جنيه</span>
+          <button class="folder reveal" data-folder="price" aria-haspopup="dialog">
+            <span class="f-tab" aria-hidden="true"></span>
+            <span class="f-label">من ٨٠٠ جنيه</span>
+            <span class="f-tile" aria-hidden="true">P</span>
             <span class="f-title">السعر</span>
-            <span class="f-cap">انقر لفتح</span>
+            <span class="f-meta">انقر لفتح</span>
           </button>
-          <button class="folder" data-folder="process" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
-            <span class="f-pill">٤ خطوات</span>
+          <button class="folder reveal" data-folder="process" aria-haspopup="dialog">
+            <span class="f-tab" aria-hidden="true"></span>
+            <span class="f-label">٤ خطوات</span>
+            <span class="f-tile" aria-hidden="true">S</span>
             <span class="f-title">إزاي بنشتغل</span>
-            <span class="f-cap">انقر لفتح</span>
+            <span class="f-meta">انقر لفتح</span>
           </button>
-          <button class="folder" data-folder="marketing" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
-            <span class="f-pill">إعلان وجوجل</span>
+          <button class="folder reveal" data-folder="marketing" aria-haspopup="dialog">
+            <span class="f-tab" aria-hidden="true"></span>
+            <span class="f-label">إعلان وجوجل</span>
+            <span class="f-tile" aria-hidden="true">M</span>
             <span class="f-title">الماركتينج</span>
-            <span class="f-cap">انقر لفتح</span>
+            <span class="f-meta">انقر لفتح</span>
           </button>
-          <button class="folder" data-folder="contact" aria-haspopup="dialog">
-            <span class="f-glass" aria-hidden="true"><span class="f-hint"></span></span>
-            <span class="f-pill">واتساب</span>
+          <button class="folder reveal" data-folder="contact" aria-haspopup="dialog">
+            <span class="f-tab" aria-hidden="true"></span>
+            <span class="f-label">واتساب</span>
+            <span class="f-tile" aria-hidden="true">W</span>
             <span class="f-title">كلّمني</span>
-            <span class="f-cap">انقر لفتح</span>
+            <span class="f-meta">انقر لفتح</span>
           </button>
         </div>
       </div>
@@ -390,6 +391,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   layer.addEventListener('click',function(e){ if(e.target.hasAttribute('data-close')) close(); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!layer.hidden) close(); });
   var h=location.hash.replace('#',''); if(h) open(h);
+  var rv=document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io2=new IntersectionObserver(function(es){es.forEach(function(e,i){
+      if(e.isIntersecting){ var d=i*70; setTimeout(function(){e.target.classList.add('in');},d); io2.unobserve(e.target);} });},{threshold:.18});
+    rv.forEach(function(el){io2.observe(el);});
+  } else { rv.forEach(function(el){el.classList.add('in');}); }
 
   var q=document.getElementById('q');
   if(q&&'IntersectionObserver' in window){
@@ -403,4 +410,4 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 })();
 </script>
 </body>
-        </html>
+                                                                    </html>
