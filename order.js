@@ -145,6 +145,8 @@ function setLang(lang){
     if (instaInp) instaInp.placeholder = "اسم المستخدم أو الرابط";
     if (tiktokInp) tiktokInp.placeholder = "اسم المستخدم أو الرابط";
     if (fbInp) fbInp.placeholder = "اسم المستخدم أو رابط الصفحة";
+    const arPh = {projectDescription:"مثال: عايز موقع يعرض المنيو ويستقبل طلبات واتساب", budgetRange:"مثال: 5000 جنيه", preferredColors:"مثال: أزرق وأبيض", targetAudience:"مثال: شباب، أصحاب أعمال", competitors:"مثال: منافس أ، منافس ب", existingWebsiteUrl:"مثال: https://mybrand.com"};
+    Object.keys(arPh).forEach(id=>{ const el=document.getElementById(id); if(el) el.placeholder = arPh[id]; });
   } else {
     if (nameInp) nameInp.placeholder = "e.g. My Awesome Brand";
     if (phoneInp) phoneInp.placeholder = "e.g. 01012345678";

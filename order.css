@@ -1,14 +1,14 @@
 :root{
   --bg:#faf9f6;
-  --fg:#2b211c;
+  --fg:#1d1d1f;
   --muted:#62584f;
   --border:#d0cac3;
   --card:#ffffff;
-  --primary:#241d19;
-  --primary-fg:#faf9f6;
+  --primary:#b6c6bc;
+  --primary-fg:#050608;
   --secondary:#f0eeea;
   --accent:#b6c6bc;
-  --radius:14px;
+  --radius:16px;
 }
 
 @font-face{font-family:'thmanyahSans';src:url('_next/static/site/media/thmanyahsans_Regular.p.0ip8ziwypg5ml.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
@@ -89,18 +89,19 @@ html[dir="rtl"] .cta svg{transform:rotate(180deg)}
   border-radius:var(--radius);font-size:15px;font-weight:500;
   color:var(--fg);cursor:pointer;transition:all .2s ease;
 }
-.option:hover{border-color:var(--fg); transform:translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.05);}
-.option.selected{background:var(--fg);color:var(--primary-fg);border-color:var(--fg); box-shadow: 0 4px 12px rgba(0,0,0,0.1);}
+.option:hover{border-color:#a9a29a; transform:translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.05)}
+.option.selected{background:#1d1d1f;color:#faf9f6;border-color:#1d1d1f;box-shadow:0 0 0 3px rgba(182,198,188,.55)}
 .quiz-actions{display:flex;justify-content:space-between;gap:12px}
 .btn-primary,.btn-secondary{
-  height:44px;padding:0 22px;font-size:14px;font-weight:500;
-  border-radius:8px;cursor:pointer;border:1px solid transparent;transition:all .2s;
+  height:40px;padding:0 22px;font-size:13px;font-weight:500;
+  border-radius:999px;cursor:pointer;border:1px solid transparent;transition:all .2s;
 }
 .btn-primary{background:var(--primary);color:var(--primary-fg)}
-.btn-primary:hover{opacity:.9}
+.btn-primary:hover{filter:brightness(.96);transform:translateY(-1px)}
+.btn-primary:active{transform:none}
 .btn-primary:disabled{opacity:.4;cursor:not-allowed}
 .btn-secondary{background:transparent;color:var(--fg);border-color:var(--border)}
-.btn-secondary:hover{background:var(--secondary)}
+.btn-secondary:hover{border-color:var(--fg);background:transparent}
 
 /* LOADING */
 .loading-inner{max-width:480px;text-align:center;animation:fadeUp .4s ease both}
@@ -147,7 +148,7 @@ html[dir="rtl"] .cta svg{transform:rotate(180deg)}
   padding:10px 14px;background:var(--secondary);border-radius:8px;
   font-size:14px;font-weight:500;
 }
-.result-inner .cta{display:flex;width:100%}
+.result-inner .cta{display:flex;width:100%;border-radius:999px;background:var(--primary);color:var(--primary-fg);font-size:15px}
 
 /* animations */
 @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -160,12 +161,28 @@ html[dir="rtl"] .cta svg{transform:rotate(180deg)}
   padding:14px 20px;background:rgba(250,249,246,.92);backdrop-filter:blur(10px);
   border-bottom:1px solid var(--border);
 }
-.order-brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg);font-weight:700;font-size:17px}
+.order-brand{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--fg);font-weight:700;font-size:17px;letter-spacing:-.01em}
 .order-brand img{width:26px;height:26px;object-fit:contain}
-.order-close{font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:7px 14px}
+.order-close{font-size:13px;color:var(--fg);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:7px 14px;transition:all .2s}
 .order-close:hover{color:var(--fg);border-color:var(--fg)}
-.view{min-height:auto;padding:40px 20px 72px}
+.view{min-height:calc(100vh - 57px);padding:40px 20px 72px}
 body{background:var(--bg)}
 .q-title{font-family:'thmanyahDisplay',Georgia,serif}
 .btn-primary{background:var(--primary);color:var(--primary-fg)}
 .progress-bar{background:var(--accent)}
+
+/* form fields */
+#businessForm input, #businessForm textarea, #businessForm select{
+  transition:border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+#businessForm input:focus, #businessForm textarea:focus, #businessForm select:focus{
+  outline:none; border-color:#a9a29a; box-shadow:0 0 0 3px rgba(182,198,188,.45);
+}
+#businessForm input::placeholder, #businessForm textarea::placeholder{ color:#a8a29a; opacity:1; }
+#businessForm input:disabled, #businessForm select:disabled{
+  background:#f2f0ec; color:#4a4a4a; border-color:#e2ded7; -webkit-text-fill-color:#4a4a4a; opacity:1;
+}
+#businessForm input[type="checkbox"]{ width:16px; height:16px; accent-color:#1d1d1f; }
+@media(max-width:520px){
+  #businessForm > div[style*="grid-template-columns: 1fr 1fr"]{ grid-template-columns:1fr !important; }
+}
