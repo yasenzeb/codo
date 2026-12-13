@@ -1,0 +1,8 @@
+# Files that are not part of the public site. Vercel must not serve these.
+_config.yml
+.cursorrules
+company/
+codo-training/
+office/
+*.md
+README.md
