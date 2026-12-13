@@ -562,6 +562,27 @@ def admin_orders():
     return jsonify({"ok": True, "orders": rows})
 
 
+@app.route("/api/admin/test-telegram", methods=["POST"])
+def admin_test_telegram():
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    cfg = load_config()
+    if not cfg["bot_token"] or not cfg["chat_id"]:
+        return jsonify({"ok": False, "error": "bot token or chat id missing"}), 400
+    text = "اختبار من codo: إشعار الطلبات بيوصل هنا. / Test notification from codo."
+    try:
+        res = requests.post("https://api.telegram.org/bot%s/sendMessage" % cfg["bot_token"],
+                            json={"chat_id": cfg["chat_id"], "text": text}, timeout=10)
+        data = res.json()
+    except Exception as exc:
+        return jsonify({"ok": False, "error": "telegram unreachable: %s" % type(exc).__name__}), 502
+    result = data.get("result") or {}
+    return jsonify({"ok": bool(data.get("ok")), "chat_id": str(result.get("chat", {}).get("id", "")),
+                    "message_id": result.get("message_id"), "text": result.get("text"),
+                    "error": (data.get("description") if not data.get("ok") else None)})
+
+
 @app.route("/api/setup-webhook", methods=["POST"])
 def setup_webhook_api():
     blocked = require_admin()
