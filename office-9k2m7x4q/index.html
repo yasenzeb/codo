@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow,noarchive" />
+<title>مكتب codo</title>
+<meta name="theme-color" content="#0C1A2B" />
+<style>
+  :root{
+    --chrome:#12182A; --navy:#0C1A2B; --gold:#C9A24B; --gold-lo:#8A6E2E; --paper:#F4F1EA;
+    --lawn:#2C6B3F; --lawn2:#3D8A4F; --asphalt:#23272F; --asphalt2:#2A2F39;
+    --wall:#4B5674; --wall-hi:#6E7C9E; --floor:#1C2337; --floor2:#252F49;
+    --blue:#1F3F88; --blue-lit:#5B82D6; --ink:#0C1A2B; --muted:#9FB0C4;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:
+      radial-gradient(1200px 600px at 50% -10%, #16203A 0%, var(--navy) 60%);
+    color:var(--paper);line-height:1.6;
+    font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:14px 10px 40px}
+  svg{display:block}
+  .px{shape-rendering:crispEdges}
+
+  /* his place, above the office */
+  .his{
+    display:flex;align-items:center;gap:10px;padding:9px 11px;margin-bottom:10px;
+    background:linear-gradient(180deg,rgba(58,95,184,.42),rgba(31,63,136,.20));
+    border:2px solid rgba(201,162,75,.45);
+    box-shadow:inset 0 0 0 2px rgba(12,26,43,.55),0 2px 0 rgba(0,0,0,.35);
+  }
+  .his .av{width:30px;height:30px;flex:none;display:grid;place-items:center;
+    background:var(--paper);color:var(--navy);font-weight:700;font-size:13px;
+    box-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .his b{display:block;font-size:13.5px;font-weight:600}
+  .his span{display:block;font-size:11px;color:#B9C7D8}
+
+  /* browser window */
+  .win{background:var(--chrome);border:2px solid #060B14;
+    box-shadow:0 0 0 1px rgba(201,162,75,.18),0 14px 40px rgba(0,0,0,.55);overflow:hidden}
+  .chrome{display:flex;align-items:center;gap:8px;padding:7px 9px;position:relative}
+  .dots{display:flex;gap:5px;flex:none}
+  .dots i{width:8px;height:8px;display:block;border-radius:50%}
+  .dots i:nth-child(1){background:#E4574F}
+  .dots i:nth-child(2){background:#E8B23C}
+  .dots i:nth-child(3){background:#4FA968}
+  .chrome .ttl{position:absolute;left:0;right:0;text-align:center;font-size:10.5px;
+    color:#C6D2E2;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:5px}
+  .chrome .ttl svg{width:9px;height:11px;fill:var(--gold);opacity:.9}
+  .hairline{height:1px;background:linear-gradient(90deg,rgba(201,162,75,0),rgba(201,162,75,.8),rgba(201,162,75,0))}
+
+  /* the map */
+  .map{position:relative;background:var(--lawn);overflow:hidden}
+  .live{position:absolute;top:6px;left:6px;z-index:5;display:flex;align-items:center;gap:4px;
+    background:rgba(12,26,43,.82);border:1px solid rgba(201,162,75,.5);padding:2px 6px 2px 5px}
+  .live i{width:5px;height:5px;background:#E2431F;display:block;border-radius:50%}
+  @media (prefers-reduced-motion:no-preference){ .live i{animation:pulse 1.8s steps(2,end) infinite} }
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .live b{font-size:8px;letter-spacing:.18em;color:#E8DCC0;font-weight:600}
+
+  .lawn{position:relative;height:54px;background:var(--lawn);
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.10) 0 2px,transparent 2px 9px)}
+  .lawn.top{height:66px;border-bottom:2px solid #1E4E2D}
+  .lawn.bottom{height:44px;border-top:2px solid #1E4E2D}
+  .lawn .spr{position:absolute;bottom:4px}
+  .pond{position:absolute;left:8%;top:8px;width:74px;height:26px;background:#2E6FA8;
+    box-shadow:inset 0 0 0 2px #4E93C9,0 0 0 2px #23537C}
+  .pond::after{content:"";position:absolute;left:8px;top:6px;width:26px;height:2px;background:rgba(244,241,234,.45)}
+  .fig{position:absolute;bottom:6px;width:6px;height:9px;background:#F4F1EA;box-shadow:0 -3px 0 0 #E8DCC0}
+
+  /* entrance = manager room */
+  .entrance{position:relative;background:#2A3450;padding:8px 8px 0;border-bottom:2px solid #1a2036}
+  .bld{max-width:300px;margin:0 auto;position:relative}
+  .roof{height:16px;background:#8A4B2A;position:relative;
+    box-shadow:inset 0 -3px 0 #6B3820,inset 0 3px 0 #A75C34}
+  .roof::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:#6B3820}
+  .roof span{position:absolute;left:50%;top:-9px;transform:translateX(-50%);
+    width:26px;height:9px;background:#A75C34;box-shadow:inset 0 -2px 0 #7A4327}
+  .ent-body{background:#38415E;border:2px solid #5A6788;border-top:none;padding:8px 8px 9px;
+    display:flex;align-items:flex-start;gap:8px}
+  .ent-body .dragon{width:30px;height:30px;fill:var(--blue-lit);flex:none;margin-top:2px}
+  .ent-body .who{min-width:0;flex:1}
+  .ent-body h1{margin:0;font-size:12.5px;font-weight:600;color:#EDE6D2}
+  .ent-body p{margin:1px 0 0;font-size:10px;color:#B9C7D8}
+  .ent-bot{display:flex;align-items:flex-end;gap:6px;margin-top:6px}
+  .ent-bot .robot{width:18px;height:22px;flex:none}
+  .bubble{
+    position:relative;background:var(--paper);color:var(--ink);font-size:9px;line-height:1.45;
+    padding:4px 6px;box-shadow:0 2px 0 rgba(0,0,0,.35);min-width:0;flex:1;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .bubble::after{content:"";position:absolute;bottom:-5px;right:9px;width:0;height:0;
+    border:5px solid transparent;border-top-color:var(--paper);border-bottom:0}
+
+  /* building rows */
+  .building{position:relative;background:var(--asphalt);padding:0}
+  .corridor{position:absolute;left:50%;transform:translateX(-50%);top:0;bottom:0;width:10px;z-index:4;
+    background:linear-gradient(90deg,#7E6528,#EFD08A 45%,#C9A24B 60%,#7E6528);
+    box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 10px rgba(201,162,75,.18)}
+  .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;padding:7px 6px}
+  @media(min-width:620px){ .row{grid-template-columns:repeat(4,minmax(0,1fr));padding:8px 8px} }
+  .room{
+    position:relative;background:linear-gradient(180deg,var(--floor2),var(--floor));
+    border:3px solid var(--wall);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 2px 0 rgba(0,0,0,.4);
+    color:inherit;font:inherit;text-align:center;padding:0;cursor:pointer;width:100%;
+    display:flex;flex-direction:column;min-width:0;min-height:112px;
+    transition:border-color .12s ease,transform .12s ease;
+  }
+  @media(min-width:620px){ .room{min-height:124px} }
+  .room:active{transform:translateY(1px)}
+  .room:hover{border-color:var(--wall-hi)}
+  .room .lab{background:rgba(201,162,75,.16);border-bottom:2px solid rgba(201,162,75,.42);
+    font-size:10px;font-weight:600;color:#F0E7CF;padding:3px 3px;line-height:1.35;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .room .stage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:4px 3px 3px}
+  .bots{display:flex;gap:3px;justify-content:center;align-items:flex-end;min-width:0}
+  .bot{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .bot .bub{background:var(--paper);color:var(--ink);font-size:7.5px;line-height:1.3;padding:2px 3px;
+    width:100%;box-shadow:0 1px 0 rgba(0,0,0,.3);
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .bot .robot{width:15px;height:19px}
+  .bot .mdl{font-size:7px;color:#9FB0C4;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+  .room .job{font-size:8px;color:#8FA2B8;padding:0 3px 4px;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .room.archive .lab{background:rgba(155,163,178,.14);border-bottom-color:rgba(155,163,178,.35)}
+  .room .crate{width:20px;height:14px;background:#7A5A34;margin:0 auto 2px;
+    box-shadow:inset 0 2px 0 #9A7444,0 1px 0 rgba(0,0,0,.4)}
+  .room .st{position:absolute;top:2px;left:3px;width:5px;height:5px;border-radius:50%;background:#7C879B}
+  .room .st.working{background:#8FB4FF;box-shadow:0 0 0 2px rgba(143,180,255,.22)}
+  .room .st.waiting{background:#E0BE6A}
+  .room .st.done{background:#7FD3AE}
+
+  /* streets */
+  .street{position:relative;height:26px;background:var(--asphalt);
+    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 1px,transparent 1px 7px);
+    border-top:2px solid #171B23;border-bottom:2px solid #171B23;
+    display:flex;align-items:center;justify-content:center}
+  .street .band{font-size:7.5px;letter-spacing:.26em;text-transform:uppercase;
+    color:rgba(201,162,75,.62);font-weight:600;direction:ltr}
+  .street .spr{position:absolute;bottom:2px}
+  .street .spr.l{left:6px}
+  .street .spr.r{right:6px}
+
+  footer.note{margin-top:12px;font-size:10px;color:#8FA2B8;line-height:1.75;
+    border-top:1px solid rgba(244,241,234,.14);padding-top:10px}
+  footer.note b{color:#B9C7D8;font-weight:600}
+
+  /* sheet */
+  .sheet{position:fixed;inset:0;background:rgba(6,12,20,.66);display:none;align-items:flex-end;z-index:60}
+  .sheet.open{display:flex}
+  .sheet .panel{background:var(--paper);color:var(--ink);width:100%;max-height:86vh;overflow:auto;
+    padding:16px 14px 24px;border-top:3px solid var(--gold);box-shadow:0 -8px 30px rgba(0,0,0,.5)}
+  .sheet h3{margin:0;font-size:16px;font-weight:700;color:var(--navy)}
+  .sheet .meta{font-size:11.5px;color:#5C6B7B;margin:3px 0 12px}
+  .sheet dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:12.5px}
+  .sheet dt{color:#5C6B7B;white-space:nowrap}
+  .sheet dd{margin:0;color:var(--ink)}
+  .sheet ul.crew{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .sheet ul.crew li{font-size:11px;background:#fff;border:1px solid rgba(12,26,43,.12);padding:3px 7px}
+  .sheet .big{font-size:12.5px;line-height:1.7;white-space:pre-wrap;background:#fff;
+    border:1px solid rgba(12,26,43,.12);padding:10px;margin:12px 0 0}
+  .sheet .close{margin-top:14px;width:100%;padding:11px;border:2px solid rgba(12,26,43,.18);
+    background:#fff;font:inherit;font-weight:600;color:var(--navy);cursor:pointer}
+  @media (prefers-reduced-motion:reduce){ .room{transition:none} }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="dragon" viewBox="-51 -56 120 112"><path fill-rule="evenodd" d="M0.96 -49.99 C1.77 -50.03 4.47 -46.16 5.00 -45.65 C5.97 -44.72 7.03 -43.90 8.14 -43.14 C9.85 -41.98 11.56 -40.82 13.33 -39.76 C13.92 -39.41 14.44 -38.95 15.06 -38.66 C15.21 -38.59 15.36 -38.52 15.52 -38.47 C16.06 -38.30 16.32 -38.18 16.54 -38.50 C16.66 -38.67 16.56 -38.92 16.50 -39.11 C16.16 -40.18 15.84 -41.26 15.68 -42.37 C15.59 -43.00 15.27 -43.89 15.83 -44.45 C16.54 -45.16 17.49 -42.74 17.66 -42.49 C17.85 -42.21 18.06 -41.94 18.28 -41.68 C18.85 -41.03 19.47 -40.41 20.13 -39.85 C20.39 -39.63 20.67 -39.44 20.95 -39.26 C22.76 -38.11 24.54 -36.89 26.50 -36.03 C27.59 -35.55 28.69 -35.11 29.77 -34.62 C30.83 -34.14 30.02 -34.76 31.04 -33.82 C31.29 -33.59 31.51 -33.33 31.68 -33.04 C32.11 -32.31 32.20 -31.42 32.57 -30.65 C33.03 -29.70 33.42 -29.45 34.35 -28.89 C34.80 -28.62 35.27 -28.39 35.74 -28.16 C37.23 -27.44 39.38 -26.66 40.38 -27.23 C41.22 -27.71 41.27 -29.10 42.24 -28.32 C43.76 -27.10 45.00 -24.22 45.10 -22.22 C45.13 -21.66 45.13 -19.81 44.72 -18.80 C44.60 -18.52 44.44 -18.25 44.24 -18.02 C43.75 -17.47 42.39 -16.86 42.10 -17.53 C41.90 -17.99 41.17 -18.88 40.57 -18.86 C39.33 -18.82 38.96 -17.23 37.81 -17.50 C37.14 -17.66 37.27 -19.49 37.10 -19.84 C36.83 -20.40 35.50 -20.80 34.61 -20.99 C32.70 -21.40 28.06 -21.89 27.17 -21.41 C26.59 -21.10 27.10 -20.61 27.87 -20.01 C28.13 -19.80 28.39 -19.59 28.64 -19.36 C29.39 -18.68 29.98 -17.86 30.63 -17.09 C31.48 -16.10 31.92 -15.36 33.10 -15.02 C34.30 -14.67 34.86 -15.67 35.57 -15.08 C36.04 -14.69 35.63 -13.68 36.14 -13.34 C36.79 -12.91 37.83 -14.00 38.46 -13.55 C39.13 -13.07 38.10 -10.78 37.56 -10.24 C37.44 -10.12 37.32 -10.00 37.19 -9.89 C36.57 -9.35 35.07 -8.76 34.47 -8.59 C33.14 -8.21 29.53 -7.95 29.20 -8.50 C29.03 -8.79 29.65 -9.52 29.64 -10.28 C29.63 -11.43 27.54 -13.38 26.65 -13.95 C22.92 -16.34 17.32 -14.45 13.73 -17.04 C12.06 -18.24 11.39 -19.01 10.68 -21.01 C10.55 -21.37 10.26 -23.04 9.88 -23.17 C9.61 -23.26 9.50 -22.71 9.46 -22.43 C9.44 -22.27 9.42 -22.10 9.41 -21.94 C9.37 -21.43 9.38 -20.92 9.29 -20.42 C9.18 -19.75 9.30 -19.70 8.67 -19.37 C7.71 -18.86 6.53 -18.95 5.47 -18.71 C3.86 -18.34 2.29 -17.82 0.75 -17.24 C-1.73 -16.31 -4.12 -15.06 -6.28 -13.52 C-6.68 -13.24 -7.05 -12.93 -7.43 -12.62 C-7.81 -12.31 -8.18 -11.99 -8.56 -11.69 C-9.11 -11.25 -10.62 -9.69 -11.00 -9.20 C-11.30 -8.82 -11.62 -8.46 -11.92 -8.08 C-12.41 -7.46 -12.86 -6.82 -13.32 -6.18 C-13.92 -5.36 -14.51 -4.53 -14.98 -3.63 C-16.08 -1.49 -17.07 0.73 -17.69 3.06 C-19.01 8.02 -19.07 13.61 -17.90 18.74 C-17.68 19.71 -17.34 20.64 -17.02 21.58 C-16.80 22.21 -16.56 22.84 -16.31 23.46 C-16.12 23.94 -15.91 24.41 -15.68 24.87 C-14.93 26.40 -14.01 27.85 -13.02 29.23 C-12.64 29.76 -12.21 30.25 -11.78 30.74 C-9.79 33.00 -7.41 34.90 -5.02 36.74 C-4.34 37.27 -3.65 37.80 -2.89 38.21 C-1.22 39.10 0.56 39.79 2.36 40.39 C3.02 40.61 3.70 40.72 4.38 40.86 C6.02 41.20 7.67 41.56 9.34 41.70 C10.03 41.76 10.42 41.84 11.37 41.80 C12.93 41.73 19.49 40.91 23.48 39.36 C25.17 38.70 26.48 37.10 28.26 36.76 C28.49 36.72 29.77 37.40 29.94 37.97 C30.09 38.49 29.98 38.77 29.66 39.24 C29.35 39.70 27.96 41.03 27.49 41.40 C26.50 42.19 25.49 42.95 24.45 43.67 C22.48 45.03 20.40 46.29 18.16 47.12 C15.47 48.12 12.73 49.12 9.88 49.48 C8.57 49.65 7.26 49.94 5.94 49.99 C-1.99 50.30 -12.04 47.89 -20.62 40.10 C-21.25 39.53 -21.84 38.91 -22.38 38.26 C-24.05 36.25 -25.56 34.11 -27.02 31.94 C-27.11 31.80 -27.21 31.66 -27.31 31.52 C-27.41 31.38 -27.51 31.24 -27.61 31.10 C-27.80 30.83 -27.97 30.54 -28.14 30.26 C-28.44 29.76 -29.22 28.69 -29.37 28.71 C-29.55 28.73 -29.65 28.98 -29.69 29.16 C-29.72 29.30 -29.73 29.45 -29.74 29.60 C-29.75 29.91 -29.72 30.23 -29.69 30.54 C-29.61 31.32 -29.53 32.11 -29.37 32.88 C-29.00 34.67 -28.74 36.49 -28.27 38.26 C-28.23 38.42 -28.19 38.59 -28.15 38.75 C-28.00 39.38 -27.78 39.99 -27.71 40.63 C-27.69 40.78 -27.72 41.03 -27.87 41.05 C-28.88 41.17 -30.08 38.70 -30.31 38.34 C-31.68 36.24 -32.96 34.06 -33.83 31.71 C-34.19 30.74 -34.54 29.77 -34.74 28.76 C-34.81 28.42 -34.86 28.07 -34.92 27.73 C-34.95 27.56 -34.98 27.39 -35.01 27.22 C-35.04 27.05 -35.07 26.88 -35.10 26.71 C-35.13 26.55 -35.17 26.39 -35.21 26.23 C-35.31 25.80 -35.37 25.36 -35.56 24.96 C-36.36 23.27 -37.53 28.13 -38.48 29.74 C-38.90 30.45 -38.89 30.18 -39.13 29.83 C-40.57 27.74 -40.72 19.92 -40.05 15.26 C-39.96 14.66 -38.69 9.48 -38.92 9.05 C-39.28 8.38 -40.50 9.28 -41.11 9.74 C-41.89 10.32 -43.79 12.36 -44.24 12.89 C-44.43 13.11 -45.01 13.46 -45.08 13.17 C-45.92 9.65 -42.54 1.95 -40.45 -1.28 C-40.37 -1.41 -35.98 -6.55 -36.34 -7.01 C-37.32 -8.29 -44.23 -4.10 -43.83 -6.10 C-43.77 -6.42 -43.63 -6.72 -43.48 -7.01 C-43.18 -7.60 -42.78 -8.14 -42.43 -8.70 C-42.17 -9.12 -41.89 -9.53 -41.61 -9.94 C-41.10 -10.69 -37.86 -14.40 -37.43 -14.73 C-35.33 -16.37 -33.26 -18.10 -30.88 -19.30 C-30.34 -19.57 -29.22 -19.94 -28.96 -20.57 C-28.85 -20.84 -29.46 -21.20 -29.47 -21.20 C-29.61 -21.25 -29.75 -21.27 -29.89 -21.30 C-31.60 -21.61 -35.52 -20.09 -35.09 -21.78 C-34.99 -22.18 -34.37 -22.97 -33.99 -23.37 C-32.99 -24.42 -32.06 -25.53 -31.12 -26.64 C-30.91 -26.89 -30.69 -27.13 -30.45 -27.36 C-29.79 -27.99 -29.04 -28.53 -28.35 -29.13 C-26.53 -30.72 -24.56 -32.13 -22.50 -33.39 C-21.49 -34.01 -20.50 -34.67 -19.41 -35.14 C-19.12 -35.26 -18.83 -35.40 -18.52 -35.43 C-17.81 -35.50 -17.80 -34.14 -17.77 -33.43 C-17.70 -31.80 -17.63 -31.35 -17.04 -30.08 C-16.17 -28.19 -15.67 -27.87 -13.95 -26.77 C-13.51 -26.49 -12.77 -26.05 -12.43 -26.19 C-12.30 -26.24 -12.27 -26.48 -12.34 -26.60 C-12.40 -26.71 -12.50 -26.80 -12.59 -26.89 C-13.19 -27.46 -14.81 -28.81 -14.28 -29.55 C-13.06 -31.26 -9.27 -32.20 -7.71 -32.65 C-6.90 -32.88 -6.09 -33.12 -5.29 -33.37 C-5.04 -33.45 -4.75 -33.52 -4.56 -33.70 C-3.72 -34.50 -6.48 -35.06 -7.59 -35.41 C-7.97 -35.53 -8.82 -35.69 -8.60 -36.02 C-7.87 -37.12 -5.62 -36.88 -4.62 -37.02 C-2.34 -37.34 1.76 -37.30 3.40 -37.08 C4.76 -36.90 5.45 -36.28 7.24 -36.39 C7.43 -36.40 7.69 -36.47 7.74 -36.65 C7.96 -37.49 5.71 -39.04 5.32 -39.46 C5.09 -39.71 4.87 -39.98 4.67 -40.26 C2.86 -42.86 0.68 -46.12 0.86 -49.75 M24.20 -31.38 C23.25 -30.52 26.49 -28.05 27.27 -29.07 C28.01 -30.03 25.72 -31.28 24.52 -31.43 M52.19 -17.21 C52.97 -17.26 54.41 -17.21 54.88 -16.70 C55.33 -16.22 53.38 -15.73 53.68 -15.15 C53.83 -14.86 54.42 -14.65 54.77 -14.52 C55.58 -14.21 56.34 -13.79 57.07 -13.33 C58.38 -12.49 58.98 -12.07 60.75 -11.98 C61.45 -11.94 63.14 -12.29 62.84 -11.65 C62.59 -11.11 61.56 -10.81 61.00 -10.56 C59.50 -9.90 57.74 -9.81 56.07 -10.22 C55.42 -10.38 54.76 -10.53 54.13 -10.75 C53.80 -10.86 53.49 -11.01 53.18 -11.16 C52.45 -11.51 52.26 -11.77 51.28 -11.79 C50.82 -11.80 50.19 -11.36 50.22 -10.90 C50.24 -10.58 50.64 -10.09 50.93 -9.87 C50.99 -9.82 51.69 -9.52 51.66 -9.17 C51.64 -8.98 51.40 -8.86 51.22 -8.79 C51.08 -8.74 50.93 -8.70 50.78 -8.68 C49.58 -8.50 48.45 -8.74 47.35 -9.01 C46.49 -9.22 40.75 -13.69 40.57 -14.62 C40.54 -14.77 40.70 -14.96 40.85 -14.99 C42.06 -15.25 43.33 -14.66 44.55 -14.84 C47.03 -15.21 49.25 -16.72 51.72 -17.14"/></symbol>
+  <symbol id="robot" viewBox="0 0 12 14" class="px">
+    <rect x="5" y="0" width="2" height="2" fill="#8FA6D8"/>
+    <rect x="2" y="2" width="8" height="6" fill="#5B82D6"/>
+    <rect x="3" y="4" width="2" height="2" fill="#0C1A2B"/>
+    <rect x="7" y="4" width="2" height="2" fill="#0C1A2B"/>
+    <rect x="3" y="8" width="6" height="5" fill="#3A5FB8"/>
+    <rect x="1" y="9" width="2" height="3" fill="#3A5FB8"/>
+    <rect x="9" y="9" width="2" height="3" fill="#3A5FB8"/>
+  </symbol>
+  <symbol id="palm" viewBox="0 0 14 18" class="px">
+    <rect x="6" y="8" width="2" height="10" fill="#6B4A2A"/>
+    <rect x="3" y="5" width="8" height="3" fill="#3D8A4F"/>
+    <rect x="1" y="3" width="5" height="3" fill="#4AA05C"/>
+    <rect x="8" y="3" width="5" height="3" fill="#4AA05C"/>
+    <rect x="5" y="1" width="4" height="3" fill="#57B268"/>
+  </symbol>
+  <symbol id="tree" viewBox="0 0 10 14" class="px">
+    <rect x="4" y="9" width="2" height="5" fill="#6B4A2A"/>
+    <rect x="2" y="5" width="6" height="5" fill="#3D8A4F"/>
+    <rect x="3" y="2" width="4" height="4" fill="#4AA05C"/>
+  </symbol>
+  <symbol id="lamp" viewBox="0 0 6 16" class="px">
+    <rect x="2" y="4" width="2" height="12" fill="#59627A"/>
+    <rect x="1" y="1" width="4" height="4" fill="#EFD08A"/>
+    <rect x="1" y="0" width="4" height="1" fill="#8A6E2E"/>
+  </symbol>
+  <symbol id="bench" viewBox="0 0 12 8" class="px">
+    <rect x="0" y="1" width="12" height="2" fill="#8A5A34"/>
+    <rect x="0" y="5" width="12" height="2" fill="#8A5A34"/>
+    <rect x="1" y="3" width="2" height="5" fill="#6B4526"/>
+    <rect x="9" y="3" width="2" height="5" fill="#6B4526"/>
+  </symbol>
+  <symbol id="desk" viewBox="0 0 16 6" class="px">
+    <rect x="0" y="0" width="16" height="2" fill="#8A6E4A"/>
+    <rect x="1" y="2" width="2" height="4" fill="#6B5236"/>
+    <rect x="13" y="2" width="2" height="4" fill="#6B5236"/>
+    <rect x="5" y="0" width="6" height="1" fill="#EFD08A"/>
+  </symbol>
+</defs></svg>
+
+<div class="wrap">
+
+  <div class="his" id="his"></div>
+
+  <div class="win">
+    <div class="chrome">
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="ttl">
+        <svg viewBox="0 0 8 10" class="px"><rect x="1" y="4" width="6" height="6"/><rect x="2" y="1" width="1" height="3"/><rect x="5" y="1" width="1" height="3"/><rect x="2" y="0" width="4" height="1"/></svg>
+        <span id="ttl">codo · المكتب</span>
+      </span>
+    </div>
+    <div class="hairline"></div>
+
+    <div class="map" id="map">
+      <div class="live"><i></i><b>LIVE</b></div>
+
+      <div class="lawn top">
+        <div class="pond"></div>
+        <svg class="spr" style="left:3%;width:14px;height:18px"><use href="#palm"/></svg>
+        <svg class="spr" style="left:24%;width:10px;height:14px"><use href="#tree"/></svg>
+        <svg class="spr" style="left:34%;width:6px;height:16px"><use href="#lamp"/></svg>
+        <svg class="spr" style="left:47%;width:12px;height:8px"><use href="#bench"/></svg>
+        <span class="fig" style="left:56%"></span>
+        <span class="fig" style="left:60%;background:#8FB4FF"></span>
+        <svg class="spr" style="right:26%;width:6px;height:16px"><use href="#lamp"/></svg>
+        <svg class="spr" style="right:12%;width:14px;height:18px"><use href="#palm"/></svg>
+        <svg class="spr" style="right:2%;width:10px;height:14px"><use href="#tree"/></svg>
+      </div>
+
+      <section class="entrance" id="entrance"></section>
+
+      <div class="building" id="building">
+        <div class="corridor" aria-hidden="true"></div>
+      </div>
+
+      <div class="lawn bottom">
+        <svg class="spr" style="left:5%;width:12px;height:8px"><use href="#bench"/></svg>
+        <svg class="spr" style="left:20%;width:10px;height:14px"><use href="#tree"/></svg>
+        <svg class="spr" style="left:38%;width:6px;height:16px"><use href="#lamp"/></svg>
+        <svg class="spr" style="right:30%;width:14px;height:18px"><use href="#palm"/></svg>
+        <svg class="spr" style="right:8%;width:10px;height:14px"><use href="#tree"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note">
+    <b>إزاي ده شغال:</b> كل موديل شغال في أداته هو، والأوض هنا بتقرا ملف حالة واحد
+    (<span dir="ltr">office.json</span>) وبتعرض آخر حالة وآخر مخرج لكل قسم. مش بث مباشر ولا فيديو.
+    أي تحديث في الملف بيظهر على طول من غير ما نعيد بناء الصفحة.
+    <br>آخر تحديث: <span id="upd" dir="ltr">—</span>
+  </footer>
+</div>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="panel">
+    <h3 id="sheetTitle"></h3>
+    <p class="meta" id="sheetMeta"></p>
+    <dl>
+      <dt>الحالة</dt><dd id="dStatus"></dd>
+      <dt>الشغل الحالي</dt><dd id="dTask"></dd>
+      <dt>آخر مخرج</dt><dd id="dLast"></dd>
+      <dt>آخر تحديث</dt><dd id="dAt"></dd>
+    </dl>
+    <ul class="crew" id="dCrew"></ul>
+    <div class="big" id="dBig"></div>
+    <button class="close" id="close" type="button">قفل</button>
+  </div>
+</div>
+
+<script>
+const STATUS = {
+  working: ['شغال', 'working'],
+  waiting: ['مستني', 'waiting'],
+  done:    ['خلص', 'done'],
+  idle:    ['من غير تقرير', '']
+};
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const AR = (d) => {
+  try { return new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }).format(new Date(d)); }
+  catch (e) { return String(d || ''); }
+};
+const short = (s, n) => { const t = String(s || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+let DATA = null;
+
+function roomEl(dep) {
+  const st = STATUS[dep.status] || STATUS.idle;
+  const b = document.createElement('button');
+  b.className = 'room' + (dep.archive ? ' archive' : '');
+  b.type = 'button';
+  b.setAttribute('aria-label', dep.name + ' — ' + st[0]);
+  const crew = (dep.crew || []);
+  const bots = crew.length
+    ? '<div class="bots">' + crew.map(c =>
+        '<div class="bot">' +
+          '<div class="bub">' + esc(short(c.task || dep.task || 'جاهز', 34)) + '</div>' +
+          '<svg class="robot" viewBox="0 0 12 14" aria-hidden="true"><use href="#robot"/></svg>' +
+          '<span class="mdl">' + esc(c.model || '') + '</span>' +
+        '</div>').join('') + '</div>'
+    : '<div class="crate" aria-hidden="true"></div>';
+  b.innerHTML =
+    '<span class="st ' + st[1] + '" aria-hidden="true"></span>' +
+    '<span class="lab">' + esc(dep.name) + '</span>' +
+    '<div class="stage">' + bots + '</div>' +
+    '<span class="job">' + esc(dep.job || '') + '</span>';
+  b.addEventListener('click', () => openDep(dep, st));
+  return b;
+}
+
+function render(data) {
+  DATA = data;
+  const o = data.owner || {};
+  document.getElementById('his').innerHTML =
+    '<span class="av">' + esc((o.name || '؟').trim().charAt(0)) + '</span>' +
+    '<div><b>' + esc(o.name || '') + '</b><span>' + esc(o.role || '') + (o.line ? ' · ' + esc(o.line) : '') + '</span></div>';
+
+  const m = data.manager || {};
+  const last = (m.instructions || [])[0];
+  document.getElementById('entrance').innerHTML =
+    '<div class="bld">' +
+      '<div class="roof"><span></span></div>' +
+      '<div class="ent-body">' +
+        '<svg class="dragon" viewBox="-51 -56 120 112" aria-hidden="true"><use href="#dragon"/></svg>' +
+        '<div class="who"><h1>' + esc(m.name || 'المدير') + '</h1><p>' + esc(m.role || '') + '</p></div>' +
+      '</div>' +
+      '<div class="ent-bot">' +
+        '<svg class="robot" viewBox="0 0 12 14" aria-hidden="true"><use href="#robot"/></svg>' +
+        '<div class="bubble">' + esc(last ? last.text : 'مفيش تعليمات لسه.') + '</div>' +
+      '</div>' +
+    '</div>';
+
+  const bld = document.getElementById('building');
+  bld.innerHTML = '<div class="corridor" aria-hidden="true"></div>';
+  (data.rows || []).forEach((row) => {
+    const r = document.createElement('div');
+    r.className = 'row';
+    (row.departments || []).forEach(d => r.appendChild(roomEl(d)));
+    bld.appendChild(r);
+    if (row.band) {
+      const s = document.createElement('div');
+      s.className = 'street';
+      s.innerHTML = '<svg class="spr l" viewBox="0 0 10 14" aria-hidden="true" style="width:9px;height:13px"><use href="#tree"/></svg>' +
+        '<span class="band">' + esc(row.band) + '</span>' +
+        '<svg class="spr r" viewBox="0 0 6 16" aria-hidden="true" style="width:5px;height:14px"><use href="#lamp"/></svg>';
+      bld.appendChild(s);
+    }
+  });
+
+  document.getElementById('upd').textContent = data.updated || '—';
+}
+
+function openDep(dep, st) {
+  document.getElementById('sheetTitle').textContent = dep.name || '';
+  document.getElementById('sheetMeta').textContent = dep.job || '';
+  document.getElementById('dStatus').textContent = st[0];
+  document.getElementById('dTask').textContent = dep.task || '—';
+  document.getElementById('dLast').textContent = dep.last || '—';
+  document.getElementById('dAt').textContent = dep.at ? AR(dep.at) : '—';
+  document.getElementById('dCrew').innerHTML = (dep.crew || [])
+    .map(c => '<li>' + esc(c.job || '') + ' · <bdi dir="ltr">' + esc(c.model || '') + '</bdi></li>').join('');
+  document.getElementById('dBig').textContent = dep.detail || dep.last || 'مفيش تفاصيل أكتر مسجّلة.';
+  document.getElementById('sheet').classList.add('open');
+}
+
+function openManager() {
+  const m = (DATA && DATA.manager) || {};
+  document.getElementById('sheetTitle').textContent = m.name || 'المدير';
+  document.getElementById('sheetMeta').textContent = m.role || '';
+  document.getElementById('dStatus').textContent = '—';
+  document.getElementById('dTask').textContent = '—';
+  document.getElementById('dLast').textContent = '—';
+  document.getElementById('dAt').textContent = '—';
+  document.getElementById('dCrew').innerHTML = '';
+  document.getElementById('dBig').textContent = (m.instructions || []).map(i => AR(i.at) + ' — ' + i.text).join('\n\n') || 'مفيش تعليمات مسجّلة.';
+  document.getElementById('sheet').classList.add('open');
+}
+
+document.getElementById('close').addEventListener('click', () => document.getElementById('sheet').classList.remove('open'));
+document.getElementById('sheet').addEventListener('click', (ev) => {
+  if (ev.target.id === 'sheet') document.getElementById('sheet').classList.remove('open');
+});
+document.getElementById('entrance').addEventListener('click', openManager);
+
+fetch('office.json?t=' + Date.now(), { cache: 'no-store' })
+  .then(r => r.json())
+  .then(render)
+  .catch(() => {
+    document.getElementById('building').innerHTML =
+      '<p style="color:#9FB0C4;font-size:12px;padding:14px;text-align:center">ملف الحالة مش مقروء دلوقتي. جرّب تحديث الصفحة.</p>';
+  });
+</script>
+</body>
+</html>
