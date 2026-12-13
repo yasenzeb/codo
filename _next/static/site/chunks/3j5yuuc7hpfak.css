@@ -14,3 +14,6 @@ html[lang=en]{--font-body-stack:var(--font-bricolage),Arial,sans-serif}html[lang
 
 html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;object-fit:contain}
 @media (max-width:767px){html .editorial-header .brand-symbol img.brand-dragon{width:26px;height:26px}}
+
+.brand-name-slot .brand-reduced-letter{display:block;width:100%;height:100%}
+.brand-name-slot .brand-reduced-letter img{display:block;width:100%;height:100%;object-fit:contain}
