@@ -68,14 +68,14 @@
 <button class="skip" id="skip" type="button" hidden>تخطّي</button>
 
 <div class="stage" id="stage">
-  <div class="word" id="word">
+  <div class="word" id="word" dir="ltr">
     <span id="cSlot">c</span><span class="ltr" id="l1">o</span><span class="ltr" id="l2">d</span><span class="ltr" id="l3">o</span>
+    <div class="dragon3d" id="d3d"><div class="dust" id="dust"></div></div>
   </div>
   <div class="fallback" id="fallback">
     <svg class="brand-mark" viewBox="-51 -56 120 112" aria-hidden="true"><use href="#dragon"/></svg>
     <span class="brand-word">codo</span>
   </div>
-  <div class="dragon3d" id="d3d"><div class="dust" id="dust"></div></div>
 </div>
 
 <div class="content" id="content">
@@ -192,10 +192,8 @@ function frame(t) {
   else { const e = ease.out(after); dy = 0; scale = 1.06 - 0.06 * e; rot = 0; }
 
   const knock = span(t, T.hit, T.hit + 520);
-  if (knock > 0) {
-    cSlot.style.opacity = String(1 - knock);
-    cSlot.style.transform = 'translate(' + knock * 130 + 'px,' + knock * -110 + 'px) rotate(' + knock * 140 + 'deg)';
-  }
+  cSlot.style.opacity = String(1 - knock);
+  cSlot.style.transform = 'translate(' + knock * 130 + 'px,' + knock * -110 + 'px) rotate(' + knock * 140 + 'deg)';
 
   const w = span(t, T.wink, T.wink + 300);
   const winkPulse = w > 0 ? Math.sin(w * Math.PI) : 0;
