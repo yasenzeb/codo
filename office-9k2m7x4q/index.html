@@ -135,13 +135,15 @@
   .room .st.done{background:#7FD3AE}
 
   /* streets */
-  .street{position:relative;height:26px;background:var(--asphalt);
-    background-image:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 1px,transparent 1px 7px);
-    border-top:2px solid #171B23;border-bottom:2px solid #171B23;
-    display:flex;align-items:center;justify-content:center}
-  .street .band{font-size:7.5px;letter-spacing:.26em;text-transform:uppercase;
-    color:rgba(201,162,75,.62);font-weight:600;direction:ltr}
-  .street .spr{position:absolute;bottom:2px}
+  .street{position:relative;height:34px;background:#1B2028;
+    background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.05) 0 1px,transparent 1px 8px);
+    border-top:2px solid #12161D;border-bottom:2px solid #12161D;
+    display:flex;align-items:center;justify-content:center;z-index:6}
+  .street .band{position:relative;z-index:7;font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+    color:#FBF3DC;font-weight:700;direction:ltr;background:rgba(10,16,26,.82);
+    border:1px solid rgba(201,162,75,.7);padding:2px 8px;box-shadow:0 1px 0 rgba(0,0,0,.6);
+    text-shadow:0 1px 0 rgba(0,0,0,.7)}
+  .street .spr{position:absolute;bottom:3px;z-index:5}
   .street .spr.l{left:6px}
   .street .spr.r{right:6px}
 
