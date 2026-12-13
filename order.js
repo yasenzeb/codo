@@ -310,11 +310,13 @@ businessForm.addEventListener("submit", async (e) => {
   // Build payload
   const bizTypeIndex = state.answers[0];
   const bizTypeEn = QUESTIONS.en[0].options[bizTypeIndex];
+  const bizTypeAr = (QUESTIONS.ar[0] && QUESTIONS.ar[0].options[bizTypeIndex]) || bizTypeEn;
   
   const payload = {
     lang: state.lang,
     business_name: document.getElementById("bizName").value.trim(),
     business_type: bizTypeEn,
+    business_type_ar: bizTypeAr,
     phone: phoneVal,
     email: document.getElementById("bizEmail").value.trim(),
     socials: {
@@ -352,7 +354,7 @@ function showOrderFallback(payload, reason) {
   const lines = [
     "طلب جديد من موقع codo",
     "الاسم: " + (payload.business_name || ""),
-    "النوع: " + (payload.business_type || ""),
+    "النوع: " + (payload.business_type_ar || payload.business_type || ""),
     "التليفون: " + (payload.phone || ""),
   ];
   if (payload.email) lines.push("الإيميل: " + payload.email);
