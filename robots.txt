@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /office-9k2m7x4q/
+Disallow: /office.html
+Disallow: /company/
+Disallow: /codo-training/
+Disallow: /office/
+Allow: /
