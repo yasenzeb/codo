@@ -874,9 +874,37 @@ def validate_analysis(data):
 def build_analysis_draft(order):
     """A first draft for the admin to edit. The customer never sees this.
 
-    No model call: the draft only restates what the customer told us, in the shape the
-    dashboard renders. The two numbers are the admin's to set, and the summary says so.
+    Uses api/ai_analyzer.py, which calls Gemini when GEMINI_API_KEY is set and falls back
+    to its own heuristic model otherwise. Whatever comes back is only a draft: nothing
+    reaches the customer until the admin approves it.
     """
+    try:
+        from ai_analyzer import analyze_business
+    except Exception:
+        analyze_business = None
+    if analyze_business:
+        try:
+            draft = analyze_business(
+                order.get("business_name") or "",
+                order.get("business_type") or "",
+                order.get("phone") or "",
+                order.get("email") or "",
+                order.get("socials") or {},
+                order.get("answers") or [],
+                order.get("project_description") or "",
+                order.get("budget_range") or "",
+                order.get("target_audience") or "",
+                order.get("competitors") or "",
+                order.get("preferred_colors") or "",
+                bool(order.get("has_existing_website")),
+                order.get("existing_website_url") or "",
+            )
+            if isinstance(draft, dict) and draft:
+                draft["draft"] = True
+                return draft
+        except Exception:
+            pass
+    # Fallback: restate what the customer told us, in the shape the dashboard renders.
     name = clean_str(order.get("business_name"), 120) or "النشاط"
     btype = clean_str(order.get("business_type"), 80)
     audience = clean_str(order.get("target_audience"), 200)
