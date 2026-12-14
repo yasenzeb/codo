@@ -105,3 +105,7 @@ html .brand-questions-panel{direction:ltr}
 .hero-folder-row .hero-glass-folder:not([data-open]):not(:hover) .gf-sheet{
   --gf-jx:0px!important;--gf-jr:-2deg!important;
 }
+@media (max-width:899px){
+  /* the phone card is taller, so the same flush-to-the-top stack needs a bigger lift */
+  .hero-folder-row .hero-glass-folder:not([data-open]):not(:hover){--gf-lift:-83px}
+}
