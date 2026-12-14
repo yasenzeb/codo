@@ -327,3 +327,78 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
     translate:0 0;
     scale:1}
 }
+
+/* ---- scroll reshape, one 720px hero pin ----
+   The page carried two pins (brand story 1,980px, why-wait 1,890px = 3,870px, 51% of it).
+   The original holds a single 720px pin in the hero and reveals everything below once on
+   entry. These rules do the same and nothing else: the hero container grows by exactly the
+   pin distance with its frame sticky inside it, both lower pins become ordinary flow, and
+   the blocks below get one shared fade-up state. Appended after the CSS pass block on
+   purpose; nothing inside that block is touched. */
+.forge-hero{padding-bottom:708px}
+.forge-stage{position:sticky;top:12px}
+@media (max-width:767px){.forge-stage{top:8px}.forge-hero{padding-bottom:712px}}
+.brand-story-sequence{height:auto!important;min-height:0!important}
+.brand-story-stage.wahba-brand-intro{position:relative!important;height:auto!important;min-height:0!important;overflow:visible!important}
+
+/* one shared one-shot reveal for everything below the hero, 36px over 1s, once */
+[data-reveal]{opacity:0;transform:translateY(36px);transition:opacity 1s ease-out,transform 1s ease-out}
+[data-reveal].is-in{opacity:1!important;transform:none!important}
+@media (prefers-reduced-motion:reduce){[data-reveal]{transition:none}}
+/* the brand story used to compose itself across a scroll-scrubbed five-stage timeline, so the
+   intro line, the four capability blurbs and the letters arrived at different moments and the
+   blurbs were faded out again by the next stage. Hold the composed state: intro line, four
+   blurbs and the letters visible together, in place, always. */
+#identity [data-intro-copy],
+#identity .brand-capability-copy,
+#identity .brand-capability,
+#identity [data-shared-icon]{opacity:1!important;transform:none!important;visibility:visible!important}
+
+/* ---- identity in flow on phones ----
+   At 390 the intro line and the four blurbs were both held in place by the desktop composition,
+   so the headline printed straight through the blurb text. Below 768 the block is plain flow:
+   intro line, then the blurbs in a column, then the letters and the questions. */
+@media (max-width:767px){
+  #identity .brand-story-stage.wahba-brand-intro{display:flex!important;flex-direction:column!important;gap:26px!important;padding-block:56px!important;place-items:stretch!important}
+  #identity .brand-intro-statement{position:static!important;margin:0!important;width:auto!important;height:auto!important}
+  #identity .brand-capabilities-row{position:static!important;display:flex!important;flex-direction:column!important;gap:20px!important;margin:0!important;height:auto!important;transform:none!important;top:auto!important;inset:auto!important}
+  #identity .brand-capability{position:static!important;display:flex!important;gap:14px!important;align-items:flex-start!important;transform:none!important;height:auto!important}
+  #identity .brand-capability-slot{position:static!important;flex:0 0 48px!important;width:48px!important;height:48px!important;transform:none!important;top:auto!important}
+  #identity .brand-capability-copy{position:static!important;transform:none!important;flex:1 1 auto!important}
+  #identity .brand-name-panel,#identity .brand-questions-panel{position:static!important;margin:26px 0 0!important;height:auto!important}
+  #identity .brand-scene-light{display:none!important}
+}
+}
+
+/* ---- why-wait in flow ----
+   The pin is gone, so the section is plain flow: the question as a heading, the statement as a
+   block, the call line under it. The 125vh decorative marks and the floating brand tiles only
+   made sense inside a pinned 100svh frame; they are decoration and they are gone. */
+.why-wait{height:auto!important;min-height:0!important;padding:0!important}
+.why-wait-pin{height:auto!important;min-height:0!important;padding:0!important}
+.why-wait-stage{position:relative!important;height:auto!important;min-height:0!important;display:block!important;padding-block:88px!important;overflow:visible!important;gap:0!important}
+/* the marks stay, as static decoration inside the section, at full opacity and small enough
+   that they add no height: completed question marks behind the heading. */
+.why-wait-marks{display:block!important;position:absolute!important;inset:0!important;overflow:hidden!important;pointer-events:none!important;z-index:0!important}
+.why-wait-mark{position:absolute!important;opacity:1!important;font-size:clamp(80px,11vw,150px)!important;line-height:1!important;color:rgba(29,29,31,.16)!important;transform:none!important}
+.why-wait-mark-one{top:24px!important;left:4vw!important}
+.why-wait-mark-two{display:none!important}
+.why-wait-mark-three{bottom:18px!important;right:5vw!important}
+/* the blank tail was the contact panel's own top padding, not why-wait */
+.contact-panel{min-height:0!important;padding-top:36px!important}
+.why-wait-question{position:static!important;margin:0!important;text-align:center!important}
+.why-wait-statement{position:static!important;display:block!important;margin:28px auto 0!important;max-width:820px!important;min-height:0!important;height:auto!important}
+.why-wait-call{position:static!important;display:inline-flex!important;align-items:center!important;gap:10px!important}
+/* the pinned choreography faded the statement in and out; in flow it is simply present */
+.why-wait-question,.why-wait-statement,.why-wait-call,.why-wait-statement *{opacity:1!important;transform:none!important;visibility:visible!important}
+.why-wait [data-floating-brand],.why-wait .why-wait-floats{display:none!important}
+
+.why-wait-statement{padding:64px 72px 40px!important}
+@media (max-width:767px){.why-wait-statement{padding:48px 23px 32px!important}}
+
+.contact-panel{min-height:0!important;height:auto!important;max-height:none!important;overflow:clip visible!important;padding:72px max(6vw,24px) 64px!important;align-content:start!important;visibility:visible!important;opacity:1!important;transform:none!important}
+.contact-panel :is(.contact-details,.contact-form),.contact-panel :is(.contact-details,.contact-form) *{opacity:1!important;transform:none!important;visibility:visible!important}
+@media (max-width:767px){.contact-panel{padding:56px 24px 48px!important}}
+
+html{overflow-x:clip!important}
+body{overflow-x:clip!important}
