@@ -51,6 +51,7 @@ def load_config():
         "chat_id": (os.environ.get("TELEGRAM_CHAT_ID") or "").strip(),
         "webhook_secret": (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip(),
         "admin_password": os.environ.get("ADMIN_PASSWORD") or "",
+        "vodafone_cash": (os.environ.get("VODAFONE_CASH_NUMBER") or "").strip(),
         "session_secret": os.environ.get("SESSION_SECRET") or "",
     }
 
@@ -270,11 +271,6 @@ class DB:
         if order_id in ids:
             ids.remove(order_id)
             Store.set("order_ids", ids)
-
-    @staticmethod
-    def get_order_by_brand(brand_name):
-        order_id = Store.get("order_by_brand:%s" % slugify(brand_name))
-        return DB.get_order(order_id) if order_id else None
 
     @staticmethod
     def next_counter():
@@ -1107,7 +1103,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "من فضلك أرسل رقم الطلب أو اسم البراند للاستعلام عن الحالة:",
+            "text": "من فضلك أرسل رقم الطلب ثم آخر ٤ أرقام من رقم الموبايل الذي طلبت به، مفصولين بمسافة.\nمثال: 0001-5678-1234-اسم 5678",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1120,7 +1116,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "من فضلك أرسل رقم الطلب الخاص بك أولاً لتأكيد الدفع:",
+            "text": "لتأكيد الدفع، أرسل رقم الطلب ثم آخر ٤ أرقام من رقم الموبايل الذي طلبت به، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1132,7 +1128,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "لاستلام أوردرك، من فضلك أرسل اسم البراند الخاص بك أو رقم الطلب:",
+            "text": "لاستلام أوردرك، أرسل رقم الطلب ثم آخر ٤ أرقام من رقم الموبايل الذي طلبت به، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1176,7 +1172,9 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         msg = "📞 <b>الدعم الفني والمبيعات:</b>\n\n"
         msg += "نحن هنا لخدمتك دائماً. يمكنك التواصل معنا عبر الطرق التالية:\n"
         msg += "📧 البريد الإلكتروني: support@codo1.com\n"
-        msg += "💬 واتساب: 01095817701\n"
+        _cash = load_config().get("vodafone_cash") or ""
+        if _cash:
+            msg += "💬 واتساب: %s\n" % _cash
         msg += "أو اترك رسالتك هنا وسنقوم بالرد عليك في أقرب وقت!"
         requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={"chat_id": chat_id, "text": msg, "parse_mode": "HTML"})
         requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
@@ -1427,6 +1425,25 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
     requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": f"تم {action} الطلب بنجاح"})
     update_admin_message(token, chat_id, msg_id, order)
 
+def lookup_order_for_user(text):
+    """Resolve a customer order from their message: the order id plus the last four digits of the order phone.
+
+    Nothing else is accepted: no brand-name lookup, so knowing a brand name is not enough to read or claim an order.
+    """
+    parts = [p for p in re.split(r"\s+", (text or "").strip()) if p]
+    if len(parts) < 2:
+        return None
+    order = DB.get_order(parts[0])
+    if not order:
+        return None
+    digits = "".join(ch for ch in str(order.get("phone") or "") if ch.isdigit())
+    last4 = digits[-4:] if len(digits) >= 4 else ""
+    given = "".join(ch for ch in " ".join(parts[1:]) if ch.isdigit())
+    if not last4 or not given.endswith(last4):
+        return None
+    return order
+
+
 def process_message_update(token, chat_id, text, photo, msg_id):
     pending = DB.get_pending_action(chat_id)
     
@@ -1645,15 +1662,13 @@ def process_message_update(token, chat_id, text, photo, msg_id):
 
     elif action == "inquiry":
         # Search by order_id or brand name
-        order = DB.get_order(text)
-        if not order:
-            order = DB.get_order_by_brand(text)
+        order = lookup_order_for_user(text)
         
         DB.delete_pending_action(chat_id)
         if not order:
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذا الرقم أو بهذا الاسم. يرجى التأكد وإعادة المحاولة.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ومن آخر ٤ أرقام من رقم الموبايل، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
@@ -1687,8 +1702,10 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         else:
             msg_body += f"💳 <b>حالة الدفع:</b> ❌ لم يتم دفع العربون بعد.\n\n"
             msg_body += f"💸 <b>طريقة التحويل المعتمدة:</b>\n"
-            msg_body += f"يرجى تحويل نصف التكلفة كعربون استلام لبدء العمل على الرقم التالي:\n"
-            msg_body += f"<code>01095817701</code> (فودافون كاش)\n"
+            _cash = load_config().get("vodafone_cash") or ""
+            if _cash:
+                msg_body += f"يرجى تحويل نصف التكلفة كعربون استلام لبدء العمل على الرقم التالي:\n"
+                msg_body += f"<code>{_cash}</code> (فودافون كاش)\n"
             msg_body += f"بعد التحويل، يرجى الضغط على زر 'تأكيد الدفع' وإرفاق صورة الإيصال."
 
         payload = {
@@ -1726,15 +1743,13 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         })
 
     elif action == "order_delivery":
-        order = DB.get_order(text)
-        if not order:
-            order = DB.get_order_by_brand(text)
+        order = lookup_order_for_user(text)
             
         DB.delete_pending_action(chat_id)
         if not order:
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذا الرقم أو بهذا الاسم. يرجى التأكد وإعادة المحاولة.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ومن آخر ٤ أرقام من رقم الموبايل، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
@@ -1772,15 +1787,13 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         })
 
     elif action == "payment_id":
-        order = DB.get_order(text)
-        if not order:
-            order = DB.get_order_by_brand(text)
+        order = lookup_order_for_user(text)
         
         if not order:
             DB.delete_pending_action(chat_id)
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذا الرقم أو بهذا الاسم. يرجى التأكد وإعادة المحاولة.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ومن آخر ٤ أرقام من رقم الموبايل، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
