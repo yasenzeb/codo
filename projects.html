@@ -14,68 +14,75 @@
   body{background:var(--ink);color:#e7ece8;font-family:thmanyahSans,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
   .wrap{max-width:1240px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 72px}
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(28px,6vw,64px)}
-  .top a.back{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid #ffffff26;color:#e7ece8;text-decoration:none;font-size:13px;font-weight:700}
+  .top a.back{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid #ffffff26;color:#e7ece8;text-decoration:none;font-size:13px;font-weight:500}
   .top a.back:hover{background:#ffffff10}
-  .brandline{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.02em}
+  .brandline{display:flex;align-items:center;gap:10px;font-family:bricolage,thmanyahSans,sans-serif;font-weight:600;font-size:15px;letter-spacing:.01em}
   .brandline img{width:26px;height:26px}
-  .greet{font-family:thmanyahDisplay,Georgia,serif;font-weight:700;line-height:1.25;letter-spacing:-.02em;
-    font-size:clamp(28px,4.4vw,54px);margin:0 0 10px}
+  .greet{font-family:thmanyahDisplay,Georgia,serif;font-weight:700;line-height:1.4;letter-spacing:0;
+    font-size:clamp(28px,4.4vw,48px);margin:0 0 10px}
   .sub{font-size:clamp(14px,1.5vw,17px);color:var(--muted);margin:0 0 clamp(26px,4vw,44px);line-height:1.7}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:clamp(14px,2vw,22px)}
   .card{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:22px;background:#0c0f11;border:1px solid #ffffff14;text-decoration:none;color:inherit;transition:transform .25s ease,border-color .25s ease}
   .card:hover{transform:translateY(-3px);border-color:#ffffff2e}
   .shot{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px;background:#151a1d;display:block}
   .name{font-family:thmanyahSans,sans-serif;font-weight:700;font-size:19px;margin:2px 0 0}
-  .desc{margin:0;font-size:14px;line-height:1.65;color:var(--muted)}
-  .tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;border:1px solid #b6c6bc33;color:var(--sage);font-size:12px;font-weight:700;align-self:flex-start}
+  .name.lat,.name.lat-sci{font-family:bricolage,thmanyahSans,sans-serif;font-weight:600;font-size:17px;letter-spacing:.05em}
+  .name.lat-sci{letter-spacing:.01em}
+  .desc{margin:0;font-size:15px;line-height:1.75;color:var(--muted)}
+  .tag{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;border:1px solid #b6c6bc33;color:var(--sage);font-size:13px;font-weight:500;align-self:flex-start}
+  .closing{margin-top:clamp(40px,6vw,72px);padding:clamp(28px,4vw,44px) clamp(18px,3vw,32px);border:1px solid #ffffff14;border-radius:22px;background:#0c0f11;text-align:center}
+  .closing h2{font-family:thmanyahDisplay,Georgia,serif;font-weight:700;line-height:1.4;letter-spacing:0;font-size:clamp(22px,3vw,32px);margin:0 0 18px}
+  .wa{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:999px;background:var(--sage);color:#050608;text-decoration:none;font-weight:600;font-size:15px}
+  .wa:hover{background:#c6d3ca}
+  .closing-note{margin:16px 0 0;font-size:14px;line-height:1.75;color:var(--muted)}
   @media (max-width:600px){
     .wrap{padding:20px 16px 56px}
     .greet{font-size:clamp(26px,8vw,34px)}
     .name{font-size:17px}
-    .desc{font-size:13px}
+    .desc{font-size:14px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="back" href="./index.html">← رجوع للرئيسية</a>
+    <a class="back" href="./index.html">→ رجوع للرئيسية</a>
     <span class="brandline"><img src="./brand/dragon-mark.webp" alt=""/>codo</span>
   </div>
 
   <h1 class="greet">أهلًا بيك. دي المشاريع اللي اشتغلنا عليها، واحد واحد.</h1>
-  <p class="sub">كل مشروع بدأ بفكرة من صاحب نشاط، وطلع بشكله. اضغط على أي واحد تشوفه.</p>
+  <p class="sub">كل مشروع بدأ بفكرة من صاحب نشاط، وطلع موقع شغّال. اضغط على أي مشروع تشوفه.</p>
 
   <div class="grid">
     <a class="card" href="https://vexis1.store" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/vexis/desktop-home.webp" alt="" loading="lazy"/>
       <span class="tag">متجر</span>
-      <h2 class="name">VEXIS</h2>
+      <h2 class="name lat">VEXIS</h2>
       <p class="desc">متجر ملابس رياضية شغّال بيبيع أونلاين، من أول صفحة المنتج لحد الطلب.</p>
     </a>
     <a class="card" href="https://kadry1.com" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/kadry/desktop-home.webp" alt="" loading="lazy"/>
       <span class="tag">متجر</span>
       <h2 class="name">كادري ستور</h2>
-      <p class="desc">متجر إلكتروني بفرع في ديرب نجم، بيعرض المنتجات ويستقبل الطلبات من الموقع.</p>
+      <p class="desc">متجر إلكتروني لمحل في ديرب نجم، بيعرض المنتجات وبيستقبل الطلبات من الموقع.</p>
     </a>
     <a class="card" href="https://monsters11.com" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/monsters/desktop-home.webp" alt="" loading="lazy"/>
       <span class="tag">متجر</span>
-      <h2 class="name">MONSTERS</h2>
-      <p class="desc">متجر أحذية في الإسماعيلية، بواجهة بتعرض الموديلات والمقاسات بشكل واضح.</p>
+      <h2 class="name lat">MONSTERS</h2>
+      <p class="desc">متجر أحذية في الإسماعيلية، بواجهة بتعرض الموديلات والمقاسات من أول نظرة.</p>
     </a>
     <a class="card" href="https://scinexa.vercel.app" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/scinexa/desktop-home.webp" alt="" loading="lazy"/>
       <span class="tag">منصة</span>
-      <h2 class="name">SciNexa</h2>
+      <h2 class="name lat-sci">SciNexa</h2>
       <p class="desc">منصة معامل علوم ثلاثية الأبعاد، بتخلّي الطالب يتفاعل مع التجربة بدل ما يقراها.</p>
     </a>
     <a class="card" href="https://codo-demos.vercel.app/grill" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/grill/desktop-home.webp" alt="" loading="lazy"/>
       <span class="tag">مطعم</span>
       <h2 class="name">جمر</h2>
-      <p class="desc">مشويات على الفحم في المنصورة، الموقع بيحكي الحكاية وبيعرض المنيو وبيوصّل الطلب على واتساب.</p>
+      <p class="desc">مشويات على الفحم في المنصورة، الموقع بيحكي الحكاية وبيعرض المنيو، والطلب على واتساب.</p>
     </a>
     <a class="card" href="https://codo-demos.vercel.app/dental" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/dental/desktop-home.webp" alt="" loading="lazy"/>
@@ -85,7 +92,7 @@
     </a>
     <a class="card" href="https://codo-demos.vercel.app/agri" target="_blank" rel="noopener noreferrer">
       <img class="shot" src="./projects/agri/desktop-home.webp" alt="" loading="lazy"/>
-      <span class="tag">تجارة</span>
+      <span class="tag">متجر</span>
       <h2 class="name">حقول</h2>
       <p class="desc">تقاوي وأسمدة ومستلزمات ري في المنصورة، كل الأصناف والطلب في مكان واحد.</p>
     </a>
@@ -93,9 +100,15 @@
       <img class="shot" src="./projects/venue/desktop-home.webp" alt="" loading="lazy"/>
       <span class="tag">قاعة</span>
       <h2 class="name">دار السراج</h2>
-      <p class="desc">قاعة أفراح ومناسبات في المنصورة، بتعرض القاعة والخدمات وتخلي الحجز يتكلم معاهم على طول.</p>
+      <p class="desc">قاعة أفراح ومناسبات في المنصورة، بتعرض القاعة والخدمات وتخلي الحجز يوصلهم على طول.</p>
     </a>
   </div>
+
+  <section class="closing">
+    <h2>لو عايز موقع زي دول لشغلك، ابعتلي.</h2>
+    <a class="wa" href="https://wa.me/201061927815" target="_blank" rel="noopener noreferrer">كلّمني على واتساب</a>
+    <p class="closing-note">أنا ياسين، بعمل المواقع دي بنفسي من أول التصميم لآخر التسليم. برد في نفس اليوم: 01061927815.</p>
+  </section>
 </div>
 </body>
 </html>
