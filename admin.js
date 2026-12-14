@@ -99,7 +99,63 @@ function renderAnalysis(order) {
   const pending = $("analysisPending"), bodyEl = $("analysisBody");
   const a = order.analysis;
   if (!a) {
-    pending.hidden = false; bodyEl.hidden = true; bodyEl.innerHTML = "";
+    const draft = order.analysis_draft;
+    if (!draft) {
+      pending.hidden = false; bodyEl.hidden = true; bodyEl.innerHTML = "";
+      return;
+    }
+    // The draft is his to edit and approve. Until he approves, the customer sees nothing.
+    pending.hidden = true; bodyEl.hidden = false; bodyEl.innerHTML = "";
+    const h = document.createElement("h2"); h.className = "dash-h2"; h.textContent = "مسودة التحليل — العميل مش شايفها";
+    const note = document.createElement("p"); note.className = "dash-body";
+    note.textContent = "عدّل الملخص وظبط الرقمين، وبعدها اعتمد. الاعتماد بس هو اللي يخلي التحليل يظهر للعميل.";
+    bodyEl.appendChild(h); bodyEl.appendChild(note);
+
+    const grid = document.createElement("div"); grid.className = "dash-metrics";
+    const numField = (id, label, value) => {
+      const wrap = document.createElement("div"); wrap.className = "dash-metric";
+      const lab = document.createElement("span"); lab.textContent = label;
+      const inp = document.createElement("input");
+      inp.id = id; inp.type = "number"; inp.min = "0"; inp.max = "100"; inp.step = "1";
+      inp.value = value === undefined || value === null ? "50" : String(value);
+      inp.style.cssText = "width:84px; padding:6px 8px; border:1px solid #d0cac3; border-radius:8px; font-family:inherit; font-size:15px;";
+      wrap.appendChild(lab); wrap.appendChild(inp); grid.appendChild(wrap);
+    };
+    numField("draftScore", "التقييم", draft.score);
+    numField("draftGrowth", "إمكانية النمو", draft.growth_potential);
+    bodyEl.appendChild(grid);
+
+    const sum = draft.ai_summary && typeof draft.ai_summary === "object" ? (draft.ai_summary.ar || draft.ai_summary.en || "") : (draft.ai_summary || "");
+    const ta = document.createElement("textarea");
+    ta.id = "draftSummary";
+    ta.value = sum;
+    ta.rows = 6;
+    ta.style.cssText = "width:100%; margin-top:14px; padding:12px 14px; border:1px solid #d0cac3; border-radius:12px; font-family:inherit; font-size:15px; line-height:1.7; resize:vertical;";
+    bodyEl.appendChild(ta);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "اعتمد التحليل";
+    btn.style.cssText = "margin-top:14px; padding:11px 22px; border:0; border-radius:10px; background:#1d1d1f; color:#faf9f6; font-family:inherit; font-size:15px; cursor:pointer;";
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; btn.textContent = "بيعتمد...";
+      const res = await api("/api/admin/orders/" + encodeURIComponent(order.id) + "/approve-analysis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          summary: document.getElementById("draftSummary").value,
+          score: document.getElementById("draftScore").value,
+          growth_potential: document.getElementById("draftGrowth").value,
+        }),
+      });
+      if (!res.ok || !res.body.ok) {
+        btn.disabled = false; btn.textContent = "اعتمد التحليل";
+        fail((res.body && res.body.error) || "مش قادر أعتمد التحليل.");
+        return;
+      }
+      openOrder(order.id);
+    });
+    bodyEl.appendChild(btn);
     return;
   }
   pending.hidden = true; bodyEl.hidden = false; bodyEl.innerHTML = "";

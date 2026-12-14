@@ -606,6 +606,7 @@ def admin_orders():
             "email": order.get("email", ""),
             "status": order.get("status", ""),
             "has_analysis": bool(order.get("analysis")),
+            "has_draft": bool(order.get("analysis_draft")),
             "analysis_updated_at": order.get("analysis_updated_at"),
             "payment_status": order.get("payment_status", ""),
             "created_at": order.get("created_at", ""),
@@ -704,9 +705,16 @@ def submit_order():
         "developer": "لم يحدد بعد",
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
         "analysis": None,
+        "analysis_draft": None,
         "analysis_updated_at": None,
         "user_chat_id": None,
     })
+
+    # The draft is for the admin only. The customer sees an analysis once it is approved.
+    try:
+        order["analysis_draft"] = build_analysis_draft(order)
+    except Exception:
+        order["analysis_draft"] = None
 
     DB.save_order(order_id, order)
 
@@ -753,8 +761,6 @@ def customer_order_view(order):
     cost = str(order.get("cost") or "").strip()
     if cost and cost != UNQUOTED_COST:
         view["cost"] = cost
-    if view["payment_status"] == "paid" and order.get("delivery_token"):
-        view["delivery_token"] = order.get("delivery_token")
     return view
 
 
@@ -863,6 +869,114 @@ def validate_analysis(data):
             return None, "%s must be an object or a list" % key
 
     return clean, None
+
+
+def build_analysis_draft(order):
+    """A first draft for the admin to edit. The customer never sees this.
+
+    No model call: the draft only restates what the customer told us, in the shape the
+    dashboard renders. The two numbers are the admin's to set, and the summary says so.
+    """
+    name = clean_str(order.get("business_name"), 120) or "النشاط"
+    btype = clean_str(order.get("business_type"), 80)
+    audience = clean_str(order.get("target_audience"), 200)
+    competitors = clean_str(order.get("competitors"), 500)
+    desc = clean_str(order.get("project_description"), 2000)
+    colors = clean_str(order.get("preferred_colors"), 120)
+    budget = clean_str(order.get("budget_range"), 80)
+    answers = [a for a in (order.get("answers") or []) if isinstance(a, dict)]
+    goals = [clean_str(a.get("answer"), 200) for a in answers if clean_str(a.get("answer"), 200)]
+
+    ar = ["%s" % name]
+    if btype:
+        ar.append("النشاط من نوع %s" % btype)
+    if audience:
+        ar.append("بيستهدف %s" % audience)
+    if desc:
+        ar.append("اللي طلبه: %s" % desc)
+    if goals:
+        ar.append("إجاباته في الأسئلة: %s" % "، ".join(goals[:4]))
+    ar.append("التقييم وإمكانية النمو في المسودة أرقام مبدئية، ظبطها قبل ما تعتمد التحليل.")
+    ar_summary = ". ".join(ar) + "."
+
+    en = ["%s" % name]
+    if btype:
+        en.append("a %s business" % btype)
+    if audience:
+        en.append("targeting %s" % audience)
+    if desc:
+        en.append("asking for: %s" % desc)
+    en.append("The score and growth numbers in this draft are placeholders; set them before approving.")
+    en_summary = ", ".join(en[:3]) + ". " + (en[3] + ". " if len(en) > 3 else "") + en[-1]
+
+    strengths = ["اسم نشاط واضح: %s" % name]
+    if audience:
+        strengths.append("جمهور محدد: %s" % audience)
+    if colors:
+        strengths.append("ألوان مفضلة متاحة: %s" % colors)
+    weaknesses = []
+    if not audience:
+        weaknesses.append("الجمهور المستهدف مش محدد")
+    if not competitors:
+        weaknesses.append("المنافسين مش محددين")
+    if not desc:
+        weaknesses.append("وصف المشروع فاضي")
+    opportunities = ["صفحة واحدة تجمع الطلب والتواصل بدل الرسايل المتفرقة"]
+    if budget:
+        opportunities.append("ميزانية معلنة: %s" % budget)
+    threats = []
+    if competitors:
+        threats.append("منافسون مباشرون: %s" % competitors)
+
+    return {
+        "score": 50,
+        "growth_potential": 50,
+        "ai_summary": {"ar": ar_summary, "en": en_summary},
+        "swot": {
+            "ar": {"strengths": strengths, "weaknesses": weaknesses or ["مفيش حاجة مسجلة"],
+                   "opportunities": opportunities, "threats": threats or ["مفيش حاجة مسجلة"]},
+            "en": {"strengths": strengths[:4], "weaknesses": weaknesses or ["nothing recorded"],
+                   "opportunities": opportunities[:4], "threats": threats or ["nothing recorded"]},
+        },
+        "action_plan": {"ar": ["ظبط التقييم وإمكانية النمو", "راجع الملخص قبل الاعتماد"]},
+        "draft": True,
+    }
+
+
+@app.route("/api/admin/orders/<order_id>/approve-analysis", methods=["POST"])
+def admin_approve_analysis(order_id):
+    """Publish the draft to the customer. Only this approval flips what they can read."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    draft = order.get("analysis_draft") or order.get("analysis")
+    if not isinstance(draft, dict):
+        return jsonify({"ok": False, "error": "مفيش مسودة لسه"}), 400
+    data = request.get_json(silent=True) or {}
+    merged = dict(draft)
+    merged.pop("draft", None)
+    summary = data.get("summary")
+    if isinstance(summary, str) and summary.strip():
+        merged["ai_summary"] = {"ar": summary.strip()[:4000]}
+    for key in ("score", "growth_potential"):
+        if key in data:
+            try:
+                merged[key] = float(data[key])
+            except (TypeError, ValueError):
+                pass
+    analysis, error = validate_analysis(merged)
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+    analysis["reviewed_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    order["analysis"] = analysis
+    order["analysis_updated_at"] = analysis["reviewed_at"]
+    order["analysis_draft"] = merged
+    order["status"] = "analyzed"
+    DB.save_order(order_id, order)
+    return jsonify({"ok": True, "order_id": order_id, "status": order["status"]})
 
 
 @app.route("/api/admin/orders/<order_id>", methods=["GET"])
@@ -1121,7 +1235,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
     is_admin_chat = bool(admin_chat_id) and str(chat_id) == admin_chat_id
     ADMIN_ACTIONS = (
         "admin_back", "adminmsg_", "adminview_", "pay_approve_", "pay_reject_",
-        "setcost_", "setdev_", "settoken_", "addbtn_", "btnmode_", "clearbtn_",
+        "setcost_", "setdev_", "addbtn_", "btnmode_", "clearbtn_",
         "approve_", "reject_", "suspend_", "delete_",
     )
     if cb_data.startswith(ADMIN_ACTIONS) and not is_admin_chat:
@@ -1344,20 +1458,6 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         }
         requests.post(url, json=payload)
         DB.save_pending_action(chat_id, {"action": "set_developer", "order_id": order_id, "original_msg_id": msg_id})
-        requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
-        return
-
-    elif cb_data.startswith("settoken_"):
-        order_id = cb_data.replace("settoken_", "")
-        url = f"https://api.telegram.org/bot{token}/sendMessage"
-        payload = {
-            "chat_id": chat_id,
-            "text": f"🤖 أرسل التوكن (Token) الخاص بالبوت ليتم حفظه وتسليمه للعميل للطلب:\n<code>{order_id}</code>",
-            "parse_mode": "HTML",
-            "reply_markup": {"force_reply": True, "selective": True}
-        }
-        requests.post(url, json=payload)
-        DB.save_pending_action(chat_id, {"action": "set_token", "order_id": order_id, "original_msg_id": msg_id})
         requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id})
         return
 
@@ -1665,7 +1765,7 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             })
             return
         note_lookup(chat_id)
-    ADMIN_ACTIONS = ("set_cost", "set_developer", "set_token", "admin_send_msg", "addbtn_get_title", "addbtn_get_msg")
+    ADMIN_ACTIONS = ("set_cost", "set_developer", "admin_send_msg", "addbtn_get_title", "addbtn_get_msg")
     if action in ADMIN_ACTIONS and str(chat_id) != str(load_config().get("chat_id") or ""):
         DB.delete_pending_action(chat_id)
         return
@@ -1697,21 +1797,6 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
                 "text": f"👨‍💻 تم تعيين المطور: <b>{text}</b> للطلب <code>{order_id}</code>" ,
-                "parse_mode": "HTML",
-                "reply_to_message_id": msg_id
-            })
-            update_admin_message(token, chat_id, orig_msg_id, order)
-
-    elif action == "set_token":
-        order = DB.get_order(order_id)
-        if order:
-            order["delivery_token"] = text.strip()
-            DB.save_order(order_id, order)
-            DB.delete_pending_action(chat_id)
-            # Acknowledge to admin
-            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
-                "chat_id": chat_id,
-                "text": f"✅ تم حفظ توكن التسليم للطلب <code>{order_id}</code> وهو جاهز ليستلمه العميل." ,
                 "parse_mode": "HTML",
                 "reply_to_message_id": msg_id
             })
@@ -1915,21 +2000,15 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         order_id = order["id"]
         bind_user_chat(order, chat_id)
 
-        pay_status = order.get("payment_status", "unpaid")
+        pay_status = order_payment_status(order)
         cost = order.get("cost", "لم تحدد بعد")
         brand = order.get("business_name", "")
-        delivery_token = order.get("delivery_token", "")
 
+        # Status only. Nothing here hands the customer a credential: delivery is his to
+        # send by hand, so this step never reveals a token, a key or a chat id.
         if pay_status == "paid":
-            if delivery_token:
-                msg_body = f"🎉 <b>مبروك! تم تجهيز وتسليم الأوردر الخاص بك (البراند: {brand}).</b>\n\n"
-                msg_body += f"🤖 <b>بيانات البوت الخاص بك جاهزة الآن للاستخدام:</b>\n"
-                msg_body += f"🔑 <b>التوكن (Token):</b>\n<code>{delivery_token}</code>\n"
-                msg_body += f"💬 <b>معرف الدردشة الأساسي الخاص بك:</b>\n<code>{chat_id}</code>\n\n"
-                msg_body += f"نسعد دائماً بخدمتكم! لا تترددوا في طلب أي تعديلات لاحقة."
-            else:
-                msg_body = f"✅ <b>تم تأكيد دفعك بنجاح للبراند: {brand}.</b>\n\n"
-                msg_body += f"جاري حالياً رفع ملفات المشروع وإعداد البوت الخاص بك من قبل المطور. بمجرد الانتهاء سيصلك التوكن فوراً على هذه الدردشة. شكراً لثقتكم بنا!"
+            msg_body = f"✅ <b>تم تأكيد دفعك بنجاح للبراند: {brand}.</b>\n\n"
+            msg_body += "طلبك شغال عليه، وهنبعتلك كل حاجة خاصة بمشروعك على نفس الدردشة دي أول ما تخلص. شكراً لثقتك."
         else:
             msg_body = f"⚠️ <b>عذراً، لا يمكننا تسليم الأوردر في الوقت الحالي!</b>\n\n"
             msg_body += f"البراند: <b>{brand}</b>\n"
@@ -2163,9 +2242,6 @@ def update_admin_message(token, chat_id, msg_id, order):
             [
                 {"text": "💰 تحديد التكلفة", "callback_data": f"setcost_{order_id}"},
                 {"text": "👨‍💻 تعيين مطور", "callback_data": f"setdev_{order_id}"}
-            ],
-            [
-                {"text": "🤖 إرفاق توكن تسليم", "callback_data": f"settoken_{order_id}"}
             ],
             [
                 {"text": "🔘 إضافة زر للعميل", "callback_data": f"addbtn_{order_id}"},

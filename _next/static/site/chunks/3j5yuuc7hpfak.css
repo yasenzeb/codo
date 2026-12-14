@@ -38,3 +38,14 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 @media (max-width:767px){.contact-whatsapp{min-height:30px;padding:0 10px}.contact-whatsapp-label{font-size:12px}}
 .req{color:#c0392b;font-weight:700;margin-inline-start:2px}
 #view-form label.req-label::after{content:" *";color:#c0392b;font-weight:700}
+/* Hero: a reserved band under the art for the two hero lines, above the CTA */
+.forge-hero .forge-stage{height:calc(clamp(560px,78svh,900px) + 112px)!important}
+.forge-hero .hero-bottom-cta{bottom:24px}
+.hero-tagline{position:absolute;left:50%;transform:translateX(-50%);bottom:88px;z-index:9;text-align:center;pointer-events:none;max-width:min(92%,30rem);display:flex;flex-direction:column;gap:4px}
+.hero-tagline-main{margin:0;font-size:17px;line-height:1.5;font-weight:600;color:#e9efe7}
+.hero-tagline-sub{margin:0;font-size:13.5px;line-height:1.5;color:rgba(233,239,231,.72)}
+@media (max-width:767px){.forge-hero .forge-stage{height:calc(clamp(560px,78svh,900px) + 104px)!important}.forge-hero .hero-bottom-cta{bottom:20px}.hero-tagline{bottom:80px}.hero-tagline-main{font-size:16px}.hero-tagline-sub{font-size:12.5px}}
+.hero-tagline{width:max-content;max-width:min(92vw,30rem)}
+@media (min-width:768px){.forge-hero .forge-portrait-art{max-height:520px}}
+@media (max-width:767px){.forge-hero .forge-stage{height:calc(clamp(560px,78svh,900px) + 140px)!important}}
+@media (max-width:767px){.hero-tagline{bottom:auto;top:calc(132px + 6svh)}}
