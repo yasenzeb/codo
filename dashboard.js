@@ -8,6 +8,12 @@ const I18N = {
     pageTitle: "Your order",
     backToHomeText: "Home",
     homeLabel: "Home",
+    metricScoreOf: "{{n}} out of 100",
+    metricGrowthOf: "{{n}}%",
+    stepWherePending: "You are here: we have your order and it is in the queue. Next we prepare the analysis and send it to you on WhatsApp; there is nothing you need to do.",
+    stepWhereAnalyzed: "You are here: the analysis is ready. Next we talk through the details and the price, then we start.",
+    stepWhereApproved: "You are here: we agreed and the work has started. Next comes the first version for you to see.",
+    stepWhereStopped: "You are here: the order is paused. The next step is to message us on WhatsApp and sort it out together.",
     orderChipLabel: "Order",
     orderNumber: "Order number",
     orderDate: "Order date",
@@ -95,6 +101,12 @@ const I18N = {
     pageTitle: "تحليل طلبك",
     backToHomeText: "الرئيسية",
     homeLabel: "الرئيسية",
+    metricScoreOf: "{{n}} من ١٠٠",
+    metricGrowthOf: "{{n}}٪",
+    stepWherePending: "إنت هنا: طلبك وصل وبندرجه. الخطوة الجاية إننا نجهّز التحليل ونبعته لك على واتساب، ومش محتاج تعمل حاجة.",
+    stepWhereAnalyzed: "إنت هنا: التحليل جاهز. الخطوة الجاية إننا نتكلم في التفاصيل والسعر ونبدأ.",
+    stepWhereApproved: "إنت هنا: اتفقنا وبدأنا الشغل. الخطوة الجاية أول نسخة تشوفها.",
+    stepWhereStopped: "إنت هنا: الطلب واقف مؤقتًا. الخطوة الجاية إنك تكلمنا على واتساب ونظبطه مع بعض.",
     orderChipLabel: "طلب",
     orderNumber: "رقم الطلب",
     orderDate: "تاريخ الطلب",
@@ -430,6 +442,18 @@ const STEP_FOR_STATUS = {
   approved: 2
 };
 
+// One numeral convention per language: Arabic-Indic digits in Arabic, Latin in English.
+// Codes (order number, phone) stay Latin everywhere because the client copies them.
+function fmtNumber(value) {
+  const n = Number(value);
+  if (!isFinite(n)) return String(value);
+  try {
+    return new Intl.NumberFormat(currentLang === "ar" ? "ar-EG" : "en-GB", { maximumFractionDigits: 0 }).format(n);
+  } catch (err) {
+    return String(Math.round(n));
+  }
+}
+
 function formatOrderDate(value) {
   if (!value) return "";
   const raw = String(value).trim();
@@ -444,6 +468,15 @@ function formatOrderDate(value) {
     return raw;
   }
 }
+
+const STEP_SENTENCE = {
+  pending_analysis: "stepWherePending",
+  pending: "stepWherePending",
+  analyzed: "stepWhereAnalyzed",
+  approved: "stepWhereApproved",
+  rejected: "stepWhereStopped",
+  suspended: "stepWhereStopped"
+};
 
 function renderHero() {
   if (!orderData) return;
@@ -492,6 +525,13 @@ function renderHero() {
     step.setAttribute("aria-current", index === stage ? "step" : "false");
   });
 
+  // Where the client is, in his words, and what happens next.
+  const sentence = $("stepSentence");
+  if (sentence) {
+    const key = STEP_SENTENCE[orderData.status] || "stepWherePending";
+    sentence.textContent = dict[key] || "";
+  }
+
   // WhatsApp keeps the order number in the first message, so we never ask twice.
   const wa = $("heroWa");
   if (wa && id) {
@@ -500,6 +540,18 @@ function renderHero() {
 }
 
 // The brief the client recorded on the order form, when there is one.
+// On a phone the card keeps the name and the number in view and folds the rest away;
+// on a desktop there is room, so it opens by itself.
+function initFactsToggle() {
+  const more = $("factsMore");
+  if (!more) return;
+  try {
+    more.open = window.matchMedia("(min-width: 1024px)").matches;
+  } catch (err) {
+    more.open = false;
+  }
+}
+
 function renderBriefAudio() {
   const card = $("briefAudioCard");
   if (!card) return;
@@ -705,7 +757,7 @@ function retryVoice() {
 }
 
 // ===== analysis =====
-function setMetric(cardId, valueId, barId, value, suffix) {
+function setMetric(cardId, valueId, barId, value, kind) {
   const card = $(cardId);
   const valueEl = $(valueId);
   const bar = $(barId);
@@ -717,12 +769,13 @@ function setMetric(cardId, valueId, barId, value, suffix) {
     return false;
   }
   card.hidden = false;
-  // bdi keeps "82/100" from flipping to "100/82" in an RTL line.
-  const bdi = document.createElement("bdi");
-  bdi.setAttribute("dir", "ltr");
-  bdi.textContent = `${value}${suffix}`;
+  const dict = I18N[currentLang];
+  // "٧٤ من ١٠٠" / "74 out of 100" — words, not a slash, so it reads in both directions.
+  const text = kind === "score"
+    ? dict.metricScoreOf.replace("{{n}}", fmtNumber(value))
+    : dict.metricGrowthOf.replace("{{n}}", fmtNumber(value));
   valueEl.textContent = "";
-  valueEl.appendChild(bdi);
+  valueEl.appendChild(document.createTextNode(text));
   if (bar) bar.style.width = `${Math.max(0, Math.min(100, value))}%`;
   return true;
 }
@@ -763,8 +816,8 @@ function renderAnalysisData() {
 
   const score = num(analysis.score);
   const growth = num(analysis.growth_potential);
-  const hasScore = setMetric("scoreCard", "valScore", "scoreBar", score, "/100");
-  const hasGrowth = setMetric("growthCard", "valGrowth", "growthBar", growth, "%");
+  const hasScore = setMetric("scoreCard", "valScore", "scoreBar", score, "score");
+  const hasGrowth = setMetric("growthCard", "valGrowth", "growthBar", growth, "growth");
   show("metricsGrid", hasScore || hasGrowth);
 
   // Summary and features come from the saved analysis. The type-based list is only
@@ -955,6 +1008,7 @@ document.addEventListener("DOMContentLoaded", () => {
   accessToken = params.get("t") || "";
 
   initTheme();
+  initFactsToggle();
   setLanguage("ar");
 
   const retry = $("retryBtn");
