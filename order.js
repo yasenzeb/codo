@@ -12,10 +12,10 @@ const I18N = {
     cta: "Analyze my business",
     footnote: "No commitment required",
     question: "Question", of: "of", complete: "complete",
-    back: "Back", continue: "Continue", analyze: "Analyze",
-    analyzing: "Analyzing", business: "Business",
-    buildingStrategy: "Building your strategy",
-    analysisComplete: "Analysis Complete", your: "Your",
+    back: "Back", continue: "Continue", analyze: "Send",
+    analyzing: "Sending", business: "Business",
+    buildingStrategy: "One moment",
+    analysisComplete: "We got your request", your: "Your",
     resultSub: "Based on your answers, here is our recommended strategy.",
     businessScore: "Business Score", growthPotential: "Growth Potential",
     timeline: "Timeline", investment: "Investment", roi: "ROI Estimate",
@@ -27,10 +27,10 @@ const I18N = {
     lblBizName: "Business Name",
     lblBizType: "Business Type",
     lblBizPhone: "Phone Number",
-    errPhone: "Please enter a valid Egyptian phone number (e.g. 01xxxxxxxxx)",
+    errPhone: "Please enter a valid Egyptian phone number (e.g. 01012345678)",
     lblBizEmail: "Email Address (Optional)",
     lblSocials: "Social Media Links (Optional)",
-    submitForm: "Submit & Analyze",
+    submitForm: "Send my request",
     trackOrder: "Track My Current Order",
     // Additional fields
     lblProjectDesc: "Project Description (Optional)",
@@ -49,10 +49,10 @@ const I18N = {
     cta: "حلّل نشاطي التجاري",
     footnote: "لا يتطلب أي التزام",
     question: "سؤال", of: "من", complete: "مكتمل",
-    back: "رجوع", continue: "متابعة", analyze: "حلّل",
-    analyzing: "جارٍ تحليل", business: "",
-    buildingStrategy: "نبني استراتيجيتك",
-    analysisComplete: "اكتمل التحليل", your: "نشاطك",
+    back: "رجوع", continue: "متابعة", analyze: "ابعت",
+    analyzing: "بنبعت طلبك", business: "",
+    buildingStrategy: "لحظة واحدة",
+    analysisComplete: "وصلنا طلبك", your: "نشاطك",
     resultSub: "بناءً على إجاباتك، هذه استراتيجيتنا الموصى بها.",
     businessScore: "تقييم النشاط", growthPotential: "إمكانية النمو",
     timeline: "الجدول الزمني", investment: "الاستثمار", roi: "العائد المتوقع",
@@ -64,10 +64,10 @@ const I18N = {
     lblBizName: "اسم النشاط التجاري",
     lblBizType: "نوع النشاط التجاري",
     lblBizPhone: "رقم الهاتف",
-    errPhone: "الرجاء إدخال رقم هاتف مصري صحيح (مثال: 01xxxxxxxxx)",
+    errPhone: "الرجاء إدخال رقم هاتف مصري صحيح (مثال: 01012345678)",
     lblBizEmail: "البريد الإلكتروني (اختياري)",
     lblSocials: "حسابات التواصل الاجتماعي (اختياري)",
-    submitForm: "إرسال وتحليل",
+    submitForm: "ابعت الطلب",
     trackOrder: "متابعة طلبي الحالي",
     // Additional fields
     lblProjectDesc: "وصف المشروع (اختياري)",
@@ -110,8 +110,8 @@ const QUESTIONS = {
 };
 
 const LOAD_STEPS = {
-  en: ["Analyzing competitors...","Reviewing market...","Calculating opportunities...","Generating recommendations...","Preparing roadmap..."],
-  ar: ["تحليل المنافسين...","مراجعة السوق...","حساب الفرص...","إنشاء التوصيات...","إعداد خارطة الطريق..."]
+  en: ["Preparing your details...","Sending your request...","Almost there..."],
+  ar: ["بنجهّز بياناتك...","بنبعت الطلب...","ثانية واحدة..."]
 };
 
 // ===== state =====

@@ -42,3 +42,66 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 .contact-whatsapp{width:auto!important;min-height:34px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;color:#1f8f52}
 .contact-whatsapp::after{content:"واتساب";font-size:13px;font-weight:600;line-height:1}
 @media (max-width:767px){.contact-whatsapp{min-height:30px;padding:0 10px}.contact-whatsapp::after{font-size:12px}}
+
+/* ---- fixes, 14 Dec 2026 (hand-added in the export, see SOURCE-NOTES.md) ---- */
+/* The footer credit line is rendered by the app after hydration, so it is hidden here
+   rather than removed from the served HTML. No licence for that credit exists in the repo. */
+.site-credit{display:none!important}
+/* The phone that flies into the contact row is scaled to its dock slot, but the handset
+   inside it is drawn rotated -12deg and the vibration arcs sit outside the button box,
+   so at dock scale they overflowed the slot and were clipped to a corner. Size the glyph
+   inside the slot instead of clipping it, and drop the ring arcs and the mute mark there:
+   the whole handset then lands in the slot and nothing can paint over the number. */
+.contact-phone-destination .why-wait-phone{width:72%;height:72%;top:14%;left:14%;transform-origin:50% 50%}
+.contact-phone-destination .why-wait-vibration{display:none}
+.contact-phone-destination .ringtone-muted-mark{display:none}
+/* Anchor jumps (the fixed nav's links) must clear the fixed nav instead of landing
+   the section top underneath it. */
+#tools,#identity,#approach,#main,#why-wait{scroll-margin-top:84px}
+
+/* ---- one reveal for hover and click, 14 Dec 2026 ----
+   The folder used to open two different ways: hover fanned the sheets into a tall
+   stack, click splayed them wide. He wants one shape, the click one, for both.
+   These are exactly the values the component's own [data-open] state resolves to at
+   desktop widths (the site's --gf-lift/-stack/-spread overrides plus the component's
+   own hinge and fan), so hovering now produces the identical geometry instead of a
+   second animation of my own. Desktop only; touch has no hover and keeps its tap. */
+@media (min-width:900px){
+  /* one reveal for both: hover uses exactly the values the click state uses,
+     so the folder opens the same way whether it is hovered or clicked */
+  .hero-folder-row .hero-glass-folder:hover:not([data-open]){
+    --gf-hinge:-24deg;
+    --gf-lift:-65px;
+    --gf-stack:12px;
+    --gf-spread:12px;
+    --gf-fan:5deg;
+  }
+}
+
+/* ---- phone pass, 14 Dec 2026 ----
+   Tapping a folder used to open it with the tall stack (lift -145, 38px steps), the
+   shape he rejected on desktop; there is no hover on a touch screen, so that was the
+   only reveal a phone ever got. The selector below repeats the desktop-wide values with
+   the specificity the phone rules use, so a tap now lands on the same wide fan the
+   desktop click does. Placed after the max-width:767px block on purpose. */
+.opening-flow .hero-folder-row .hero-glass-folder[data-open]{
+  --gf-hinge:-24deg;
+  --gf-lift:-65px;
+  --gf-stack:12px;
+  --gf-spread:12px;
+  --gf-fan:5deg;
+}
+@media (max-width:767px){
+  /* project captions were 10px on a phone - the reason they read as a grey smudge */
+  .hero-folder-row .gf-sheet-meta{font-size:12px;line-height:1.3}
+  /* order pill was 32px tall with 11.5px type: hard to hit, hard to read */
+  .notch-order-cta{height:40px;padding:0 15px;font-size:13px}
+  /* phone and email links were 27px and 18px tall - the whole row is now tappable */
+  .contact-number,.contact-email{display:inline-flex;align-items:center;min-height:44px}
+}
+
+/* ---- broken why-wait heading, 14 Dec 2026 ----
+   The punctuation block renders a span per character and the component ships about
+   sixty of them, so the heading measured 3,909px of content in a 1,283px box (1,215px
+   in 351px at 390) and read as a line of question marks. Keep the first one. */
+.why-wait-punctuation > span:not(:first-child){display:none}
