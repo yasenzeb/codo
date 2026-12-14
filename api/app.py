@@ -589,9 +589,10 @@ def setup_webhook_api():
         return jsonify({"ok": False, "error": "TELEGRAM_BOT_TOKEN is not set"}), 400
     if not cfg["webhook_secret"]:
         return jsonify({"ok": False, "error": "TELEGRAM_WEBHOOK_SECRET is not set"}), 400
-    host = request.headers.get("Host", "")
-    scheme = request.headers.get("X-Forwarded-Proto", "https")
-    return jsonify(set_telegram_webhook("%s://%s/api/telegram-webhook" % (scheme, host)))
+    base = (os.environ.get("PUBLIC_BASE_URL") or "").strip().rstrip("/")
+    if not base:
+        return jsonify({"ok": False, "error": "PUBLIC_BASE_URL is not set"}), 400
+    return jsonify(set_telegram_webhook("%s/api/telegram-webhook" % base))
 
 
 @app.route("/api/admin/bot-info", methods=["GET"])
@@ -635,13 +636,15 @@ def submit_order():
 
     counter = DB.next_counter()
     last4_phone = payload["phone"][-4:]
-    order_id = "%04d-%s-%s-%s" % (counter, last4_phone, random.randint(1000, 9999), slugify(payload["business_name"]))
+    order_id = "%04d-%s-%s" % (counter, 1000 + secrets.randbelow(9000), slugify(payload["business_name"]))
     access_token = secrets.token_urlsafe(24)
+    pickup_code = secrets.token_urlsafe(6)
 
     order = dict(payload)
     order.update({
         "id": order_id,
         "access_token": access_token,
+        "pickup_code": pickup_code,
         "status": "pending_analysis",
         "payment_status": "unpaid",
         "cost": "لم تحدد بعد",
@@ -654,16 +657,12 @@ def submit_order():
 
     DB.save_order(order_id, order)
 
-    host = request.headers.get("Host")
-    if host and "127.0.0.1" not in host and "localhost" not in host:
-        scheme = request.headers.get("X-Forwarded-Proto", "https")
-        set_telegram_webhook("%s://%s/api/telegram-webhook" % (scheme, host))
-
     send_telegram_notification(order)
 
     return jsonify({
         "ok": True,
         "order_id": order_id,
+        "pickup_code": pickup_code,
         "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, access_token),
     })
 
@@ -681,6 +680,25 @@ def order_for_reader(order_id):
     return None
 
 
+CUSTOMER_FIELDS = (
+    "id", "business_name", "business_type", "phone", "email", "socials",
+    "project_description", "budget_range", "target_audience", "competitors",
+    "preferred_colors", "has_existing_website", "existing_website_url",
+    "status", "payment_status", "cost", "developer", "created_at",
+    "analysis", "analysis_updated_at",
+)
+
+
+def customer_order_view(order):
+    """The fields a customer may read through their own dashboard link, and nothing else."""
+    view = {k: order.get(k) for k in CUSTOMER_FIELDS if k in order}
+    if view.get("status") != "analyzed" or not view.get("analysis"):
+        view["analysis"] = None
+    if order.get("payment_status") == "paid":
+        view["delivery_token"] = order.get("delivery_token")
+    return view
+
+
 @app.route("/api/order/<order_id>", methods=["GET"])
 def get_order(order_id):
     if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
@@ -689,9 +707,7 @@ def get_order(order_id):
     if not order:
         return jsonify({"ok": False, "error": "Order not found"}), 404
     if not is_admin():
-        order = {k: v for k, v in order.items() if k != "access_token"}
-        if order.get("status") != "analyzed" or not order.get("analysis"):
-            order["analysis"] = None
+        order = customer_order_view(order)
     return jsonify({"ok": True, "order": order})
 
 
@@ -1103,7 +1119,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "من فضلك أرسل رقم الطلب ثم آخر ٤ أرقام من رقم الموبايل الذي طلبت به، مفصولين بمسافة.\nمثال: 0001-5678-1234-اسم 5678",
+            "text": "من فضلك أرسل رقم الطلب ثم كود الاستلام اللي ظهرلك بعد ما بعت الطلب، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1116,7 +1132,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "لتأكيد الدفع، أرسل رقم الطلب ثم آخر ٤ أرقام من رقم الموبايل الذي طلبت به، مفصولين بمسافة.",
+            "text": "لتأكيد الدفع، أرسل رقم الطلب ثم كود الاستلام، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1128,7 +1144,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "لاستلام أوردرك، أرسل رقم الطلب ثم آخر ٤ أرقام من رقم الموبايل الذي طلبت به، مفصولين بمسافة.",
+            "text": "لاستلام أوردرك، أرسل رقم الطلب ثم كود الاستلام، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1425,6 +1441,31 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
     requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": f"تم {action} الطلب بنجاح"})
     update_admin_message(token, chat_id, msg_id, order)
 
+_lookup_hits = {}
+
+
+def lookup_allowed(chat_id):
+    """At most 8 lookup attempts per chat in ten minutes."""
+    now = time.time()
+    with _login_lock:
+        hits = [t for t in _lookup_hits.get(str(chat_id), []) if now - t < 600]
+        _lookup_hits[str(chat_id)] = hits
+        return len(hits) < 8
+
+
+def note_lookup(chat_id):
+    with _login_lock:
+        _lookup_hits.setdefault(str(chat_id), []).append(time.time())
+
+
+def bind_user_chat(order, chat_id):
+    """Bind the customer's chat the first time the order is claimed; later claims cannot move it."""
+    if order.get("user_chat_id"):
+        return
+    order["user_chat_id"] = chat_id
+    DB.save_order(order["id"], order)
+
+
 def lookup_order_for_user(text):
     """Resolve a customer order from their message: the order id plus the last four digits of the order phone.
 
@@ -1436,10 +1477,9 @@ def lookup_order_for_user(text):
     order = DB.get_order(parts[0])
     if not order:
         return None
-    digits = "".join(ch for ch in str(order.get("phone") or "") if ch.isdigit())
-    last4 = digits[-4:] if len(digits) >= 4 else ""
-    given = "".join(ch for ch in " ".join(parts[1:]) if ch.isdigit())
-    if not last4 or not given.endswith(last4):
+    expected = str(order.get("pickup_code") or "")
+    given = " ".join(parts[1:]).strip()
+    if not expected or not hmac.compare_digest(given.encode("utf-8"), expected.encode("utf-8")):
         return None
     return order
 
@@ -1506,6 +1546,16 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         return
 
     action = pending.get("action")
+    if action in ("inquiry", "order_delivery", "payment_id"):
+        if not lookup_allowed(chat_id):
+            DB.delete_pending_action(chat_id)
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ محاولات كتير في وقت قصير. جرّب تاني بعد شوية.",
+                "reply_to_message_id": msg_id
+            })
+            return
+        note_lookup(chat_id)
     ADMIN_ACTIONS = ("set_cost", "set_developer", "set_token", "admin_send_msg", "addbtn_get_title", "addbtn_get_msg")
     if action in ADMIN_ACTIONS and str(chat_id) != str(load_config().get("chat_id") or ""):
         DB.delete_pending_action(chat_id)
@@ -1642,11 +1692,11 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             admin_chat_id = config.get("chat_id")
             
             admin_text = f"✍️ <b>إجابة جديدة من العميل بخصوص زر مخصص!</b>\n\n"
-            admin_text += f"🏢 <b>البراند:</b> {order.get('business_name')}\n"
+            admin_text += f"🏢 <b>البراند:</b> {html.escape(str(order.get('business_name') or ''))}\n"
             admin_text += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
             admin_text += f"🔘 <b>الزر المخصص:</b> {btn_title}\n"
             admin_text += f"━━━━━━━━━━━━━━━━━━\n"
-            admin_text += f"📝 <b>إجابة العميل:</b>\n{text}"
+            admin_text += f"📝 <b>إجابة العميل:</b>\n{html.escape(str(text or ''))}"
             
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": admin_chat_id,
@@ -1668,15 +1718,14 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         if not order:
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ومن آخر ٤ أرقام من رقم الموبايل، وأرسلهما مرة أخرى.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب وكود الاستلام، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
 
         # Save user chat_id to the order so we can send push messages later
         order_id = order["id"]
-        order["user_chat_id"] = chat_id
-        DB.save_order(order_id, order)
+        bind_user_chat(order, chat_id)
 
         status_ar = {
             "pending": "⏳ قيد المراجعة والدراسة",
@@ -1749,14 +1798,13 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         if not order:
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ومن آخر ٤ أرقام من رقم الموبايل، وأرسلهما مرة أخرى.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب وكود الاستلام، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
 
         order_id = order["id"]
-        order["user_chat_id"] = chat_id
-        DB.save_order(order_id, order)
+        bind_user_chat(order, chat_id)
 
         pay_status = order.get("payment_status", "unpaid")
         cost = order.get("cost", "لم تحدد بعد")
@@ -1793,20 +1841,19 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             DB.delete_pending_action(chat_id)
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ومن آخر ٤ أرقام من رقم الموبايل، وأرسلهما مرة أخرى.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب وكود الاستلام، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
 
         order_id = order["id"]
-        order["user_chat_id"] = chat_id
-        DB.save_order(order_id, order)
+        bind_user_chat(order, chat_id)
 
         # Prompt for screenshot
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": f"✅ تم العثور على البراند: <b>{order.get('business_name')}</b>.\n\nيرجى إرسال صورة إيصال التحويل (Screenshot) الآن:",
+            "text": f"✅ تم العثور على البراند: <b>{html.escape(str(order.get('business_name') or ''))}</b>.\n\nيرجى إرسال صورة إيصال التحويل (Screenshot) الآن:",
             "parse_mode": "HTML",
             "reply_markup": {"force_reply": True, "selective": True}
         }
@@ -1836,10 +1883,10 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         admin_chat_id = config.get("chat_id")
         
         admin_text = f"📬 <b>إيصال تحويل دفعة جديد!</b>\n\n"
-        admin_text += f"🏢 <b>البراند:</b> {order.get('business_name')}\n"
+        admin_text += f"🏢 <b>البراند:</b> {html.escape(str(order.get('business_name') or ''))}\n"
         admin_text += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
-        admin_text += f"💵 <b>التكلفة:</b> {order.get('cost')}\n"
-        admin_text += f"📞 <b>الهاتف:</b> {order.get('phone')}\n\n"
+        admin_text += f"💵 <b>التكلفة:</b> {html.escape(str(order.get('cost') or ''))}\n"
+        admin_text += f"📞 <b>الهاتف:</b> {html.escape(str(order.get('phone') or ''))}\n\n"
         admin_text += f"يرجى التحقق من عملية التحويل عبر رقم فودافون كاش واتخاذ القرار:"
 
         reply_markup = {
@@ -1897,7 +1944,7 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             admin_chat_id = config.get("chat_id")
 
             admin_text = f"📸 <b>إيصال/صورة جديدة مرسلة من العميل!</b>\n\n"
-            admin_text += f"🏢 <b>البراند:</b> {order.get('business_name')}\n"
+            admin_text += f"🏢 <b>البراند:</b> {html.escape(str(order.get('business_name') or ''))}\n"
             admin_text += f"🆔 <b>رقم الطلب:</b> <code>{order_id}</code>\n"
             admin_text += f"🔘 <b>الزر المخصص:</b> {btn_title}"
 

@@ -364,7 +364,7 @@ businessForm.addEventListener("submit", async (e) => {
 // The API is unreachable (static host, or the order store is not connected yet).
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
 // Confirmation screen: the dashboard link is the only way back to the order, so show it and make it easy to keep.
-function showOrderSaved(orderId, url) {
+function showOrderSaved(orderId, url, pickupCode) {
   const absolute = new URL(url, window.location.origin).href;
   const formView = document.getElementById("view-form");
   const inner = formView ? (formView.querySelector(".quiz-inner") || formView) : null;
@@ -382,6 +382,12 @@ function showOrderSaved(orderId, url) {
   desc.className = "q-desc";
   desc.style.marginBottom = "18px";
   desc.textContent = "احفظ اللينك ده. هو الطريقة الوحيدة اللي ترجع بيها لطلبك وتشوف ردنا عليه، ولو قفلت الصفحة من غير ما تحفظه مش هتلاقيه تاني.";
+
+  const codeLine = document.createElement("p");
+  codeLine.style.margin = "0 0 10px";
+  codeLine.style.fontWeight = "600";
+  codeLine.textContent = pickupCode ? ("كود الاستلام: " + String(pickupCode)) : "";
+  if (!pickupCode) codeLine.style.display = "none";
 
   const idLine = document.createElement("p");
   idLine.style.margin = "0 0 10px";
@@ -460,6 +466,7 @@ function showOrderSaved(orderId, url) {
   inner.appendChild(title);
   inner.appendChild(desc);
   inner.appendChild(idLabelWrap(idLine));
+  inner.appendChild(codeLine);
   inner.appendChild(linkInput);
   inner.appendChild(copyBtn);
   inner.appendChild(row);
@@ -532,7 +539,7 @@ function runLoadingSteps(payload){
           const url = data.dashboard_url || `/dashboard.html?order=${encodeURIComponent(data.order_id)}`;
           localStorage.setItem("codo_order_url", url);
           localStorage.setItem("current_order_id", data.order_id);
-          showOrderSaved(data.order_id, url);
+          showOrderSaved(data.order_id, url, data.pickup_code);
         } else {
           showOrderFallback(payload, data.error || "");
         }
