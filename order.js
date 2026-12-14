@@ -363,6 +363,114 @@ businessForm.addEventListener("submit", async (e) => {
 
 // The API is unreachable (static host, or the order store is not connected yet).
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
+// Confirmation screen: the dashboard link is the only way back to the order, so show it and make it easy to keep.
+function showOrderSaved(orderId, url) {
+  const absolute = new URL(url, window.location.origin).href;
+  const formView = document.getElementById("view-form");
+  const inner = formView ? (formView.querySelector(".quiz-inner") || formView) : null;
+  if (!inner) { window.location.href = url; return; }
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  formView.classList.add("active");
+  inner.textContent = "";
+
+  const title = document.createElement("h2");
+  title.className = "q-title";
+  title.style.marginBottom = "12px";
+  title.textContent = "تم استلام طلبك";
+
+  const desc = document.createElement("p");
+  desc.className = "q-desc";
+  desc.style.marginBottom = "18px";
+  desc.textContent = "احفظ اللينك ده. هو الطريقة الوحيدة اللي ترجع بيها لطلبك وتشوف ردنا عليه، ولو قفلت الصفحة من غير ما تحفظه مش هتلاقيه تاني.";
+
+  const idLine = document.createElement("p");
+  idLine.style.margin = "0 0 10px";
+  idLine.style.fontWeight = "600";
+  idLine.textContent = "رقم الطلب: " + String(orderId || "");
+
+  const linkInput = document.createElement("input");
+  linkInput.type = "text";
+  linkInput.readOnly = true;
+  linkInput.value = absolute;
+  linkInput.setAttribute("aria-label", "لينك طلبك");
+  linkInput.style.width = "100%";
+  linkInput.style.boxSizing = "border-box";
+  linkInput.style.padding = "14px";
+  linkInput.style.borderRadius = "12px";
+  linkInput.style.border = "1px solid #e3e0da";
+  linkInput.style.background = "#faf9f6";
+  linkInput.style.fontSize = "14px";
+  linkInput.style.marginBottom = "14px";
+  linkInput.addEventListener("click", () => linkInput.select());
+
+  const copyBtn = document.createElement("button");
+  copyBtn.type = "button";
+  copyBtn.className = "btn-primary";
+  copyBtn.style.marginBottom = "12px";
+  copyBtn.textContent = "انسخ اللينك";
+  copyBtn.addEventListener("click", () => {
+    linkInput.select();
+    const done = () => { copyBtn.textContent = "تم النسخ"; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(absolute).then(done).catch(() => { try { document.execCommand("copy"); done(); } catch (err) {} });
+    } else {
+      try { document.execCommand("copy"); done(); } catch (err) {}
+    }
+  });
+
+  const waText = "لينك طلبي من codo:\n" + absolute + "\nرقم الطلب: " + String(orderId || "");
+  const waBtn = document.createElement("a");
+  waBtn.setAttribute("href", "https://wa.me/?text=" + encodeURIComponent(waText));
+  waBtn.setAttribute("target", "_blank");
+  waBtn.setAttribute("rel", "noopener");
+  waBtn.textContent = "ابعته لنفسك على واتساب";
+  waBtn.style.display = "inline-flex";
+  waBtn.style.alignItems = "center";
+  waBtn.style.justifyContent = "center";
+  waBtn.style.height = "52px";
+  waBtn.style.padding = "0 24px";
+  waBtn.style.marginInlineEnd = "10px";
+  waBtn.style.borderRadius = "12px";
+  waBtn.style.border = "1px solid #241d19";
+  waBtn.style.color = "#241d19";
+  waBtn.style.fontWeight = "600";
+  waBtn.style.textDecoration = "none";
+
+  const openBtn = document.createElement("a");
+  openBtn.setAttribute("href", url);
+  openBtn.textContent = "افتح لوحة الطلب";
+  openBtn.style.display = "inline-flex";
+  openBtn.style.alignItems = "center";
+  openBtn.style.justifyContent = "center";
+  openBtn.style.height = "52px";
+  openBtn.style.padding = "0 24px";
+  openBtn.style.borderRadius = "12px";
+  openBtn.style.background = "#241d19";
+  openBtn.style.color = "#faf9f6";
+  openBtn.style.fontWeight = "600";
+  openBtn.style.textDecoration = "none";
+
+  const row = document.createElement("div");
+  row.style.display = "flex";
+  row.style.flexWrap = "wrap";
+  row.style.gap = "10px";
+  row.appendChild(openBtn);
+  row.appendChild(waBtn);
+
+  inner.appendChild(title);
+  inner.appendChild(desc);
+  inner.appendChild(idLabelWrap(idLine));
+  inner.appendChild(linkInput);
+  inner.appendChild(copyBtn);
+  inner.appendChild(row);
+}
+
+function idLabelWrap(node) {
+  const box = document.createElement("div");
+  box.appendChild(node);
+  return box;
+}
+
 function showOrderFallback(payload, reason) {
   const lines = [
     "طلب جديد من موقع codo",
@@ -424,9 +532,7 @@ function runLoadingSteps(payload){
           const url = data.dashboard_url || `/dashboard.html?order=${encodeURIComponent(data.order_id)}`;
           localStorage.setItem("codo_order_url", url);
           localStorage.setItem("current_order_id", data.order_id);
-          setTimeout(() => {
-            window.location.href = url;
-          }, 300);
+          showOrderSaved(data.order_id, url);
         } else {
           showOrderFallback(payload, data.error || "");
         }

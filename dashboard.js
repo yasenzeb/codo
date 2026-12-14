@@ -285,22 +285,23 @@ function renderOrderInfo() {
   const socials = orderData.socials || {};
   const socContainer = document.getElementById("infoSocials");
   if (socContainer) {
-    socContainer.innerHTML = "";
-    if (socials.instagram) {
-      const link = socials.instagram.startsWith("http") ? socials.instagram : `https://instagram.com/${socials.instagram}`;
-      socContainer.innerHTML += `<a href="${link}" target="_blank" class="social-badge" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>Instagram</a>`;
-    }
-    if (socials.tiktok) {
-      const link = socials.tiktok.startsWith("http") ? socials.tiktok : `https://tiktok.com/@${socials.tiktok}`;
-      socContainer.innerHTML += `<a href="${link}" target="_blank" class="social-badge" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>TikTok</a>`;
-    }
-    if (socials.facebook) {
-      const link = socials.facebook.startsWith("http") ? socials.facebook : `https://facebook.com/${socials.facebook}`;
-      socContainer.innerHTML += `<a href="${link}" target="_blank" class="social-badge" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>Facebook</a>`;
-    }
-    
-    if (socContainer.innerHTML === "") {
-      socContainer.innerHTML = `<span style="color: var(--muted-foreground)">-</span>`;
+    socContainer.textContent = "";
+    const icons = {
+      instagram: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>',
+      tiktok: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>',
+      facebook: '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>'
+    };
+    const instaUrl = safeHttpUrl(socials.instagram, "https://instagram.com/");
+    if (instaUrl) socContainer.appendChild(socialBadge(instaUrl, "Instagram", icons.instagram));
+    const tiktokUrl = safeHttpUrl(socials.tiktok, "https://tiktok.com/@");
+    if (tiktokUrl) socContainer.appendChild(socialBadge(tiktokUrl, "TikTok", icons.tiktok));
+    const fbUrl = safeHttpUrl(socials.facebook, "https://facebook.com/");
+    if (fbUrl) socContainer.appendChild(socialBadge(fbUrl, "Facebook", icons.facebook));
+    if (!socContainer.childNodes.length) {
+      const dash = document.createElement("span");
+      dash.style.color = "var(--muted-foreground)";
+      dash.textContent = "-";
+      socContainer.appendChild(dash);
     }
   }
 
@@ -313,7 +314,21 @@ function renderOrderInfo() {
   
   const webEl = document.getElementById("infoWebsite");
   if (orderData.has_existing_website && orderData.existing_website_url) {
-    webEl.innerHTML = `<a href="${orderData.existing_website_url}" target="_blank" style="color: hsl(var(--primary)); text-decoration: underline; word-break: break-all;">${orderData.existing_website_url}</a>`;
+    const siteUrl = safeHttpUrl(orderData.existing_website_url, "https://");
+    webEl.textContent = "";
+    if (siteUrl) {
+      const a = document.createElement("a");
+      a.setAttribute("href", siteUrl);
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "noopener noreferrer");
+      a.style.color = "hsl(var(--primary))";
+      a.style.textDecoration = "underline";
+      a.style.wordBreak = "break-all";
+      a.textContent = String(orderData.existing_website_url);
+      webEl.appendChild(a);
+    } else {
+      webEl.textContent = String(orderData.existing_website_url);
+    }
   } else {
     webEl.textContent = I18N[currentLang].optNoWebsite;
   }
@@ -404,7 +419,9 @@ function renderAnalysisData() {
   }
   
   typeFeats.forEach(f => {
-    featsList.innerHTML += `<li>${f}</li>`;
+    const li = document.createElement("li");
+    li.textContent = f;
+    featsList.appendChild(li);
   });
   
   // SWOT List
@@ -424,13 +441,20 @@ function renderAnalysisData() {
       const title = step.split(" - ")[0] || `Step ${idx+1}`;
       const desc = step.split(" - ")[1] || step;
       
-      roadmapContainer.innerHTML += `
-        <div class="roadmap-item">
-          <div class="roadmap-dot"></div>
-          <div class="roadmap-title">${title}</div>
-          <div class="roadmap-desc">${desc}</div>
-        </div>
-      `;
+      const item = document.createElement("div");
+      item.className = "roadmap-item";
+      const dot = document.createElement("div");
+      dot.className = "roadmap-dot";
+      const titleEl = document.createElement("div");
+      titleEl.className = "roadmap-title";
+      titleEl.textContent = title;
+      const descEl = document.createElement("div");
+      descEl.className = "roadmap-desc";
+      descEl.textContent = desc;
+      item.appendChild(dot);
+      item.appendChild(titleEl);
+      item.appendChild(descEl);
+      roadmapContainer.appendChild(item);
     });
   }
   
@@ -445,11 +469,46 @@ function renderAnalysisData() {
   }
 }
 
+// Customer-supplied values must never be parsed as markup: build nodes and set text.
+function safeHttpUrl(raw, fallbackPrefix) {
+  const value = String(raw || "").trim();
+  if (!value) return "";
+  let candidate = value;
+  if (!/^https?:\/\//i.test(candidate)) {
+    if (!fallbackPrefix) return "";
+    candidate = fallbackPrefix + encodeURIComponent(candidate.replace(/^@+/, ""));
+  }
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.href;
+  } catch (err) {
+    return "";
+  }
+}
+
+function socialBadge(href, label, iconMarkup) {
+  const a = document.createElement("a");
+  a.setAttribute("href", href);
+  a.setAttribute("target", "_blank");
+  a.setAttribute("rel", "noopener noreferrer");
+  a.className = "social-badge";
+  a.style.display = "inline-flex";
+  a.style.alignItems = "center";
+  a.style.gap = "4px";
+  a.style.padding = "6px 10px";
+  a.innerHTML = iconMarkup;
+  a.appendChild(document.createTextNode(label));
+  return a;
+}
+
 function populateList(elementId, itemsArray) {
   const ul = document.getElementById(elementId);
-  ul.innerHTML = "";
+  ul.textContent = "";
   itemsArray.forEach(item => {
-    ul.innerHTML += `<li>${item}</li>`;
+    const li = document.createElement("li");
+    li.textContent = item;
+    ul.appendChild(li);
   });
 }
 
