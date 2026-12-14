@@ -60,7 +60,7 @@ const I18N = {
     pendingNotice: "We have your order and we are going through it and preparing the analysis. It shows up on this page on its own when it is ready; there is nothing you need to do.",
     voiceTitle: "A voice note for you",
     voiceBadge: "From codo",
-    voiceIntro: "We recorded this from what you wrote in your order. Listen to it first, then read the analysis.",
+    voiceIntro: "Your voice note is built from what you wrote in your order. Listen to it first, then read the analysis.",
     voiceLoading: "Recording your message now, one moment.",
     voiceError: "The message is not ready right now.",
     voiceRetry: "Try again",
