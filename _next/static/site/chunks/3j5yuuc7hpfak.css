@@ -49,3 +49,6 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 @media (min-width:768px){.forge-hero .forge-portrait-art{max-height:520px}}
 @media (max-width:767px){.forge-hero .forge-stage{height:calc(clamp(560px,78svh,900px) + 140px)!important}}
 @media (max-width:767px){.hero-tagline{bottom:auto;top:calc(132px + 6svh)}}
+.hero-tagline-main{color:#fdfbf7;text-shadow:0 1px 12px rgba(24,14,8,.35)}
+.hero-tagline-sub{color:rgba(253,251,247,.82);text-shadow:0 1px 10px rgba(24,14,8,.3)}
+@media (max-width:767px){.hero-tagline{top:calc(250px + 6svh)}}
