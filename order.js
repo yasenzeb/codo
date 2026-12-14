@@ -39,7 +39,8 @@ const I18N = {
     lblTargetAudience: "Target Audience (Optional)",
     lblCompetitors: "Competitors (Optional)",
     lblHasWebsite: "I already have a website",
-    optSelectBudget: "Select budget..."
+    optSelectBudget: "Select budget...",
+    prefillNote: "This text came from a link you opened. Check it and edit it before you send."
   },
   ar: {
     eyebrow: "وكالة منتجات رقمية",
@@ -75,7 +76,8 @@ const I18N = {
     lblTargetAudience: "الجمهور المستهدف (اختياري)",
     lblCompetitors: "المنافسين (اختياري)",
     lblHasWebsite: "لدي موقع إلكتروني بالفعل",
-    optSelectBudget: "اختر الميزانية المتوقعة..."
+    optSelectBudget: "اختر الميزانية المتوقعة...",
+    prefillNote: "الكلام ده جاي من لينك فتحته — راجعه وعدّله قبل ما تبعت."
   }
 };
 
@@ -156,21 +158,31 @@ function setLang(lang){
     if (fbInp) fbInp.placeholder = "Facebook Profile / URL";
   }
 
+  const prefillNoteEl = document.getElementById("prefillNote");
+  if (prefillNoteEl) prefillNoteEl.textContent = I18N[lang].prefillNote;
+
   document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===lang));
   
   // if quiz visible, redraw
   if (document.getElementById("view-quiz").classList.contains("active")) renderQuestion();
 }
-// ===== prefill from the contact form (./order.html?email=...&message=...) =====
+// ===== prefill from a shared link (./order.html?message=...) =====
+// Only the description is ever taken from the URL, it is capped, and the form
+// says out loud that the text came from a link - anyone can send one of these,
+// so nothing may arrive looking like the customer wrote it themselves.
+const PREFILL_MAX = 500;
 (function prefillFromContact(){
   try{
     const p = new URLSearchParams(location.search);
-    const email = (p.get("email")||"").trim();
-    const message = (p.get("message")||"").trim();
-    const emailEl = document.getElementById("bizEmail");
+    const message = (p.get("message")||"").trim().slice(0, PREFILL_MAX);
     const descEl = document.getElementById("projectDescription");
-    if (email && emailEl && !emailEl.value) emailEl.value = email;
-    if (message && descEl && !descEl.value) descEl.value = message;
+    if (!message || !descEl || descEl.value) return;
+    descEl.value = message;
+    const note = document.createElement("p");
+    note.id = "prefillNote";
+    note.style.cssText = "margin:6px 0 0; font-size:13px; line-height:1.6; opacity:.75;";
+    note.textContent = (I18N[state.lang] || I18N.ar).prefillNote;
+    descEl.parentNode.appendChild(note);
   }catch(err){}
 })();
 
