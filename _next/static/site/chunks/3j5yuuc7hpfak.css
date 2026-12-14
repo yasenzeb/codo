@@ -44,20 +44,17 @@ html .brand-questions-panel{direction:ltr}
 .hero-projects-cta:hover{background:#111417}
 @media (max-width:767px){.hero-projects-cta{inset-inline-start:10px;bottom:10px;height:34px;font-size:12px;padding:0 13px}}
 
-
 /* ---- one reveal for hover and click, 14 Dec 2026 ----
-   The folder used to open two different ways: hover fanned the sheets into a tall
-   stack, click splayed them wide. He wants one shape, the click one, for both.
-   These are exactly the values the component's own [data-open] state resolves to at
-   desktop widths (the site's --gf-lift/-stack/-spread overrides plus the component's
-   own hinge and fan), so hovering now produces the identical geometry instead of a
-   second animation of my own. Desktop only; touch has no hover and keeps its tap. */
+   Hover and click resolve to the same geometry (the click shape), so the folder
+   opens one way at every width. The lift is positive on desktop because the
+   folder now holds eight sheets: the deck slides down into the pocket instead of
+   stacking up over the hero mark and the start-a-project pill above it. */
 @media (min-width:900px){
-  /* one reveal for both: hover uses exactly the values the click state uses,
-     so the folder opens the same way whether it is hovered or clicked */
-  .hero-folder-row .hero-glass-folder:hover:not([data-open]){
+  .hero-folder-row .hero-glass-folder:hover:not([data-open]),
+  .hero-folder-row .hero-glass-folder[data-open],
+  .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
     --gf-hinge:-24deg;
-    --gf-lift:-35px;
+    --gf-lift:12px;
     --gf-stack:22px;
     --gf-spread:12px;
     --gf-fan:5deg;
@@ -65,17 +62,17 @@ html .brand-questions-panel{direction:ltr}
 }
 
 /* ---- phone pass, 14 Dec 2026 ----
-   Tapping a folder used to open it with the tall stack (lift -145, 38px steps), the
-   shape he rejected on desktop; there is no hover on a touch screen, so that was the
-   only reveal a phone ever got. The selector below repeats the desktop-wide values with
-   the specificity the phone rules use, so a tap now lands on the same wide fan the
-   desktop click does. Placed after the max-width:767px block on purpose. */
-.opening-flow .hero-folder-row .hero-glass-folder[data-open]{
-  --gf-hinge:-24deg;
-  --gf-lift:-35px;
-  --gf-stack:22px;
-  --gf-spread:12px;
-  --gf-fan:5deg;
+   A tap opens the same wide fan the desktop click does, with the deck lifting out
+   of the pocket since there is no hero mark beside it on a phone. */
+@media (max-width:899px){
+  .hero-folder-row .hero-glass-folder[data-open],
+  .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
+    --gf-hinge:-24deg;
+    --gf-lift:-35px;
+    --gf-stack:22px;
+    --gf-spread:12px;
+    --gf-fan:5deg;
+  }
 }
 
 /* the projects button sits on the folder card itself, under its bottom-left corner,
