@@ -38,3 +38,8 @@ html .site-header.editorial-header.is-scrolled{background:#050608!important;colo
 html .site-header.editorial-header.is-scrolled .brand,html .site-header.editorial-header.is-scrolled .brand span{color:#e5e4e2!important}
 /* brand questions: letter tile on the left, its words on the right */
 html .brand-questions-panel{direction:ltr}
+/* small black button next to the projects folder, opens the projects page */
+.hero-folder-row{position:relative}
+.hero-projects-cta{position:absolute;inset-inline-start:14px;bottom:14px;z-index:5;display:inline-flex;align-items:center;justify-content:center;height:38px;padding:0 16px;border-radius:999px;background:#050608;color:#e7ece8;font-family:thmanyahSans,sans-serif;font-size:13px;font-weight:700;text-decoration:none;border:1px solid #ffffff2b;box-shadow:0 6px 18px #00000059}
+.hero-projects-cta:hover{background:#111417}
+@media (max-width:767px){.hero-projects-cta{inset-inline-start:10px;bottom:10px;height:34px;font-size:12px;padding:0 13px}}
