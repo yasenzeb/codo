@@ -493,7 +493,7 @@ var boot=function(){
     stage.style.transform='translate3d(0,'+off+'px,0)';
     var pr=len?off/len:0;setClip(pr);
     var title=stage.querySelector('.forge-title');
-    if(title)title.style.transform='translate3d(0,'+(-18*pr).toFixed(1)+'px,0)'})};
+    if(title){var base=(window.innerWidth<768?-96:0);title.style.transform='translate3d(0,'+(base-18*pr).toFixed(1)+'px,0)'}})};
   addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);setClip(0);
   var lr=document.querySelector('.brand-last-letter');
   if(lr&&lr.parentElement&&lr.parentElement.parentElement){var row=lr.parentElement.parentElement,slot=lr.parentElement;

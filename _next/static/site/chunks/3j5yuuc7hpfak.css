@@ -413,3 +413,10 @@ main,#main,.opening-flow,.forge-hero{overflow:visible!important}
 .hero-bottom-cta{position:absolute!important;left:50%!important;right:auto!important;margin:0!important;transform:translateX(-50%)!important;width:max-content!important;bottom:44px!important;z-index:4!important}
 @media (max-width:767px){.hero-bottom-cta{bottom:28px!important;transform:translateX(-50%) translateX(70px)!important}}
 @media (min-width:768px){.hero-bottom-cta{transform:translateX(-50%) translateX(84px)!important}}
+.hero-slide img,.hero-slide video{opacity:.8!important}
+.hero-window:after{background:linear-gradient(180deg,rgba(5,6,8,.30) 0%,rgba(5,6,8,.20) 45%,rgba(5,6,8,.50) 100%)!important}
+.forge-title{position:relative!important;z-index:3!important}
+.forge-title:before{content:"";position:absolute;inset:-10% -8%;pointer-events:none;z-index:-1;background:radial-gradient(58% 52% at 50% 50%,rgba(5,6,8,.62) 0%,rgba(5,6,8,.34) 55%,rgba(5,6,8,0) 78%)}
+.forge-title,.forge-title-word,.forge-title span{color:#f7fbf9!important;-webkit-text-fill-color:#f7fbf9!important}
+@media (max-width:767px){.forge-title{transform:translateY(-64px)}}
+@media (max-width:767px){.forge-title-top{transform:translateY(-28px)!important}.forge-title-bottom{transform:translateY(-56px)!important}}
