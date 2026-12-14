@@ -19,9 +19,11 @@
   .brandline{display:flex;align-items:center;gap:10px;font-family:bricolage,thmanyahSans,sans-serif;font-weight:600;font-size:15px;letter-spacing:.01em}
   .brandline img{width:26px;height:26px}
   .greet{font-family:thmanyahDisplay,Georgia,serif;font-weight:700;line-height:1.4;letter-spacing:0;
-    font-size:clamp(28px,4.4vw,48px);margin:0 0 10px}
-  .sub{font-size:clamp(14px,1.5vw,17px);color:var(--muted);margin:0 0 clamp(26px,4vw,44px);line-height:1.7}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:clamp(14px,2vw,22px)}
+    font-size:clamp(28px,4.4vw,48px);max-width:860px;margin:0 0 10px}
+  .sub{font-size:clamp(14px,1.5vw,17px);color:var(--muted);margin:16px 0 clamp(26px,4vw,44px);line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(14px,2vw,22px)}
+  .card{grid-column:span 2}
+  .card:nth-last-child(-n+2){grid-column:span 3}
   .card{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:22px;background:#0c0f11;border:1px solid #ffffff14;text-decoration:none;color:inherit;transition:transform .25s ease,border-color .25s ease}
   .card:hover{transform:translateY(-3px);border-color:#ffffff2e}
   .shot{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px;background:#151a1d;display:block}
@@ -35,7 +37,12 @@
   .wa{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:999px;background:var(--sage);color:#050608;text-decoration:none;font-weight:600;font-size:15px}
   .wa:hover{background:#c6d3ca}
   .closing-note{margin:16px 0 0;font-size:14px;line-height:1.75;color:var(--muted)}
+  @media (max-width:900px){
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .card,.card:nth-last-child(-n+2){grid-column:auto}
+  }
   @media (max-width:600px){
+    .grid{grid-template-columns:minmax(0,1fr)}
     .wrap{padding:20px 16px 56px}
     .greet{font-size:clamp(26px,8vw,34px)}
     .name{font-size:17px}
