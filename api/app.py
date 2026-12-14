@@ -14,9 +14,11 @@ import os
 import random
 import re
 import secrets
+import smtplib
 import sys
 import threading
 import time
+from email.message import EmailMessage
 from urllib.parse import quote
 
 import requests
@@ -53,6 +55,10 @@ def load_config():
         "admin_password": os.environ.get("ADMIN_PASSWORD") or "",
         "vodafone_cash": (os.environ.get("VODAFONE_CASH_NUMBER") or "").strip(),
         "session_secret": os.environ.get("SESSION_SECRET") or "",
+        # New-order notification mail. The password is an app password, env only, never the repo.
+        "smtp_user": (os.environ.get("SMTP_USER") or "y2776970@gmail.com").strip(),
+        "smtp_password": (os.environ.get("SMTP_APP_PASSWORD") or "").strip(),
+        "notify_to": (os.environ.get("ORDER_NOTIFY_TO") or "y2776970@gmail.com").strip(),
     }
 
 
@@ -715,6 +721,14 @@ def submit_order():
 
     DB.save_order(order_id, order)
 
+    # The mail is the watcher's trigger. It never blocks the customer: any failure is
+    # swallowed, the order stays, and the admin record says whether it went out.
+    order["notified"] = send_order_email(order)
+    try:
+        DB.save_order(order_id, order)
+    except Exception:
+        pass
+
     send_telegram_notification(order)
 
     return jsonify({
@@ -1236,6 +1250,65 @@ def not_found(_exc):
 @app.errorhandler(500)
 def server_error(_exc):
     return jsonify({"ok": False, "error": "Something went wrong. Please try again."}), 500
+
+
+ORDER_MAIL_SUBJECT = "NEW CODO ORDER"
+
+
+def order_mail_body(order):
+    """Plain text, so the watcher can read the whole order out of the mail alone."""
+    lines = [
+        "order id: %s" % order.get("id", ""),
+        "created: %s" % order.get("created_at", ""),
+        "business name: %s" % order.get("business_name", ""),
+        "customer name: %s" % order.get("customer_name", ""),
+        "business type: %s" % order.get("business_type", ""),
+        "business type (ar): %s" % order.get("business_type_ar", ""),
+        "phone: %s" % order.get("phone", ""),
+        "email: %s" % (order.get("email") or "-"),
+        "budget: %s" % order.get("budget_range", ""),
+        "target audience: %s" % order.get("target_audience", ""),
+        "competitors: %s" % order.get("competitors", ""),
+        "preferred colors: %s" % order.get("preferred_colors", ""),
+        "has website: %s %s" % (bool(order.get("has_existing_website")),
+                                order.get("existing_website_url") or ""),
+        "socials: %s" % json.dumps(order.get("socials") or {}, ensure_ascii=False),
+        "",
+        "project brief (as written):",
+        order.get("project_description") or "(empty)",
+        "",
+        "answers:",
+    ]
+    for item in order.get("answers") or []:
+        if isinstance(item, dict):
+            lines.append("- %s: %s" % (item.get("question", ""), item.get("answer", "")))
+    lines += [
+        "",
+        "dashboard: %s/dashboard.html?order=%s&t=%s" % (
+            (os.environ.get("PUBLIC_BASE_URL") or "https://codo1.vercel.app").rstrip("/"),
+            order.get("id", ""), order.get("access_token", "")),
+    ]
+    return "\n".join(lines)
+
+
+def send_order_email(order):
+    """One mail per new order over Gmail SMTP. Best effort: a mail problem never touches the order."""
+    cfg = load_config()
+    if not (cfg["smtp_user"] and cfg["smtp_password"] and cfg["notify_to"]):
+        return False
+    message = EmailMessage()
+    message["Subject"] = ORDER_MAIL_SUBJECT
+    message["From"] = cfg["smtp_user"]
+    message["To"] = cfg["notify_to"]
+    message.set_content(order_mail_body(order))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=6) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(message)
+        return True
+    except Exception as exc:
+        app.logger.warning("order email failed: %s", type(exc).__name__)
+        return False
 
 
 def send_telegram_notification(order):
