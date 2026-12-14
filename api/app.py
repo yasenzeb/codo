@@ -251,9 +251,6 @@ class DB:
     @staticmethod
     def save_order(order_id, order_data):
         Store.set("order:%s" % order_id, order_data)
-        brand_slug = slugify(order_data.get("business_name", ""))
-        if brand_slug:
-            Store.set("order_by_brand:%s" % brand_slug, order_id)
         ids = DB.order_ids()
         if order_id not in ids:
             ids.append(order_id)
@@ -263,10 +260,6 @@ class DB:
     def delete_order(order_id):
         order = DB.get_order(order_id)
         Store.delete("order:%s" % order_id)
-        if order:
-            brand_slug = slugify(order.get("business_name", ""))
-            if brand_slug:
-                Store.delete("order_by_brand:%s" % brand_slug)
         ids = DB.order_ids()
         if order_id in ids:
             ids.remove(order_id)
@@ -348,6 +341,8 @@ _login_lock = threading.Lock()
 
 
 def login_allowed(ip):
+    if store_failures_count("fail:login:%s" % ip) >= 8:
+        return False
     now = time.time()
     with _login_lock:
         hits = [t for t in _login_hits.get(ip, []) if now - t < 600]
@@ -355,9 +350,37 @@ def login_allowed(ip):
         return len(hits) < 8
 
 
+def store_failures(key, limit, window=600):
+    """Count a failure in the shared store. Returns True when the caller is over the limit."""
+    try:
+        if Store.configured():
+            state = Store.get(key) or {}
+            if time.time() - float(state.get("t") or 0) > window:
+                state = {"n": 0, "t": time.time()}
+            state["n"] = int(state.get("n") or 0) + 1
+            state["t"] = state.get("t") or time.time()
+            Store.set(key, state, ttl=window)
+            return state["n"] > limit
+    except Exception:
+        pass
+    return False
+
+
+def store_failures_count(key):
+    try:
+        if Store.configured():
+            state = Store.get(key) or {}
+            if time.time() - float(state.get("t") or 0) <= 600:
+                return int(state.get("n") or 0)
+    except Exception:
+        pass
+    return 0
+
+
 def note_login_failure(ip):
     with _login_lock:
         _login_hits.setdefault(ip, []).append(time.time())
+    store_failures("fail:login:%s" % ip, 8)
 
 
 # --------------------------------------------------------------------------- rate limit
@@ -634,9 +657,7 @@ def submit_order():
     if error:
         return jsonify({"ok": False, "error": error}), 400
 
-    counter = DB.next_counter()
-    last4_phone = payload["phone"][-4:]
-    order_id = "%04d-%s-%s" % (counter, 1000 + secrets.randbelow(9000), slugify(payload["business_name"]))
+    order_id = secrets.token_urlsafe(9)
     access_token = secrets.token_urlsafe(24)
     pickup_code = secrets.token_urlsafe(6)
 
@@ -684,9 +705,9 @@ CUSTOMER_FIELDS = (
     "id", "business_name", "business_type", "phone", "email", "socials",
     "project_description", "budget_range", "target_audience", "competitors",
     "preferred_colors", "has_existing_website", "existing_website_url",
-    "status", "payment_status", "cost", "developer", "created_at",
-    "analysis", "analysis_updated_at",
+    "status", "payment_status", "created_at", "analysis", "analysis_updated_at",
 )
+UNQUOTED_COST = "لم تحدد بعد"
 
 
 def customer_order_view(order):
@@ -694,6 +715,9 @@ def customer_order_view(order):
     view = {k: order.get(k) for k in CUSTOMER_FIELDS if k in order}
     if view.get("status") != "analyzed" or not view.get("analysis"):
         view["analysis"] = None
+    cost = str(order.get("cost") or "").strip()
+    if cost and cost != UNQUOTED_COST:
+        view["cost"] = cost
     if order.get("payment_status") == "paid":
         view["delivery_token"] = order.get("delivery_token")
     return view
@@ -1445,7 +1469,9 @@ _lookup_hits = {}
 
 
 def lookup_allowed(chat_id):
-    """At most 8 lookup attempts per chat in ten minutes."""
+    """At most 8 lookup attempts per chat in ten minutes, counted in the shared store."""
+    if store_failures_count("fail:lookup:%s" % chat_id) >= 8:
+        return False
     now = time.time()
     with _login_lock:
         hits = [t for t in _lookup_hits.get(str(chat_id), []) if now - t < 600]
@@ -1456,6 +1482,7 @@ def lookup_allowed(chat_id):
 def note_lookup(chat_id):
     with _login_lock:
         _lookup_hits.setdefault(str(chat_id), []).append(time.time())
+    store_failures("fail:lookup:%s" % chat_id, 8)
 
 
 def bind_user_chat(order, chat_id):
