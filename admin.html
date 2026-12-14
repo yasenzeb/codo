@@ -80,6 +80,23 @@
       </div>
       <div id="analysisBody" hidden></div>
     </div>
+
+    <div class="dash-card" id="deliverCard">
+      <h2 class="dash-h2">تسليم التحليل والفويس للعميل</h2>
+      <p class="dash-lede">الصق التحليل بصيغة JSON، وارفع ملف الفويس (wav أو mp3)، والنص اللي اتقال. أول ما تحفظ، العميل بيشوفهم في لوحة تحليله على طول.</p>
+      <form id="deliverForm" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+        <label style="font-size:13px;font-weight:600" for="deliverAnalysis">التحليل (JSON)</label>
+        <textarea id="deliverAnalysis" rows="10" spellcheck="false" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.6;direction:ltr;text-align:left" placeholder='{"score": 74, "growth_potential": 68, "ai_summary": {"ar": "..."}}'></textarea>
+        <label style="font-size:13px;font-weight:600" for="deliverAudio">ملف الفويس (اختياري)</label>
+        <input id="deliverAudio" type="file" accept="audio/*" style="font-size:13px" />
+        <label style="font-size:13px;font-weight:600" for="deliverScript">النص اللي اتقال في الفويس</label>
+        <textarea id="deliverScript" rows="4" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);font-family:inherit;font-size:13.5px;line-height:1.8"></textarea>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button type="submit" id="deliverBtn" style="height:42px;padding:0 20px;border-radius:10px;border:0;background:#1d1d1f;color:#faf9f6;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">سلّم للعميل</button>
+          <p id="deliverMsg" style="margin:0;font-size:13px;line-height:1.7"></p>
+        </div>
+      </form>
+    </div>
   </section>
 
   <section class="dash-card dash-error-card" id="errorView" hidden>

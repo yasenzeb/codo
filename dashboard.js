@@ -65,7 +65,8 @@ const I18N = {
     voiceError: "The message is not ready right now.",
     voiceRetry: "Try again",
     voicePlay: "Listen to the message",
-    voiceDeviceNote: "Your device reads the message out loud in its own voice.",
+    voicePlaying: "Playing...",
+    voiceWaiting: "We are recording your message. It shows up here on its own when it is ready.",
     voiceScriptToggle: "Read what the message says",
     optNoWebsite: "No site",
     emptyDash: "—"
@@ -132,7 +133,8 @@ const I18N = {
     voiceError: "الرسالة مش جاهزة دلوقتي.",
     voiceRetry: "جرّب تاني",
     voicePlay: "اسمع الرسالة",
-    voiceDeviceNote: "الرسالة بتتقرا بصوت الموبايل.",
+    voicePlaying: "بتتقال...",
+    voiceWaiting: "بنسجّل رسالتك دلوقتي. هتظهر هنا لوحدها أول ما تخلص.",
     voiceScriptToggle: "اقرا اللي اتقال في الرسالة",
     optNoWebsite: "مفيش موقع",
     emptyDash: "—"
@@ -479,12 +481,10 @@ function renderOrderInfo() {
 }
 
 // ===== voice note =====
-// The recording lives behind the order's own token link. This side asks the server to
-// build it on the first visit, then hands the <audio> element that same token link.
-// If no speech engine answered on the server, the card still speaks the written message
-// with the device's own Arabic voice, so the client is never left with an empty card.
-let voiceState = "idle"; // idle | loading | ready | text | error
-let voiceTries = 0;
+// The recording is made for this order and pushed in by the admin. It lives behind the
+// order's own token link; the dashboard only points the player at it. Until it is there
+// the card says so, and the order poll fills it in on its own.
+let voiceState = "idle"; // idle | ready | text | waiting
 let spokenScript = "";
 
 function voiceQuery() {
@@ -505,64 +505,11 @@ function setVoiceState(kind) {
   card.hidden = false;
   if (audio) audio.hidden = kind !== "ready";
   if (play) play.hidden = kind !== "text";
+  if (retry) retry.hidden = true;
   if (stateEl) {
     stateEl.hidden = kind === "ready" || kind === "text";
-    stateEl.textContent = kind === "error" ? I18N[currentLang].voiceError
-      : kind === "loading" ? I18N[currentLang].voiceLoading : "";
+    stateEl.textContent = kind === "waiting" ? I18N[currentLang].voiceWaiting : "";
   }
-  if (retry) retry.hidden = kind !== "error";
-}
-
-async function loadVoice(force) {
-  if (!orderId) return;
-  if (!force && (voiceState === "loading" || voiceState === "ready" || voiceState === "text")) return;
-  voiceState = "loading";
-  setVoiceState("loading");
-
-  let data = null;
-  try {
-    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/voice/status${voiceQuery()}`, {
-      credentials: "same-origin", cache: "no-store"
-    });
-    if (res.status === 404) { voiceState = "error"; setVoiceState("error"); return; }
-    data = await res.json().catch(() => null);
-  } catch (err) {
-    data = null;
-  }
-
-  if (data && data.status === "generating") {
-    voiceTries += 1;
-    voiceState = "idle";
-    if (voiceTries <= 15) { setTimeout(() => loadVoice(true), 4000); return; }
-    voiceState = "error";
-    setVoiceState("error");
-    return;
-  }
-
-  if (data && data.ok && data.status === "text_only") {
-    voiceTries = 0;
-    spokenScript = (data.voice && data.voice.script) || "";
-    showVoiceScript(data.voice);
-    voiceState = "text";
-    setVoiceState("text");
-    return;
-  }
-
-  if (!data || !data.ok || data.status !== "ready") {
-    voiceState = "error";
-    setVoiceState("error");
-    return;
-  }
-
-  voiceTries = 0;
-  showVoiceScript(data.voice);
-  const audio = $("voicePlayer");
-  if (audio) {
-    audio.src = voiceAudioUrl();
-    audio.hidden = false;
-  }
-  voiceState = "ready";
-  setVoiceState("ready");
 }
 
 function showVoiceScript(voice) {
@@ -574,19 +521,19 @@ function showVoiceScript(voice) {
   box.hidden = !script;
 }
 
-// The device's own voice, used only when the server could not record the message.
+// The device's own voice, used only when the order carries the written message alone.
 function speakScript() {
   const play = $("voicePlay");
   if (!("speechSynthesis" in window) || !spokenScript) return;
   window.speechSynthesis.cancel();
   const utter = new SpeechSynthesisUtterance(spokenScript);
-  utter.lang = currentLang === "ar" ? "ar-EG" : "ar-EG";
+  utter.lang = "ar-EG";
   const voices = window.speechSynthesis.getVoices() || [];
   const arabic = voices.filter(v => /^ar/i.test(v.lang));
   const egyptian = arabic.find(v => /eg|egy/i.test(v.lang + " " + v.name));
   if (egyptian || arabic.length) utter.voice = egyptian || arabic[0];
   utter.rate = 1;
-  if (play) play.textContent = I18N[currentLang].voiceLoading;
+  if (play) play.textContent = I18N[currentLang].voicePlaying;
   utter.onend = utter.onerror = () => {
     if (play) play.textContent = I18N[currentLang].voicePlay;
   };
@@ -599,7 +546,7 @@ function renderVoice() {
   const meta = orderData && orderData.voice ? orderData.voice : null;
   card.hidden = false;
   showVoiceScript(meta);
-  if (meta && meta.status === "ready") {
+  if (meta && meta.status === "ready" && meta.mime) {
     const audio = $("voicePlayer");
     if (audio && !audio.getAttribute("src")) {
       audio.src = voiceAudioUrl();
@@ -609,19 +556,18 @@ function renderVoice() {
     setVoiceState("ready");
     return;
   }
-  if (meta && meta.status === "text_only" && meta.script) {
+  if (meta && meta.script) {
     spokenScript = meta.script;
     voiceState = "text";
     setVoiceState("text");
     return;
   }
-  if (voiceState === "idle") loadVoice();
+  voiceState = "waiting";
+  setVoiceState("waiting");
 }
 
 function retryVoice() {
-  voiceTries = 0;
-  voiceState = "idle";
-  loadVoice(true);
+  renderVoice();
 }
 
 // ===== analysis =====
@@ -702,10 +648,9 @@ function renderAnalysisData() {
     }
   }
 
-  let features = asList(analysis.features);
-  let preliminary = false;
-  if (!features.length) features = asList(analysis.recommended_tech_stack);
-  if (!features.length) { features = typeFeatures(); preliminary = true; }
+  // Only what the analysis itself says. Nothing canned is ever shown as this order's analysis.
+  const features = asList(analysis.features).length ? asList(analysis.features) : asList(analysis.recommended_tech_stack);
+  const preliminary = false;
 
   const featsList = $("featuresList");
   if (featsList) {

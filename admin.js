@@ -200,7 +200,7 @@ function renderAnalysis(order) {
   if (extra.children.length) bodyEl.appendChild(extra);
 }
 
-// The voice note the customer hears, with a way to re-record it after fixing the order.
+// The voice note the customer hears, and a way to take it down again.
 function renderVoiceAdmin(o) {
   const old = $("adminVoiceBlock");
   if (old) old.remove();
@@ -220,40 +220,89 @@ function renderVoiceAdmin(o) {
     audio.src = "/api/order/" + encodeURIComponent(o.id) + "/voice";
     audio.style.cssText = "width:100%; height:40px; display:block;";
     block.appendChild(audio);
-    if (voice.script) {
-      const script = document.createElement("p");
-      script.textContent = voice.script;
-      script.style.cssText = "margin:10px 0 0; font-size:13px; line-height:1.8; opacity:.85; white-space:pre-wrap;";
-      block.appendChild(script);
-    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "امسح الفويس";
+    remove.style.cssText = "margin-top:12px; padding:8px 16px; border-radius:10px; border:1px solid #a72d25; background:transparent; color:#a72d25; font-family:inherit; font-size:13px; cursor:pointer;";
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("تمسح الفويس من طلب \"" + (o.business_name || o.id) + "\"؟")) return;
+      remove.disabled = true;
+      const res = await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/voice", { method: "DELETE" });
+      if (!res.ok) { remove.disabled = false; fail("مش قادر أمسح الفويس."); return; }
+      openOrder(o.id);
+    });
+    block.appendChild(remove);
   } else {
     const note = document.createElement("p");
-    note.textContent = "الفويس بيتسجل أول ما العميل يفتح لوحة التحليل، أو دوس سجّله دلوقتي.";
+    note.textContent = "لسه مفيش فويس متسجل للطلب ده.";
     note.style.cssText = "margin:0; font-size:13px; line-height:1.8; opacity:.85;";
     block.appendChild(note);
   }
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = voice ? "سجّله من جديد" : "سجّله دلوقتي";
-  btn.style.cssText = "margin-top:12px; padding:8px 16px; border-radius:10px; border:1px solid rgba(0,0,0,.2); background:transparent; font-family:inherit; font-size:13px; cursor:pointer;";
-  btn.addEventListener("click", async () => {
-    btn.disabled = true;
-    btn.textContent = "بيسجل...";
-    const res = await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/voice", { method: "POST" });
-    if (!res.ok || !res.body.ok) {
-      btn.disabled = false;
-      btn.textContent = "سجّله من جديد";
-      fail("الفويس ما اتسجلش. جرّب تاني بعد شوية.");
-      return;
-    }
-    openOrder(o.id);
-  });
-  block.appendChild(btn);
+  if (o.voice && o.voice.script) {
+    const script = document.createElement("p");
+    script.textContent = o.voice.script;
+    script.style.cssText = "margin:10px 0 0; font-size:13px; line-height:1.8; opacity:.85; white-space:pre-wrap;";
+    block.appendChild(script);
+  }
 
   const detail = $("detailView");
   if (detail) detail.appendChild(block);
 }
+
+// ===== deliver an analysis + voice to the customer =====
+function fillDeliverForm(o) {
+  const form = $("deliverForm");
+  if (!form) return;
+  form.dataset.orderId = o.id;
+  const area = $("deliverAnalysis");
+  const source = o.analysis || o.analysis_draft || null;
+  if (area) area.value = source ? JSON.stringify(source, null, 2) : "";
+  const script = $("deliverScript");
+  if (script) script.value = (o.voice && o.voice.script) || "";
+  const audio = $("deliverAudio");
+  if (audio) audio.value = "";
+  const msg = $("deliverMsg");
+  if (msg) { msg.textContent = ""; msg.style.color = ""; }
+}
+
+(function wireDeliverForm() {
+  const form = $("deliverForm");
+  if (!form) return;
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const id = form.dataset.orderId;
+    const btn = $("deliverBtn");
+    const msg = $("deliverMsg");
+    if (!id) return;
+    let parsed;
+    try {
+      parsed = JSON.parse($("deliverAnalysis").value);
+    } catch (e) {
+      msg.style.color = "#a72d25";
+      msg.textContent = "التحليل مش JSON صح.";
+      return;
+    }
+    const fd = new FormData();
+    fd.append("analysis", JSON.stringify(parsed));
+    const file = $("deliverAudio").files[0];
+    if (file) fd.append("voice_audio", file);
+    const script = $("deliverScript").value.trim();
+    if (script) fd.append("voice_script", script);
+    btn.disabled = true;
+    msg.style.color = "";
+    msg.textContent = "بيسلّم...";
+    const res = await api("/api/admin/orders/" + encodeURIComponent(id) + "/deliver", { method: "POST", body: fd });
+    btn.disabled = false;
+    if (!res.ok || !res.body.ok) {
+      msg.style.color = "#a72d25";
+      msg.textContent = (res.body && res.body.error) || "التسليم ما تمش.";
+      return;
+    }
+    msg.style.color = "#1f6f3f";
+    msg.textContent = "اتسلّم. العميل هيشوفه في لوحته.";
+    openOrder(id);
+  });
+})();
 
 async function openOrder(id) {
   const r = await api("/api/admin/orders/" + encodeURIComponent(id));
@@ -286,6 +335,7 @@ async function openOrder(id) {
 
   renderAnalysis(o);
   renderVoiceAdmin(o);
+  fillDeliverForm(o);
 
   // Deleting an order is destructive: it lives behind a confirmation, never a single tap.
   const oldDelete = $("deleteOrderBtn");

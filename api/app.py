@@ -23,15 +23,6 @@ import requests
 from flask import Flask, jsonify, make_response, request, send_from_directory
 
 try:
-    from api.ai_analyzer import analyze_business
-except ImportError:
-    try:
-        from ai_analyzer import analyze_business
-    except ImportError:
-        sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-        from ai_analyzer import analyze_business
-
-try:
     from api import voice_note
 except ImportError:
     try:
@@ -42,7 +33,7 @@ except ImportError:
 APP_VERSION = "2026-12-14-voice-note"
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(BASE_DIR)
@@ -722,12 +713,6 @@ def submit_order():
         "user_chat_id": None,
     })
 
-    # The draft is for the admin only. The customer sees an analysis once it is approved.
-    try:
-        order["analysis_draft"] = build_analysis_draft(order)
-    except Exception:
-        order["analysis_draft"] = None
-
     DB.save_order(order_id, order)
 
     send_telegram_notification(order)
@@ -796,6 +781,9 @@ def get_order(order_id):
 
 
 # --------------------------------------------------------------------------- voice note
+# The voice note is produced outside the site and pushed in by the order watcher through
+# /api/admin/orders/<id>/deliver. It is stored under its own key so the order payload the
+# dashboard polls stays small, and it is served only to that order's own token link.
 def _voice_key(order_id):
     return "voice:%s" % order_id
 
@@ -806,46 +794,6 @@ def _stored_voice(order_id):
     except StoreNotConfigured:
         return None
     return stored if isinstance(stored, dict) and stored.get("data") else None
-
-
-def _generate_voice(order, order_id):
-    """Build the voice note once and keep it under the order's own key."""
-    if voice_note is None:
-        raise RuntimeError("voice module missing")
-    meta, audio, mime = voice_note.build(order)
-    Store.set(_voice_key(order_id), {
-        "mime": mime,
-        "data": base64.b64encode(audio).decode("ascii"),
-        "created_at": meta["created_at"],
-    })
-    order["voice"] = meta
-    DB.save_order(order_id, order)
-    return meta
-
-
-VOICE_RETRY_AFTER = 6 * 3600
-
-
-def _script_only(order, order_id):
-    """No TTS engine answered: keep the written message so the page can still say it."""
-    script, source = voice_note.make_script(order)
-    meta = {
-        "status": "text_only",
-        "script": script,
-        "script_source": source,
-        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    }
-    order["voice"] = meta
-    DB.save_order(order_id, order)
-    return meta
-
-
-def _voice_tried_recently(meta):
-    try:
-        when = time.mktime(time.strptime(str(meta.get("created_at")), "%Y-%m-%d %H:%M:%S"))
-    except Exception:
-        return False
-    return (time.time() - when) < VOICE_RETRY_AFTER
 
 
 def _audio_response(data, mime, order_id):
@@ -879,64 +827,6 @@ def _audio_response(data, mime, order_id):
     return resp
 
 
-@app.route("/api/order/<order_id>/voice/status", methods=["GET"])
-def order_voice_status(order_id):
-    """Ask whether this order's voice note is ready, and build it if it is not yet."""
-    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
-        return jsonify({"ok": False, "error": "Order not found"}), 404
-    order = order_for_reader(order_id)
-    if not order:
-        return jsonify({"ok": False, "error": "Order not found"}), 404
-    if not Store.configured():
-        return jsonify({"ok": False, "status": "unavailable"}), 503
-
-    stored = _stored_voice(order_id)
-    if not stored:
-        # A written message that could not be spoken is not rebuilt on every page load.
-        known = order.get("voice") if isinstance(order.get("voice"), dict) else None
-        if known and known.get("status") == "text_only" and _voice_tried_recently(known):
-            return jsonify({"ok": True, "status": "text_only", "voice": known})
-        if not rate_limit("voice", order_id, 6, 3600):
-            return jsonify({"ok": False, "status": "busy"}), 429
-        lock = "voice_lock:%s" % order_id
-        try:
-            got_lock = Store.set_nx(lock, int(time.time()))
-        except Exception:
-            got_lock = False
-        if not got_lock:
-            # Another tab is already building it; the page just asks again shortly.
-            return jsonify({"ok": True, "status": "generating"}), 202
-        try:
-            Store.expire(lock, 240)
-            meta = _generate_voice(order, order_id)
-        except Exception as exc:
-            app.logger.warning("voice note failed for %s: %s", order_id, exc)
-            try:
-                meta = _script_only(order, order_id)
-            except Exception as inner:
-                app.logger.warning("voice script failed for %s: %s", order_id, inner)
-                meta = None
-            finally:
-                try:
-                    Store.delete(lock)
-                except Exception:
-                    pass
-            if not meta:
-                return jsonify({"ok": False, "status": "unavailable"}), 503
-            return jsonify({"ok": True, "status": "text_only", "voice": meta})
-        finally:
-            try:
-                Store.delete(lock)
-            except Exception:
-                pass
-        return jsonify({"ok": True, "status": "ready", "voice": meta})
-
-    meta = order.get("voice") if isinstance(order.get("voice"), dict) else {}
-    if meta.get("status") not in ("ready", "text_only"):
-        meta = {"status": "ready", "duration": 0, "created_at": stored.get("created_at")}
-    return jsonify({"ok": True, "status": "ready", "voice": meta})
-
-
 @app.route("/api/order/<order_id>/voice", methods=["GET"])
 def order_voice_audio(order_id):
     """The audio itself: only for the order's own token link, or the admin session."""
@@ -954,28 +844,113 @@ def order_voice_audio(order_id):
     return _audio_response(data, stored.get("mime") or "audio/mpeg", order_id)
 
 
-@app.route("/api/admin/voice-diagnostics", methods=["GET"])
-def admin_voice_diagnostics():
-    """Admin only: what the text model and the TTS engines answer right now."""
+def _delivery_payload():
+    """Read what the watcher sent: multipart (analysis + audio file) or one JSON body."""
+    body = {}
+    audio_bytes = None
+    script = ""
+
+    if request.files or request.form:
+        raw = request.form.get("analysis") or ""
+        if raw.strip():
+            try:
+                body = json.loads(raw)
+            except Exception:
+                return None, None, "analysis must be JSON"
+        upload = request.files.get("voice_audio")
+        if upload is not None:
+            audio_bytes = upload.read()
+        script = clean(request.form.get("voice_script"), 4000)
+    else:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return None, None, "Send multipart form data, or a JSON object"
+        body = data
+        voice = data.get("voice") if isinstance(data.get("voice"), dict) else {}
+        script = clean(voice.get("script"), 4000)
+        encoded = voice.get("audio_base64")
+        if isinstance(encoded, str) and encoded.strip():
+            try:
+                audio_bytes = base64.b64decode(encoded)
+            except Exception:
+                return None, None, "audio_base64 is not valid base64"
+
+    if not isinstance(body, dict):
+        return None, None, "analysis must be a JSON object"
+    return body, (audio_bytes, script), None
+
+
+@app.route("/api/admin/orders/<order_id>/deliver", methods=["POST"])
+def admin_deliver_order(order_id):
+    """Publish what we produced for this order: its analysis, and its voice note.
+
+    Admin session only, the same login /admin.html uses. This is the endpoint the order
+    watcher calls for every new order.
+    """
     blocked = require_admin()
     if blocked:
-        # TEMP diagnostics access: the order's own token link may also read this report.
-        order_id = request.args.get("order", "")
-        token = request.args.get("t", "")
-        order = DB.get_order(order_id) if order_id else None
-        if not order or not token or not hmac.compare_digest(token, str(order.get("access_token", ""))):
-            return blocked
-    if voice_note is None:
-        return jsonify({"ok": False, "error": "voice module missing"}), 500
-    try:
-        return jsonify({"ok": True, "report": voice_note.diagnose()})
-    except Exception as exc:
-        return jsonify({"ok": False, "error": type(exc).__name__}), 500
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+
+    body, voice_in, error = _delivery_payload()
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+    audio_bytes, script = voice_in
+
+    raw_analysis = body.get("analysis") if isinstance(body.get("analysis"), dict) else body
+    analysis, error = validate_analysis(raw_analysis)
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+
+    voice_meta = order.get("voice") if isinstance(order.get("voice"), dict) else None
+    if audio_bytes:
+        if voice_note is None:
+            return jsonify({"ok": False, "error": "voice module missing"}), 500
+        try:
+            audio, mime, duration = voice_note.prepare_upload(audio_bytes)
+        except ValueError as exc:
+            return jsonify({"ok": False, "error": "audio: %s" % exc}), 400
+        except Exception:
+            return jsonify({"ok": False, "error": "audio could not be read"}), 400
+        now = time.strftime("%Y-%m-%d %H:%M:%S")
+        Store.set(_voice_key(order_id), {
+            "mime": mime,
+            "data": base64.b64encode(audio).decode("ascii"),
+            "created_at": now,
+        })
+        voice_meta = {"status": "ready", "mime": mime, "duration": round(duration, 1),
+                      "script": script, "created_at": now}
+    elif script:
+        # A written message with no recording yet: the dashboard can still say it.
+        voice_meta = {"status": "text_only", "script": script,
+                      "created_at": time.strftime("%Y-%m-%d %H:%M:%S")}
+
+    analysis["reviewed_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    order["analysis"] = analysis
+    order["analysis_draft"] = analysis
+    order["analysis_updated_at"] = analysis["reviewed_at"]
+    order["status"] = "analyzed"
+    if voice_meta:
+        order["voice"] = voice_meta
+    DB.save_order(order_id, order)
+
+    return jsonify({
+        "ok": True,
+        "order_id": order_id,
+        "status": order["status"],
+        "analysis_updated_at": order["analysis_updated_at"],
+        "voice": order.get("voice"),
+        "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, order.get("access_token", "")),
+    })
 
 
-@app.route("/api/admin/orders/<order_id>/voice", methods=["POST"])
-def admin_rebuild_voice(order_id):
-    """Re-record the voice note, e.g. after fixing what the customer wrote."""
+@app.route("/api/admin/orders/<order_id>/voice", methods=["DELETE"])
+def admin_delete_voice(order_id):
+    """Take the voice note down without touching the analysis."""
     blocked = require_admin()
     if blocked:
         return blocked
@@ -983,12 +958,12 @@ def admin_rebuild_voice(order_id):
     if not order:
         return jsonify({"ok": False, "error": "Order not found"}), 404
     try:
-        # Build first: a failed rebuild must not take away the voice note that already works.
-        meta = _generate_voice(order, order_id)
-    except Exception as exc:
-        app.logger.warning("voice rebuild failed for %s: %s", order_id, exc)
-        return jsonify({"ok": False, "error": "voice_unavailable"}), 503
-    return jsonify({"ok": True, "voice": meta})
+        Store.delete(_voice_key(order_id))
+    except Exception:
+        pass
+    order["voice"] = None
+    DB.save_order(order_id, order)
+    return jsonify({"ok": True, "order_id": order_id})
 
 
 def clean_str(value, limit):
@@ -1084,106 +1059,6 @@ def validate_analysis(data):
             return None, "%s must be an object or a list" % key
 
     return clean, None
-
-
-def build_analysis_draft(order):
-    """A first draft for the admin to edit. The customer never sees this.
-
-    Uses api/ai_analyzer.py, which calls Gemini when GEMINI_API_KEY is set and falls back
-    to its own heuristic model otherwise. Whatever comes back is only a draft: nothing
-    reaches the customer until the admin approves it.
-    """
-    try:
-        from ai_analyzer import analyze_business
-    except Exception:
-        analyze_business = None
-    if analyze_business:
-        try:
-            draft = analyze_business(
-                order.get("business_name") or "",
-                order.get("business_type") or "",
-                order.get("phone") or "",
-                order.get("email") or "",
-                order.get("socials") or {},
-                order.get("answers") or [],
-                order.get("project_description") or "",
-                order.get("budget_range") or "",
-                order.get("target_audience") or "",
-                order.get("competitors") or "",
-                order.get("preferred_colors") or "",
-                bool(order.get("has_existing_website")),
-                order.get("existing_website_url") or "",
-            )
-            if isinstance(draft, dict) and draft:
-                draft["draft"] = True
-                return draft
-        except Exception:
-            pass
-    # Fallback: restate what the customer told us, in the shape the dashboard renders.
-    name = clean_str(order.get("business_name"), 120) or "النشاط"
-    btype = clean_str(order.get("business_type"), 80)
-    audience = clean_str(order.get("target_audience"), 200)
-    competitors = clean_str(order.get("competitors"), 500)
-    desc = clean_str(order.get("project_description"), 2000)
-    colors = clean_str(order.get("preferred_colors"), 120)
-    budget = clean_str(order.get("budget_range"), 80)
-    answers = [a for a in (order.get("answers") or []) if isinstance(a, dict)]
-    goals = [clean_str(a.get("answer"), 200) for a in answers if clean_str(a.get("answer"), 200)]
-
-    ar = ["%s" % name]
-    if btype:
-        ar.append("النشاط من نوع %s" % btype)
-    if audience:
-        ar.append("بيستهدف %s" % audience)
-    if desc:
-        ar.append("اللي طلبه: %s" % desc)
-    if goals:
-        ar.append("إجاباته في الأسئلة: %s" % "، ".join(goals[:4]))
-    ar.append("التقييم وإمكانية النمو في المسودة أرقام مبدئية، ظبطها قبل ما تعتمد التحليل.")
-    ar_summary = ". ".join(ar) + "."
-
-    en = ["%s" % name]
-    if btype:
-        en.append("a %s business" % btype)
-    if audience:
-        en.append("targeting %s" % audience)
-    if desc:
-        en.append("asking for: %s" % desc)
-    en.append("The score and growth numbers in this draft are placeholders; set them before approving.")
-    en_summary = ", ".join(en[:3]) + ". " + (en[3] + ". " if len(en) > 3 else "") + en[-1]
-
-    strengths = ["اسم نشاط واضح: %s" % name]
-    if audience:
-        strengths.append("جمهور محدد: %s" % audience)
-    if colors:
-        strengths.append("ألوان مفضلة متاحة: %s" % colors)
-    weaknesses = []
-    if not audience:
-        weaknesses.append("الجمهور المستهدف مش محدد")
-    if not competitors:
-        weaknesses.append("المنافسين مش محددين")
-    if not desc:
-        weaknesses.append("وصف المشروع فاضي")
-    opportunities = ["صفحة واحدة تجمع الطلب والتواصل بدل الرسايل المتفرقة"]
-    if budget:
-        opportunities.append("ميزانية معلنة: %s" % budget)
-    threats = []
-    if competitors:
-        threats.append("منافسون مباشرون: %s" % competitors)
-
-    return {
-        "score": 50,
-        "growth_potential": 50,
-        "ai_summary": {"ar": ar_summary, "en": en_summary},
-        "swot": {
-            "ar": {"strengths": strengths, "weaknesses": weaknesses or ["مفيش حاجة مسجلة"],
-                   "opportunities": opportunities, "threats": threats or ["مفيش حاجة مسجلة"]},
-            "en": {"strengths": strengths[:4], "weaknesses": weaknesses or ["nothing recorded"],
-                   "opportunities": opportunities[:4], "threats": threats or ["nothing recorded"]},
-        },
-        "action_plan": {"ar": ["ظبط التقييم وإمكانية النمو", "راجع الملخص قبل الاعتماد"]},
-        "draft": True,
-    }
 
 
 @app.route("/api/admin/orders/<order_id>/approve-analysis", methods=["POST"])
