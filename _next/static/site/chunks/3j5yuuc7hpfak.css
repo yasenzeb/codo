@@ -45,31 +45,32 @@ html .brand-questions-panel{direction:ltr}
 @media (max-width:767px){.hero-projects-cta{inset-inline-start:10px;bottom:10px;height:34px;font-size:12px;padding:0 13px}}
 
 /* ---- one reveal for hover and click, 14 Dec 2026 ----
-   Hover and click resolve to the same geometry (the click shape), so the folder
-   opens one way at every width. The lift is positive on desktop because the
-   folder now holds eight sheets: the deck slides down into the pocket instead of
-   stacking up over the hero mark and the start-a-project pill above it. */
+   Hover and click resolve to the same geometry, so the folder opens one way at
+   every width. With eight sheets the deck has to stay clear of the start-a-project
+   pill above it on desktop and of the tools card above it on a phone, so the stack
+   is tighter than the four-sheet version and the sheet name sits higher inside each
+   sheet. The deck's travel (--gf-lift) is what places it; the fan shape is unchanged. */
+.hero-folder-row .gf-sheet-head{top:5px}
 @media (min-width:900px){
   .hero-folder-row .hero-glass-folder:hover:not([data-open]),
   .hero-folder-row .hero-glass-folder[data-open],
   .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
     --gf-hinge:-24deg;
     --gf-lift:12px;
-    --gf-stack:22px;
+    --gf-stack:20px;
     --gf-spread:12px;
     --gf-fan:5deg;
   }
 }
 
 /* ---- phone pass, 14 Dec 2026 ----
-   A tap opens the same wide fan the desktop click does, with the deck lifting out
-   of the pocket since there is no hero mark beside it on a phone. */
+   A tap opens the same wide fan the desktop click does. */
 @media (max-width:899px){
   .hero-folder-row .hero-glass-folder[data-open],
   .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
     --gf-hinge:-24deg;
     --gf-lift:-35px;
-    --gf-stack:22px;
+    --gf-stack:20px;
     --gf-spread:12px;
     --gf-fan:5deg;
   }
