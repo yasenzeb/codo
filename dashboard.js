@@ -64,6 +64,8 @@ const I18N = {
     voiceLoading: "Recording your message now, one moment.",
     voiceError: "The message is not ready right now.",
     voiceRetry: "Try again",
+    voicePlay: "Listen to the message",
+    voiceDeviceNote: "Your device reads the message out loud in its own voice.",
     voiceScriptToggle: "Read what the message says",
     optNoWebsite: "No site",
     emptyDash: "—"
@@ -129,6 +131,8 @@ const I18N = {
     voiceLoading: "بنسجّل الرسالة دلوقتي، ثانية واحدة.",
     voiceError: "الرسالة مش جاهزة دلوقتي.",
     voiceRetry: "جرّب تاني",
+    voicePlay: "اسمع الرسالة",
+    voiceDeviceNote: "الرسالة بتتقرا بصوت الموبايل.",
     voiceScriptToggle: "اقرا اللي اتقال في الرسالة",
     optNoWebsite: "مفيش موقع",
     emptyDash: "—"
@@ -475,10 +479,13 @@ function renderOrderInfo() {
 }
 
 // ===== voice note =====
-// The audio lives behind the order's own token link. This side only asks the server to
-// build it (first visit) and then hands the <audio> element that same token link.
-let voiceState = "idle"; // idle | loading | ready | error
+// The recording lives behind the order's own token link. This side asks the server to
+// build it on the first visit, then hands the <audio> element that same token link.
+// If no speech engine answered on the server, the card still speaks the written message
+// with the device's own Arabic voice, so the client is never left with an empty card.
+let voiceState = "idle"; // idle | loading | ready | text | error
 let voiceTries = 0;
+let spokenScript = "";
 
 function voiceQuery() {
   return accessToken ? `?t=${encodeURIComponent(accessToken)}` : "";
@@ -493,11 +500,13 @@ function setVoiceState(kind) {
   const audio = $("voicePlayer");
   const stateEl = $("voiceState");
   const retry = $("voiceRetry");
+  const play = $("voicePlay");
   if (!card) return;
   card.hidden = false;
   if (audio) audio.hidden = kind !== "ready";
+  if (play) play.hidden = kind !== "text";
   if (stateEl) {
-    stateEl.hidden = kind === "ready";
+    stateEl.hidden = kind === "ready" || kind === "text";
     stateEl.textContent = kind === "error" ? I18N[currentLang].voiceError
       : kind === "loading" ? I18N[currentLang].voiceLoading : "";
   }
@@ -506,7 +515,7 @@ function setVoiceState(kind) {
 
 async function loadVoice(force) {
   if (!orderId) return;
-  if (!force && (voiceState === "loading" || voiceState === "ready")) return;
+  if (!force && (voiceState === "loading" || voiceState === "ready" || voiceState === "text")) return;
   voiceState = "loading";
   setVoiceState("loading");
 
@@ -527,6 +536,15 @@ async function loadVoice(force) {
     if (voiceTries <= 15) { setTimeout(() => loadVoice(true), 4000); return; }
     voiceState = "error";
     setVoiceState("error");
+    return;
+  }
+
+  if (data && data.ok && data.status === "text_only") {
+    voiceTries = 0;
+    spokenScript = (data.voice && data.voice.script) || "";
+    showVoiceScript(data.voice);
+    voiceState = "text";
+    setVoiceState("text");
     return;
   }
 
@@ -556,6 +574,25 @@ function showVoiceScript(voice) {
   box.hidden = !script;
 }
 
+// The device's own voice, used only when the server could not record the message.
+function speakScript() {
+  const play = $("voicePlay");
+  if (!("speechSynthesis" in window) || !spokenScript) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(spokenScript);
+  utter.lang = currentLang === "ar" ? "ar-EG" : "ar-EG";
+  const voices = window.speechSynthesis.getVoices() || [];
+  const arabic = voices.filter(v => /^ar/i.test(v.lang));
+  const egyptian = arabic.find(v => /eg|egy/i.test(v.lang + " " + v.name));
+  if (egyptian || arabic.length) utter.voice = egyptian || arabic[0];
+  utter.rate = 1;
+  if (play) play.textContent = I18N[currentLang].voiceLoading;
+  utter.onend = utter.onerror = () => {
+    if (play) play.textContent = I18N[currentLang].voicePlay;
+  };
+  window.speechSynthesis.speak(utter);
+}
+
 function renderVoice() {
   const card = $("voiceCard");
   if (!card) return;
@@ -570,6 +607,12 @@ function renderVoice() {
     }
     voiceState = "ready";
     setVoiceState("ready");
+    return;
+  }
+  if (meta && meta.status === "text_only" && meta.script) {
+    spokenScript = meta.script;
+    voiceState = "text";
+    setVoiceState("text");
     return;
   }
   if (voiceState === "idle") loadVoice();
@@ -847,6 +890,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const voiceRetry = $("voiceRetry");
   if (voiceRetry) voiceRetry.addEventListener("click", retryVoice);
+
+  const voicePlay = $("voicePlay");
+  if (voicePlay) voicePlay.addEventListener("click", speakScript);
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !stopped) fetchOrder();

@@ -21,6 +21,8 @@
 .voice-state{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:hsl(var(--muted-foreground))}
 .voice-retry{margin-top:10px;height:38px;padding:0 18px;border-radius:100px;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--foreground));font-family:inherit;font-size:13.5px;cursor:pointer}
 .voice-retry:hover{background:hsl(var(--secondary))}
+.voice-play{margin-top:4px;height:44px;padding:0 22px;border-radius:100px;border:1px solid hsl(var(--border));background:hsl(var(--foreground));color:hsl(var(--card));font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.voice-play[hidden]{display:none}
 .voice-script{margin-top:14px;border-top:1px solid hsl(var(--border));padding-top:12px}
 .voice-script summary{cursor:pointer;font-size:13.5px;line-height:1.7;color:hsl(var(--muted-foreground))}
 .voice-script p{margin:10px 0 0;font-size:14px;line-height:1.9;color:hsl(var(--foreground));white-space:pre-wrap}
@@ -144,6 +146,7 @@
         <div class="card-content">
           <p class="voice-intro" data-i18n="voiceIntro">الرسالة دي اتسجلت لك من كلامك إنت في الطلب. اسمعها الأول، وبعدها شوف التحليل.</p>
           <audio id="voicePlayer" controls preload="metadata" hidden></audio>
+          <button type="button" class="voice-play" id="voicePlay" hidden data-i18n="voicePlay">اسمع الرسالة</button>
           <p class="voice-state" id="voiceState" hidden></p>
           <button type="button" class="voice-retry" id="voiceRetry" hidden data-i18n="voiceRetry">جرّب تاني</button>
           <details class="voice-script" id="voiceScriptBox" hidden>

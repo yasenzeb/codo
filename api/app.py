@@ -823,6 +823,31 @@ def _generate_voice(order, order_id):
     return meta
 
 
+VOICE_RETRY_AFTER = 6 * 3600
+
+
+def _script_only(order, order_id):
+    """No TTS engine answered: keep the written message so the page can still say it."""
+    script, source = voice_note.make_script(order)
+    meta = {
+        "status": "text_only",
+        "script": script,
+        "script_source": source,
+        "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    order["voice"] = meta
+    DB.save_order(order_id, order)
+    return meta
+
+
+def _voice_tried_recently(meta):
+    try:
+        when = time.mktime(time.strptime(str(meta.get("created_at")), "%Y-%m-%d %H:%M:%S"))
+    except Exception:
+        return False
+    return (time.time() - when) < VOICE_RETRY_AFTER
+
+
 def _audio_response(data, mime, order_id):
     """Byte-range aware audio response. Safari asks for ranges before it plays media."""
     total = len(data)
@@ -867,6 +892,10 @@ def order_voice_status(order_id):
 
     stored = _stored_voice(order_id)
     if not stored:
+        # A written message that could not be spoken is not rebuilt on every page load.
+        known = order.get("voice") if isinstance(order.get("voice"), dict) else None
+        if known and known.get("status") == "text_only" and _voice_tried_recently(known):
+            return jsonify({"ok": True, "status": "text_only", "voice": known})
         if not rate_limit("voice", order_id, 6, 3600):
             return jsonify({"ok": False, "status": "busy"}), 429
         lock = "voice_lock:%s" % order_id
@@ -883,10 +912,18 @@ def order_voice_status(order_id):
         except Exception as exc:
             app.logger.warning("voice note failed for %s: %s", order_id, exc)
             try:
-                Store.delete(lock)
-            except Exception:
-                pass
-            return jsonify({"ok": False, "status": "unavailable"}), 503
+                meta = _script_only(order, order_id)
+            except Exception as inner:
+                app.logger.warning("voice script failed for %s: %s", order_id, inner)
+                meta = None
+            finally:
+                try:
+                    Store.delete(lock)
+                except Exception:
+                    pass
+            if not meta:
+                return jsonify({"ok": False, "status": "unavailable"}), 503
+            return jsonify({"ok": True, "status": "text_only", "voice": meta})
         finally:
             try:
                 Store.delete(lock)
@@ -895,7 +932,7 @@ def order_voice_status(order_id):
         return jsonify({"ok": True, "status": "ready", "voice": meta})
 
     meta = order.get("voice") if isinstance(order.get("voice"), dict) else {}
-    if meta.get("status") != "ready":
+    if meta.get("status") not in ("ready", "text_only"):
         meta = {"status": "ready", "duration": 0, "created_at": stored.get("created_at")}
     return jsonify({"ok": True, "status": "ready", "voice": meta})
 
