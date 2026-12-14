@@ -23,7 +23,7 @@ const I18N = {
     seeCases: "See how we helped similar businesses",
     // Form translations
     formTitle: "Enter your business details",
-    formDesc: "Please fill out this form to complete your AI-powered business analysis.",
+    formDesc: "Fill in the details below so we can review your business and come back to you.",
     lblBizName: "Business Name",
     lblBizType: "Business Type",
     lblBizPhone: "Phone Number",
@@ -60,7 +60,7 @@ const I18N = {
     seeCases: "شاهد كيف ساعدنا شركات مشابهة",
     // Form translations
     formTitle: "أدخل بيانات نشاطك التجاري",
-    formDesc: "الرجاء إدخال البيانات التالية لإكمال تحليل الذكاء الاصطناعي الخاص بك.",
+    formDesc: "املأ البيانات اللي تحت عشان نراجع نشاطك ونرجعلك باللي يناسبك.",
     lblBizName: "اسم النشاط التجاري",
     lblBizType: "نوع النشاط التجاري",
     lblBizPhone: "رقم الهاتف",
@@ -97,7 +97,7 @@ const QUESTIONS = {
   ],
   ar: [
     { title: "ما نوع نشاطك التجاري؟", desc: "يساعدنا هذا في عرض دراسات الحالة الأكثر صلة.",
-      options: ["مطعم","أزياء","عيادة","شركة","ناشئة","آخر"] },
+      options: ["مطعم","أزياء","عيادة","شركة","ناشئة","حاجة تانية"] },
     { title: "من أين يأتي عملاؤك؟", desc: "اختر كل ما ينطبق.",
       options: ["انستغرام","فيسبوك","تيك توك","واتساب","جوجل","أوفلاين"], multi: true },
     { title: "ما أكبر تحدٍ تواجهه؟", desc: "كن صريحًا — سنخصص الحل وفق احتياجاتك.",
