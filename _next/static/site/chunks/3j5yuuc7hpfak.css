@@ -105,3 +105,225 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
    sixty of them, so the heading measured 3,909px of content in a 1,283px box (1,215px
    in 351px at 390) and read as a line of question marks. Keep the first one. */
 .why-wait-punctuation > span:not(:first-child){display:none}
+
+
+/* ===================================================================
+   codo1 CSS pass — 14 Dec 2026
+   Job 1  tools card: chips + icon strip in normal flow
+   Job 2  type floors (13px readable / 16px form labels)
+   Job 3  two grounds (ink + paper) and the sage accent
+   Defect sheet titles covered when a folder is open
+   Defect closed-state hint stays on the face after opening
+   Defect header overflows its own frame below ~460px
+   Defect folders invisible when JavaScript never runs
+   All of it is CSS only: no markup, no component logic.
+   =================================================================== */
+
+/* ---- Job 1: the tools card grows with its content -------------------
+   The chips and the small icon strip were both laid out inside the
+   fixed-height face, the strip absolutely pinned to its bottom corner,
+   so a third row of chips ran underneath it. The face now sizes to what
+   is in it, the chips keep wrapping in flow, and the strip follows them
+   with a margin instead of floating over them. The folder back stays
+   absolute, behind both. */
+.hero-folder-row .hero-technology-folder{
+  height:auto;
+  min-height:286px;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end}
+
+.hero-folder-row .hero-technology-folder > [data-icon-folder-front="true"]{
+  position:relative;
+  inset:auto;
+  height:auto;
+  min-height:180px;
+  margin-top:auto}
+
+/* the strip: after the chips, on the face's start edge, with a margin */
+.hero-folder-row .hero-technology-folder > [data-icon-folder-front="true"] > span[aria-hidden="true"]{
+  position:static;
+  width:fit-content;
+  margin-block:14px;
+  margin-inline-start:14px;
+  margin-inline-end:auto}
+
+/* ---- Job 2: type floors ---------------------------------------------
+   Nothing a client has to read sits below 13px; form labels go to 16px. */
+.hero-folder-row .gf-sheet-meta,
+.hero-folder-row .gf-sheet-name,
+.hero-folder-row .gf-meta{
+  font-size:13px}
+
+.hero-folder-row .gf-sheet-meta{
+  line-height:1.35}
+
+.hero-folder-row .gf-sheet-name{
+  line-height:1.25}
+
+/* the technology tiles' hover tooltips */
+.hero-technology-folder [data-icon-folder-tile] > div > span{
+  font-size:13px;
+  line-height:1.35}
+
+/* the stack chips */
+.hero-technology-folder [data-icon-folder-tag]{
+  font-size:13px;
+  line-height:20px;
+  min-height:26px}
+
+/* header */
+.notch-tooltip{
+  font-size:13px}
+
+.notch-order-cta{
+  font-size:13px}
+
+/* eyebrows, captions, small print, mobile body copy */
+.contact-eyebrow,
+.contact-form-note,
+.site-copyright p,
+.site-copyright .site-copyright-trademarks,
+.brand-capability-copy p,
+.brand-name-definition p{
+  font-size:13px}
+
+/* form labels */
+.contact-form label{
+  font-size:16px;
+  line-height:1.5}
+
+/* ---- Job 3: two grounds ---------------------------------------------
+   Ink (#050608) and paper (#faf9f6), with the sage accent (#b6c6bc) the
+   site already uses. The brown hero ground and the pebble texture that
+   came with it are gone; the dragon stays in the hero.
+   The brown was a background-image on .opening-flow .forge-stage, so the
+   gradient has to be cleared at the same specificity, not just the
+   background colour. */
+.opening-flow .forge-hero,
+.opening-flow .forge-hero .forge-stage,
+.opening-flow .forge-stage{
+  background:#050608;
+  background-image:none}
+
+.forge-hero,
+.forge-stage{
+  background:#050608}
+
+.hero-pebble-texture{
+  display:none}
+
+#identity,
+.brand-story-stage,
+#why-wait,
+.why-wait,
+.contact-panel{
+  background:#faf9f6}
+
+.site-copyright{
+  background:#050608}
+
+/* ---- Defect: sheet titles were covered when a folder opened ---------
+   Each sheet's title sat inside the band the next sheet painted over.
+   The stack is opened up enough for a 13px title to clear the sheet in
+   front of it, the fan is flattened a little so its tilt stops cutting
+   the title, and the head moves up into the visible band. */
+.opening-flow .hero-folder-row .hero-glass-folder[data-open]{
+  --gf-lift:-62px;
+  --gf-stack:30px;
+  --gf-fan:3deg;
+  --gf-spread:14px}
+
+.hero-glass-folder .gf-sheet-head{
+  top:5px}
+
+/* ---- Defect: the closed-state hint stayed on an open folder --------- */
+.hero-glass-folder[data-open] .gf-meta{
+  animation:none;
+  opacity:0;
+  visibility:hidden}
+
+.hero-glass-folder .gf-meta{
+  transition:opacity .18s var(--gf-ease), visibility 0s linear .18s}
+
+.hero-glass-folder:not([data-open]) .gf-meta{
+  transition:opacity .3s var(--gf-ease) .1s, visibility 0s}
+
+/* ---- Defect: header overflowed its own frame ------------------------
+   The row's natural width was wider than the pill it sits in between
+   roughly 340px and 460px, so the brand and the order button poked out
+   of the frame (internal overflow, no page scrollbar). Below 460px the
+   row takes the same tight values the phone breakpoint already used,
+   and the icons give up a few pixels so the row always fits. */
+@media (max-width:460px){
+  html .editorial-header .header-inner{
+    gap:4px;
+    padding-inline:8px}
+
+  html .editorial-header .brand{
+    flex:0 0 32px}
+
+  html .editorial-header .desktop-navigation{
+    gap:0;
+    min-width:0}
+
+  html .editorial-header .desktop-navigation .notch-app{
+    flex:0 0 36px;
+    width:36px}
+
+  html .editorial-header .notch-app-tile{
+    width:33px;
+    height:33px}
+
+  .notch-order-cta{
+    padding-inline:10px}
+}
+
+@media (max-width:344px){
+  html .editorial-header .brand{
+    flex:0 0 30px}
+
+  html .editorial-header .desktop-navigation .notch-app{
+    flex:0 0 32px;
+    width:32px}
+
+  html .editorial-header .notch-app-tile{
+    width:30px;
+    height:30px}
+
+  .notch-order-cta{
+    padding-inline:8px}
+}
+
+/* ---- Defect: folders were invisible until JavaScript arrived ---------
+   The pre-reveal state was unconditional, so a blocked or broken bundle
+   left three empty slots. It now only applies where the browser has
+   scripting at all, and if the bundle never lands the folder still
+   assembles itself about 2.6s after paint. */
+@media (scripting: none){
+  /* the tools card carries the same pre-reveal state as an inline style */
+  .hero-technology-folder{
+    opacity:1!important;
+    transform:none!important}
+
+  .hero-glass-folder.gf-root:not([data-entered]) :is(.gf-back,.gf-back-rim,.gf-sheet,.gf-front,.gf-key,.gf-shadow){
+    translate:0 0;
+    opacity:1;
+    scale:1}
+}
+
+@media (scripting: enabled){
+  .hero-glass-folder.gf-root:not([data-entered]) :is(.gf-back,.gf-back-rim,.gf-sheet,.gf-front,.gf-key,.gf-shadow){
+    animation:gf-bundle-fallback 1ms 2600ms forwards}
+}
+
+@keyframes gf-bundle-fallback{
+  from{
+    opacity:1;
+    translate:0 0;
+    scale:1}
+  to{
+    opacity:1;
+    translate:0 0;
+    scale:1}
+}
