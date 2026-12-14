@@ -56,7 +56,7 @@ html .brand-questions-panel{direction:ltr}
   .hero-folder-row .hero-glass-folder[data-open],
   .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
     --gf-hinge:-24deg;
-    --gf-lift:12px;
+    --gf-lift:60px;
     --gf-stack:20px;
     --gf-spread:12px;
     --gf-fan:5deg;
@@ -69,7 +69,7 @@ html .brand-questions-panel{direction:ltr}
   .hero-folder-row .hero-glass-folder[data-open],
   .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
     --gf-hinge:-24deg;
-    --gf-lift:-35px;
+    --gf-lift:-13px;
     --gf-stack:20px;
     --gf-spread:12px;
     --gf-fan:5deg;
