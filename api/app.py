@@ -32,7 +32,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-14-voice-note"
+APP_VERSION = "2026-12-15-dashboard-ui"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -475,6 +475,14 @@ def parse_order_payload(data):
     if len(business_name) < 2:
         return None, "Business name is required"
     customer_name = clean(data.get("customer_name"), 60)
+    if len(customer_name) < 2:
+        return None, "Your name is required"
+    # The brief is the one thing the analysis is built from. It may arrive typed now and
+    # as audio in a second request (brief_audio_planned), so a spoken-only order is valid.
+    project_description = clean(data.get("project_description"), 6000)
+    brief_planned = bool(data.get("brief_audio_planned"))
+    if len(project_description) < 20 and not brief_planned:
+        return None, "Project brief is required: write it or record it"
     phone = clean(data.get("phone"), 20).replace(" ", "")
     if not EGYPT_PHONE.match(phone):
         return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
@@ -508,7 +516,8 @@ def parse_order_payload(data):
         "email": email,
         "socials": socials,
         "answers": answers,
-        "project_description": clean(data.get("project_description"), 6000),
+        "project_description": project_description,
+        "brief_audio": None,
         "budget_range": clean(data.get("budget_range"), 80),
         "target_audience": clean(data.get("target_audience"), 200),
         "competitors": clean(data.get("competitors"), 500),
@@ -757,7 +766,7 @@ CUSTOMER_FIELDS = (
     "project_description", "budget_range", "target_audience", "competitors",
     "preferred_colors", "has_existing_website", "existing_website_url",
     "status", "payment_status", "created_at", "analysis", "analysis_updated_at",
-    "voice",
+    "voice", "brief_audio",
 )
 UNQUOTED_COST = "لم تحدد بعد"
 
@@ -856,6 +865,91 @@ def order_voice_audio(order_id):
     except Exception:
         return jsonify({"ok": False, "status": "not_ready"}), 404
     return _audio_response(data, stored.get("mime") or "audio/mpeg", order_id)
+
+
+# --------------------------------------------------------------------------- client brief audio
+# The order form lets a client speak their brief instead of typing it. The recording is
+# uploaded right after the order is created (it needs the order's own token), stored under
+# its own key so the order payload the dashboard polls stays small, and served back only to
+# that order's token link or the admin session. Nothing here transcribes it.
+BRIEF_MIMES = {
+    "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav",
+    "audio/aac", "audio/3gpp", "audio/amr",
+}
+MAX_BRIEF_BYTES = 4 * 1024 * 1024  # Vercel caps a function request body at 4.5 MB
+
+
+def _brief_key(order_id):
+    return "brief:%s" % order_id
+
+
+def _stored_brief(order_id):
+    try:
+        stored = Store.get(_brief_key(order_id))
+    except StoreNotConfigured:
+        return None
+    return stored if isinstance(stored, dict) and stored.get("data") else None
+
+
+@app.route("/api/order/<order_id>/brief-audio", methods=["GET", "POST"])
+def order_brief_audio(order_id):
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = order_for_reader(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+
+    if request.method == "GET":
+        stored = _stored_brief(order_id)
+        if not stored:
+            return jsonify({"ok": False, "status": "not_ready"}), 404
+        try:
+            data = base64.b64decode(stored["data"])
+        except Exception:
+            return jsonify({"ok": False, "status": "not_ready"}), 404
+        return _audio_response(data, stored.get("mime") or "audio/webm", order_id)
+
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Store not configured"}), 503
+    if not rate_limit("brief", client_ip(), 6, 3600):
+        return jsonify({"ok": False, "error": "Too many uploads. Please try again later."}), 429
+
+    raw = request.get_data(cache=False)
+    if not raw:
+        return jsonify({"ok": False, "error": "Empty audio"}), 400
+    if len(raw) > MAX_BRIEF_BYTES:
+        return jsonify({"ok": False, "error": "Audio is too long"}), 413
+    mime = (request.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+    if mime not in BRIEF_MIMES:
+        return jsonify({"ok": False, "error": "Unsupported audio type"}), 415
+    try:
+        seconds = int(float(request.headers.get("X-Audio-Seconds") or 0))
+    except (TypeError, ValueError):
+        seconds = 0
+    seconds = max(0, min(seconds, 300))
+
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    stored = {
+        "mime": mime,
+        "data": base64.b64encode(raw).decode("ascii"),
+        "seconds": seconds,
+        "size": len(raw),
+        "created_at": stamp,
+    }
+    try:
+        Store.set(_brief_key(order_id), stored)
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not save the recording"}), 500
+
+    order["brief_audio"] = {
+        "status": "ready", "mime": mime, "seconds": seconds,
+        "size": len(raw), "uploaded_at": stamp,
+    }
+    try:
+        DB.save_order(order_id, order)
+    except Exception:
+        pass
+    return jsonify({"ok": True, "brief_audio": order["brief_audio"]})
 
 
 def _delivery_payload():
@@ -1167,11 +1261,13 @@ def delete_order_api(order_id):
     if not DB.get_order(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     DB.delete_order(order_id)
-    # The voice note is its own key: deleting the order must not leave the audio behind.
-    try:
-        Store.delete("voice:%s" % order_id)
-    except Exception:
-        pass
+    # The voice note and the client's own brief are their own keys: deleting the order
+    # must not leave either audio behind.
+    for key in ("voice:%s" % order_id, "brief:%s" % order_id):
+        try:
+            Store.delete(key)
+        except Exception:
+            pass
     return jsonify({"ok": True, "message": "Order deleted"})
 
 

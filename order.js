@@ -29,8 +29,8 @@ const I18N = {
     lblBizType: "Business Type",
     lblBizPhone: "Phone Number",
     errPhone: "Please enter a valid Egyptian phone number (e.g. 01012345678)",
-    lblBizEmail: "Email Address (Optional)",
-    lblSocials: "Social Media Links (Optional)",
+    lblBizEmail: "Email",
+    lblSocials: "Your social accounts",
     submitForm: "Send my request",
     trackOrder: "Track My Current Order",
     // Additional fields
@@ -39,13 +39,40 @@ const I18N = {
     projectDescFoot: "Write freely. The more you write, the sharper the analysis and the voice note.",
     lblCustomerName: "Your name",
     customerNameHint: "So we can greet you by name in the voice note",
-    lblBudgetRange: "Budget Range (Optional)",
-    lblPreferredColors: "Preferred Colors (Optional)",
-    lblTargetAudience: "Target Audience (Optional)",
-    lblCompetitors: "Competitors (Optional)",
+    lblBudgetRange: "Budget",
+    lblPreferredColors: "Preferred colours",
+    lblTargetAudience: "Target audience",
+    lblCompetitors: "Competitors",
     lblHasWebsite: "I already have a website",
     optSelectBudget: "Select budget...",
     lblWebsiteUrl: "Site link",
+    skip: "Skip",
+    optional: "Optional",
+    groupYou: "About you",
+    hintBizName: "The name your customers know you by.",
+    hintPhone: "We will reach you on WhatsApp on this number.",
+    changeBizType: "Change it",
+    briefLead: "Write what is on your mind, or record it in your voice. This is what your analysis is built from, and the voice note you get back.",
+    briefTabType: "Type it",
+    briefTabVoice: "Record your voice",
+    briefPrompt1: "What problem do you want solved?",
+    briefPrompt2: "What exactly do you need on the site?",
+    briefPrompt3: "How do you picture the result?",
+    recStart: "Record your brief",
+    recStartSub: "Tap, talk freely, and we listen to it ourselves.",
+    recStop: "Stop",
+    recReset: "Delete and record again",
+    recHint: "The recording is sent with your order and is never published. Two minutes max.",
+    recDenied: "The browser did not give microphone access. Allow it from the address bar, or type your brief instead.",
+    recUnsupported: "This browser cannot record audio. Type your brief instead.",
+    recTooLong: "We stopped at two minutes. That is plenty.",
+    errBrief: "Write or record your project brief first; everything is built from it.",
+    errName: "Add your name and the business name so we know who we are replying to.",
+    submitNote: "Nothing to pay now. We review your order and reply on WhatsApp.",
+    optionalTitle: "Optional details",
+    optionalSub: "Budget, colours, socials, competitors… they help us, but none of them is required.",
+    uploadingBrief: "Uploading your recording...",
+    briefUploadFailed: "Your order is saved, but the recording did not upload. Message us on WhatsApp and we will take it there.",
     prefillNote: "This text came from a link you opened. Check it and edit it before you send."
   },
   ar: {
@@ -71,8 +98,8 @@ const I18N = {
     lblBizType: "نوع النشاط",
     lblBizPhone: "رقم الموبايل",
     errPhone: "اكتب رقم موبايل مصري صح، زي 01012345678",
-    lblBizEmail: "الإيميل (اختياري)",
-    lblSocials: "حساباتك على السوشيال (اختياري)",
+    lblBizEmail: "الإيميل",
+    lblSocials: "حساباتك على السوشيال",
     submitForm: "ابعت الطلب",
     trackOrder: "تابع طلبي الحالي",
     // Additional fields
@@ -81,13 +108,40 @@ const I18N = {
     projectDescFoot: "اكتب براحتك، كل ما كتبت أكتر كل ما التحليل والفويس يبقى أدق",
     lblCustomerName: "اسمك",
     customerNameHint: "عشان نناديك باسمك في الرسالة الصوتية اللي هتوصلك",
-    lblBudgetRange: "الميزانية (اختياري)",
-    lblPreferredColors: "ألوان تحبها (اختياري)",
-    lblTargetAudience: "بتكلّم مين؟ (اختياري)",
-    lblCompetitors: "منافسينك (اختياري)",
+    lblBudgetRange: "الميزانية",
+    lblPreferredColors: "ألوان تحبها",
+    lblTargetAudience: "بتكلّم مين؟",
+    lblCompetitors: "منافسينك",
     lblHasWebsite: "عندي موقع بالفعل",
     optSelectBudget: "اختار الميزانية...",
     lblWebsiteUrl: "لينك الموقع",
+    skip: "تخطي السؤال",
+    optional: "اختياري",
+    groupYou: "مين إنت",
+    hintBizName: "الاسم اللي عملاؤك يعرفوك بيه.",
+    hintPhone: "هنتواصل معاك على واتساب على الرقم ده.",
+    changeBizType: "غيّره",
+    briefLead: "اكتب اللي في دماغك أو سجّله بصوتك. الكلام ده هو اللي بنبني عليه تحليل طلبك، والرسالة الصوتية اللي هتوصلك.",
+    briefTabType: "أكتب",
+    briefTabVoice: "سجّل صوتك",
+    briefPrompt1: "إيه المشكلة اللي عايز تحلها؟",
+    briefPrompt2: "إيه اللي محتاجه في الموقع بالظبط؟",
+    briefPrompt3: "إيه شكل الشغل اللي في دماغك؟",
+    recStart: "سجّل بريفك بصوتك",
+    recStartSub: "اضغط، اتكلم براحتك، وبعدها إحنا بنسمع التسجيل بنفسنا.",
+    recStop: "إيقاف",
+    recReset: "امسح وسجّل تاني",
+    recHint: "التسجيل بيتبعت مع الطلب، ومش بيتنشر في أي مكان. أطول مدة دقيقتين.",
+    recDenied: "المتصفح مش سامح بالميكروفون. اسمح له من شريط العنوان، أو اكتب بريفك بدالها.",
+    recUnsupported: "المتصفح ده مش بيسجّل صوت. اكتب بريفك بدالها.",
+    recTooLong: "وقفناه عند دقيقتين، وده كفاية.",
+    errBrief: "اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.",
+    errName: "اكتب اسمك واسم نشاطك عشان نعرف نرد عليك.",
+    submitNote: "مفيش أي دفع دلوقتي. بنراجع طلبك وبنرد عليك على واتساب.",
+    optionalTitle: "تفاصيل اختيارية",
+    optionalSub: "ميزانية، ألوان، سوشيال، منافسين… بتساعدنا بس مش شرط.",
+    uploadingBrief: "بنرفع تسجيلك الصوتي...",
+    briefUploadFailed: "طلبك محفوظ، بس التسجيل ما اترفعش. كلّمنا على واتساب وناخده منك هناك.",
     prefillNote: "البيانات دي جاية من لينك فتحته، راجعها وعدّلها قبل ما تبعتها."
   }
 };
@@ -349,16 +403,25 @@ function renderQuestion(){
     ? (selected && selected.length > 0)
     : (selected !== null && selected !== undefined);
   const otherOk = needsOther ? String(state.other[state.step] || "").trim().length > 0 : true;
-  const has = picked && otherOk;
-    
+
+  // Only question 1 (the business type) is required: it decides which solution and which
+  // case studies the order is routed to. Questions 2-5 are optional, and can be skipped.
+  const firstStep = state.step === 0;
+  const has = otherOk && (!firstStep || picked);
+
   continueBtn.disabled = !has;
   continueBtn.setAttribute("aria-disabled", has ? "false" : "true");
   continueBtn.textContent = I18N[state.lang].continue;
 
   // Step 1 has nothing to go back to, so رجوع is not offered there at all.
-  const firstStep = state.step === 0;
   backBtn.hidden = firstStep;
   backBtn.disabled = firstStep;
+
+  const skipBtn = document.getElementById("skipBtn");
+  if (skipBtn) {
+    skipBtn.hidden = firstStep;
+    skipBtn.textContent = I18N[state.lang].skip;
+  }
 
   // Say why متابعة cannot be pressed yet instead of leaving a dead grey pill.
   const hint = document.getElementById("continueHint");
@@ -397,6 +460,21 @@ backBtn.addEventListener("click",()=>{
   }
 });
 
+// An optional question is skipped, not answered: nothing is recorded for it.
+const skipBtnEl = document.getElementById("skipBtn");
+if (skipBtnEl) skipBtnEl.addEventListener("click", () => {
+  delete state.answers[state.step];
+  delete state.other[state.step];
+  if (state.step < state.total - 1) {
+    state.step++;
+    renderQuestion();
+    window.scrollTo(0, 0);
+    saveDraft();
+  } else {
+    showFormView();
+  }
+});
+
 continueBtn.addEventListener("click",()=>{
   if (state.step < state.total - 1){ 
     state.step++; 
@@ -422,10 +500,29 @@ function showFormView() {
   const typeOptions = QUESTIONS[state.lang][0].options;
   document.getElementById("bizType").value =
     (selectedTypeIndex !== undefined && selectedTypeIndex !== null && typeOptions[selectedTypeIndex]) || "";
-  
+
   // Hide previous errors
-  phoneError.style.display = "none";
+  if (phoneError) phoneError.hidden = true;
+  const briefErr = document.getElementById("briefError");
+  if (briefErr) briefErr.hidden = true;
+
+  // Optional details stay collapsed unless there is something in them to show.
+  const optional = document.getElementById("optionalBlock");
+  if (optional) {
+    const hasOptional = OPTIONAL_FIELDS.some((id) => {
+      const el = document.getElementById(id);
+      return el && String(el.value || "").trim();
+    });
+    optional.open = hasOptional;
+  }
+
+  const nameEl = document.getElementById("bizName");
+  if (nameEl && !nameEl.value) {
+    window.setTimeout(() => { try { nameEl.focus({ preventScroll: true }); } catch (err) {} }, 220);
+  }
 }
+
+const OPTIONAL_FIELDS = ["budgetRange", "preferredColors", "targetAudience", "competitors", "existingWebsiteUrl", "bizInstagram", "bizTiktok", "bizFacebook"];
 
 formBackBtn.addEventListener("click", () => {
   state.step = state.total - 1;
@@ -433,30 +530,244 @@ formBackBtn.addEventListener("click", () => {
   renderQuestion();
 });
 
+// The business type comes from question 1; the field links straight back to it.
+const editBizTypeBtn = document.getElementById("editBizType");
+if (editBizTypeBtn) editBizTypeBtn.addEventListener("click", () => {
+  state.step = 0;
+  show("view-quiz");
+  renderQuestion();
+  window.scrollTo(0, 0);
+});
+
 // Validate phone format on input change
 bizPhoneInp.addEventListener("input", () => {
   const cleaned = bizPhoneInp.value.replace(/\s+/g, "");
   const isEgypt = /^(\+?2?01[0125]\d{8})$|^(\+?2?1[0125]\d{8})$/.test(cleaned);
-  if (isEgypt || cleaned === "") {
-    phoneError.style.display = "none";
-  } else {
-    phoneError.style.display = "block";
-  }
+  if (phoneError) phoneError.hidden = isEgypt || cleaned === "";
 });
+
+// ===== the brief: typed, or recorded in the client's own voice =====
+// The recording rides along with the order and is read by whoever writes the analysis.
+// Nothing is transcribed here: the audio is stored as the client spoke it.
+const brief = { blob: null, mime: "", seconds: 0, url: "" };
+const MAX_BRIEF_SECONDS = 120;
+const MIN_BRIEF_CHARS = 20;
+
+let mediaRecorder = null;
+let recChunks = [];
+let recStream = null;
+let recTick = null;
+let recStartedAt = 0;
+
+function briefTab(mode) {
+  const isVoice = mode === "voice";
+  const tabType = document.getElementById("briefTabType");
+  const tabVoice = document.getElementById("briefTabVoice");
+  const paneType = document.getElementById("briefPaneType");
+  const paneVoice = document.getElementById("briefPaneVoice");
+  if (tabType) { tabType.classList.toggle("active", !isVoice); tabType.setAttribute("aria-selected", String(!isVoice)); }
+  if (tabVoice) { tabVoice.classList.toggle("active", isVoice); tabVoice.setAttribute("aria-selected", String(isVoice)); }
+  if (paneType) paneType.hidden = isVoice;
+  if (paneVoice) paneVoice.hidden = !isVoice;
+  const err = document.getElementById("briefError");
+  if (err) err.hidden = true;
+}
+
+const tabTypeBtn = document.getElementById("briefTabType");
+const tabVoiceBtn = document.getElementById("briefTabVoice");
+if (tabTypeBtn) tabTypeBtn.addEventListener("click", () => briefTab("type"));
+if (tabVoiceBtn) tabVoiceBtn.addEventListener("click", () => briefTab("voice"));
+
+function recNote(text) {
+  const note = document.getElementById("recNote");
+  if (!note) return;
+  note.textContent = text || "";
+  note.hidden = !text;
+}
+
+function recClock(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+}
+
+function pickRecorderMime() {
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+  for (const type of candidates) {
+    if (MediaRecorder.isTypeSupported(type)) return type;
+  }
+  return "";
+}
+
+function setRecState(state) {
+  const btn = document.getElementById("recBtn");
+  const live = document.getElementById("recLive");
+  const done = document.getElementById("recDone");
+  const label = document.getElementById("recBtnLabel");
+  const sub = document.getElementById("recBtnSub");
+  if (btn) btn.hidden = state !== "idle";
+  if (live) live.hidden = state !== "recording";
+  if (done) done.hidden = state !== "done";
+  if (label) label.textContent = I18N[state.lang] ? I18N[state.lang].recStart : "Record your brief";
+  if (sub) sub.textContent = I18N[state.lang] ? I18N[state.lang].recStartSub : "";
+}
+
+function stopTracks() {
+  if (recStream) {
+    recStream.getTracks().forEach((track) => { try { track.stop(); } catch (err) {} });
+    recStream = null;
+  }
+  if (recTick) { clearInterval(recTick); recTick = null; }
+}
+
+function resetRecording(keepNote) {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    try { mediaRecorder.onstop = null; mediaRecorder.stop(); } catch (err) {}
+  }
+  stopTracks();
+  if (brief.url) { try { URL.revokeObjectURL(brief.url); } catch (err) {} }
+  brief.blob = null; brief.mime = ""; brief.seconds = 0; brief.url = "";
+  recChunks = [];
+  const playback = document.getElementById("recPlayback");
+  if (playback) { playback.pause(); playback.removeAttribute("src"); playback.load(); }
+  const len = document.getElementById("recLen");
+  if (len) len.textContent = "";
+  setRecState("idle");
+  if (!keepNote) recNote("");
+  const err = document.getElementById("briefError");
+  if (err) err.hidden = true;
+}
+
+async function startRecording() {
+  recNote("");
+  if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    recNote(I18N[state.lang].recUnsupported);
+    return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    recNote(I18N[state.lang].recDenied);
+    return;
+  }
+  recStream = stream;
+  const mime = pickRecorderMime();
+  try {
+    mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream);
+  } catch (err) {
+    mediaRecorder = new MediaRecorder(stream);
+  }
+  recChunks = [];
+  recStartedAt = Date.now();
+  mediaRecorder.addEventListener("dataavailable", (event) => {
+    if (event.data && event.data.size) recChunks.push(event.data);
+  });
+  mediaRecorder.addEventListener("stop", () => {
+    stopTracks();
+    const type = mediaRecorder && mediaRecorder.mimeType ? mediaRecorder.mimeType : (mime || "audio/webm");
+    const blob = new Blob(recChunks, { type });
+    if (!blob.size) { resetRecording(); recNote(I18N[state.lang].recDenied); return; }
+    brief.blob = blob;
+    brief.mime = type.split(";")[0];
+    brief.seconds = Math.max(1, Math.round((Date.now() - recStartedAt) / 1000));
+    brief.url = URL.createObjectURL(blob);
+    const playback = document.getElementById("recPlayback");
+    if (playback) playback.src = brief.url;
+    const len = document.getElementById("recLen");
+    if (len) len.textContent = recClock(brief.seconds);
+    setRecState("done");
+    const err = document.getElementById("briefError");
+    if (err) err.hidden = true;
+  });
+
+  mediaRecorder.start();
+  setRecState("recording");
+  const timeEl = document.getElementById("recTime");
+  if (timeEl) timeEl.textContent = "0:00";
+  recTick = setInterval(() => {
+    const elapsed = (Date.now() - recStartedAt) / 1000;
+    if (timeEl) timeEl.textContent = recClock(elapsed);
+    if (elapsed >= MAX_BRIEF_SECONDS) {
+      recNote(I18N[state.lang].recTooLong);
+      stopRecording();
+    }
+  }, 250);
+}
+
+function stopRecording() {
+  if (recTick) { clearInterval(recTick); recTick = null; }
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    try { mediaRecorder.stop(); } catch (err) { stopTracks(); }
+  } else {
+    stopTracks();
+  }
+}
+
+const recBtn = document.getElementById("recBtn");
+if (recBtn) recBtn.addEventListener("click", () => { startRecording(); });
+const recStopBtn = document.getElementById("recStop");
+if (recStopBtn) recStopBtn.addEventListener("click", () => stopRecording());
+const recResetBtn = document.getElementById("recReset");
+if (recResetBtn) recResetBtn.addEventListener("click", () => resetRecording());
+
+// The audio goes in after the order exists: the upload needs the order's own token, and
+// the order must never be lost because a recording failed.
+async function uploadBrief(orderId, dashboardUrl) {
+  if (!brief.blob) return true;
+  let token = "";
+  try { token = new URL(dashboardUrl, window.location.origin).searchParams.get("t") || ""; } catch (err) {}
+  const qs = token ? `?t=${encodeURIComponent(token)}` : "";
+  try {
+    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/brief-audio${qs}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": brief.mime || "application/octet-stream",
+        "X-Audio-Seconds": String(Math.max(1, Math.round(brief.seconds)))
+      },
+      body: brief.blob
+    });
+    return res.ok;
+  } catch (err) {
+    return false;
+  }
+}
 
 businessForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  
+
   const phoneVal = bizPhoneInp.value.replace(/\s+/g, "");
   const isEgypt = /^(\+?2?01[0125]\d{8})$|^(\+?2?1[0125]\d{8})$/.test(phoneVal);
-  
+  const briefErr = document.getElementById("briefError");
+  const nameEl = document.getElementById("custName");
+  const bizEl = document.getElementById("bizName");
+
+  // The four things we cannot answer without: who they are, what the business is,
+  // a phone number we can reach, and the brief itself (typed or spoken).
+  if (!String(bizEl && bizEl.value || "").trim() || String(nameEl && nameEl.value || "").trim().length < 2) {
+    if (briefErr) { briefErr.textContent = I18N[state.lang].errName; briefErr.hidden = false; }
+    if (bizEl && !String(bizEl.value || "").trim()) bizEl.focus();
+    else if (nameEl) nameEl.focus();
+    return;
+  }
+  if (briefErr) { briefErr.textContent = I18N[state.lang].errBrief; briefErr.hidden = true; }
+
+  const typedBrief = String((document.getElementById("projectDescription") || {}).value || "").trim();
+  if (!brief.blob && typedBrief.length < MIN_BRIEF_CHARS) {
+    briefTab("type");
+    if (briefErr) briefErr.hidden = false;
+    const area = document.getElementById("projectDescription");
+    if (area) area.focus();
+    return;
+  }
+
   if (!isEgypt) {
-    phoneError.style.display = "block";
+    if (phoneError) phoneError.hidden = false;
     bizPhoneInp.focus();
     return;
   }
-  
-  phoneError.style.display = "none";
+
+  if (phoneError) phoneError.hidden = true;
   
   // Disable submit button
   const submitBtn = document.getElementById("formSubmitBtn");
@@ -481,6 +792,8 @@ businessForm.addEventListener("submit", async (e) => {
       facebook: document.getElementById("bizFacebook").value.trim()
     },
     project_description: document.getElementById("projectDescription").value.trim(),
+    // Tells the API the brief is coming as audio, so a spoken-only order is valid.
+    brief_audio_planned: Boolean(brief.blob),
     budget_range: document.getElementById("budgetRange").value.trim(),
     preferred_colors: document.getElementById("preferredColors").value.trim(),
     target_audience: document.getElementById("targetAudience").value.trim(),
@@ -510,13 +823,16 @@ businessForm.addEventListener("submit", async (e) => {
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
 // Confirmation screen: good news first, then what each code is for, then how we come back
 // to him. The link is the only way back to the order, so it stays on the page.
-function showOrderSaved(orderId, url, pickupCode) {
+function showOrderSaved(orderId, url, pickupCode, briefOk) {
   const absolute = new URL(url, window.location.origin).href;
   const formView = document.getElementById("view-form");
   const inner = formView ? (formView.querySelector(".quiz-inner") || formView) : null;
   if (!inner) { window.location.href = url; return; }
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   formView.classList.add("active");
+  // The intro belongs to the form, not to the receipt: the confirmation speaks for itself.
+  const intro = document.querySelector(".order-intro");
+  if (intro) intro.hidden = true;
   inner.textContent = "";
 
   const make = (tag, cls, text) => {
@@ -526,72 +842,56 @@ function showOrderSaved(orderId, url, pickupCode) {
     return node;
   };
   const codeValue = (text) => {
-    const strong = document.createElement("b");
     const b = document.createElement("bdi");
     b.setAttribute("dir", "ltr");
     b.textContent = String(text || "");
-    strong.appendChild(b);
-    return strong;
+    return b;
   };
 
-  const title = make("h2", "q-title", "وصلنا طلبك");
-  title.style.marginBottom = "10px";
+  const wrap = make("div", "confirm");
 
-  const desc = make("p", "q-desc", "استلمنا الطلب وبنراجعه دلوقتي، مش محتاج تعمل أي حاجة تانية.");
-  desc.style.marginBottom = "22px";
+  const head = make("div", "confirm-head");
+  const icon = make("span", "confirm-icon");
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  head.appendChild(icon);
+  head.appendChild(make("h2", "q-title", "وصلنا طلبك"));
+  head.appendChild(make("p", "q-desc", "استلمنا الطلب وبنراجعه دلوقتي، مش محتاج تعمل أي حاجة تانية."));
+  wrap.appendChild(head);
 
-  const codes = make("div", "saved-block");
-
-  const idLine = make("p", "saved-line");
-  idLine.appendChild(document.createTextNode("رقم طلبك: "));
-  idLine.appendChild(codeValue(orderId));
-  codes.appendChild(idLine);
-  codes.appendChild(make("p", "saved-hint", "الرقم ده بنستخدمه إحنا وانت في أي كلام عن الطلب."));
-
+  const codes = make("div", "confirm-codes");
+  const idCard = make("div", "confirm-code");
+  idCard.appendChild(make("span", "confirm-code-label", "رقم طلبك"));
+  idCard.appendChild(codeValue(orderId));
+  codes.appendChild(idCard);
   if (pickupCode) {
-    const codeLine = make("p", "saved-line");
-    codeLine.style.marginTop = "12px";
-    codeLine.appendChild(document.createTextNode("رقم متابعة الطلب: "));
-    codeLine.appendChild(codeValue(pickupCode));
-    codes.appendChild(codeLine);
-    codes.appendChild(make("p", "saved-hint", "احتفظ بالرقم ده لو هتسألنا عن طلبك، بيساعدنا نلاقيه على طول."));
+    const codeCard = make("div", "confirm-code");
+    codeCard.appendChild(make("span", "confirm-code-label", "رقم متابعة الطلب"));
+    codeCard.appendChild(codeValue(pickupCode));
+    codes.appendChild(codeCard);
+  }
+  wrap.appendChild(codes);
+
+  wrap.appendChild(make("p", "confirm-note", "هنراجع طلبك ونجهّز التحليل. أول ما يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + "."));
+
+  if (briefOk === false) {
+    wrap.appendChild(make("p", "confirm-warn", I18N[state.lang].briefUploadFailed));
   }
 
-  const when = make("p", "saved-hint", "هنراجع طلبك ونجهّز التحليل. أول ما التحليل يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + ".");
-  when.style.margin = "16px 0 22px";
-
-  const linkHint = make("p", "saved-hint", "احفظ اللينك ده، هو الطريقة الوحيدة اللي ترجع بيها لطلبك وتشوف التحليل.");
-  linkHint.style.margin = "0 0 8px";
-
+  const linkBox = make("div", "confirm-link");
+  linkBox.appendChild(make("p", "confirm-link-label", "لينك طلبك — احفظه، هو الطريقة الوحيدة اللي ترجع بيها لطلبك"));
   const linkInput = document.createElement("input");
   linkInput.type = "text";
   linkInput.readOnly = true;
+  linkInput.dir = "ltr";
+  linkInput.className = "input";
   linkInput.value = absolute;
   linkInput.setAttribute("aria-label", "لينك طلبك");
-  linkInput.style.width = "100%";
-  linkInput.style.boxSizing = "border-box";
-  linkInput.style.padding = "14px";
-  linkInput.style.borderRadius = "12px";
-  linkInput.style.border = "1px solid #e3e0da";
-  linkInput.style.background = "#faf9f6";
-  linkInput.style.fontSize = "14px";
-  linkInput.style.marginBottom = "14px";
   linkInput.addEventListener("click", () => linkInput.select());
+  linkBox.appendChild(linkInput);
 
-  const copyBtn = document.createElement("button");
+  const copyBtn = make("button", "btn btn-outline btn-sm", "انسخ اللينك");
   copyBtn.type = "button";
-  copyBtn.style.width = "100%";
-  copyBtn.style.height = "48px";
-  copyBtn.style.marginBottom = "12px";
-  copyBtn.style.borderRadius = "12px";
-  copyBtn.style.border = "1px solid #d0cac3";
-  copyBtn.style.background = "transparent";
-  copyBtn.style.color = "#241d19";
-  copyBtn.style.font = "inherit";
-  copyBtn.style.fontSize = "14px";
-  copyBtn.style.fontWeight = "600";
-  copyBtn.style.cursor = "pointer";
-  copyBtn.textContent = "انسخ اللينك";
   copyBtn.addEventListener("click", () => {
     linkInput.select();
     const done = () => { copyBtn.textContent = "تم النسخ"; };
@@ -601,54 +901,22 @@ function showOrderSaved(orderId, url, pickupCode) {
       try { document.execCommand("copy"); done(); } catch (err) {}
     }
   });
+  linkBox.appendChild(copyBtn);
+  wrap.appendChild(linkBox);
 
   const waText = "لينك طلبي من codo:\n" + absolute + "\nرقم الطلب: " + String(orderId || "");
-  const waBtn = document.createElement("a");
+  const row = make("div", "confirm-actions");
+  const openBtn = make("a", "btn btn-primary", "افتح تحليل طلبك");
+  openBtn.setAttribute("href", url);
+  const waBtn = make("a", "btn btn-outline", "ابعته لنفسك على واتساب");
   waBtn.setAttribute("href", "https://wa.me/?text=" + encodeURIComponent(waText));
   waBtn.setAttribute("target", "_blank");
   waBtn.setAttribute("rel", "noopener");
-  waBtn.textContent = "ابعته لنفسك على واتساب";
-  waBtn.style.display = "inline-flex";
-  waBtn.style.alignItems = "center";
-  waBtn.style.justifyContent = "center";
-  waBtn.style.height = "52px";
-  waBtn.style.padding = "0 24px";
-  waBtn.style.borderRadius = "12px";
-  waBtn.style.border = "1px solid #241d19";
-  waBtn.style.color = "#241d19";
-  waBtn.style.fontWeight = "600";
-  waBtn.style.textDecoration = "none";
-
-  // Same words as the page it opens (its heading is تحليل طلبك).
-  const openBtn = document.createElement("a");
-  openBtn.setAttribute("href", url);
-  openBtn.textContent = "افتح تحليل طلبك";
-  openBtn.style.display = "inline-flex";
-  openBtn.style.alignItems = "center";
-  openBtn.style.justifyContent = "center";
-  openBtn.style.height = "52px";
-  openBtn.style.padding = "0 24px";
-  openBtn.style.borderRadius = "12px";
-  openBtn.style.background = "#241d19";
-  openBtn.style.color = "#faf9f6";
-  openBtn.style.fontWeight = "600";
-  openBtn.style.textDecoration = "none";
-
-  const row = document.createElement("div");
-  row.style.display = "flex";
-  row.style.flexWrap = "wrap";
-  row.style.gap = "10px";
   row.appendChild(openBtn);
   row.appendChild(waBtn);
+  wrap.appendChild(row);
 
-  inner.appendChild(title);
-  inner.appendChild(desc);
-  inner.appendChild(codes);
-  inner.appendChild(when);
-  inner.appendChild(linkHint);
-  inner.appendChild(linkInput);
-  inner.appendChild(copyBtn);
-  inner.appendChild(row);
+  inner.appendChild(wrap);
 }
 
 function showOrderFallback(payload, reason) {
@@ -676,9 +944,11 @@ function showOrderFallback(payload, reason) {
 
 // ===== loading and submit =====
 function runLoadingSteps(payload){
-  document.getElementById("loadBiz").textContent = QUESTIONS[state.lang][0].options[state.answers[0]];
+  const typeLabel = QUESTIONS[state.lang][0].options[state.answers[0]] || "";
+  document.getElementById("loadBiz").textContent = typeLabel;
   const stepsEl = document.getElementById("loadSteps");
-  const steps = LOAD_STEPS[state.lang];
+  const steps = LOAD_STEPS[state.lang].slice();
+  if (brief.blob) steps.push(I18N[state.lang].uploadingBrief);
   stepsEl.innerHTML = "";
   steps.forEach(s=>{
     const li = document.createElement("li");
@@ -706,14 +976,18 @@ function runLoadingSteps(payload){
     if (i >= items.length){
       clearInterval(interval);
       // Wait for submission to complete before redirecting
-      submitPromise.then(data => {
+      submitPromise.then(async data => {
         document.getElementById("formSubmitBtn").disabled = false;
         if (data.ok) {
           const url = data.dashboard_url || `/dashboard.html?order=${encodeURIComponent(data.order_id)}`;
+          // The order exists from here on. The recording goes in after it, so a failed
+          // upload can never cost the client their order.
+          let briefOk = true;
+          if (brief.blob) briefOk = await uploadBrief(data.order_id, url);
           localStorage.setItem("codo_order_url", url);
           localStorage.setItem("current_order_id", data.order_id);
           clearDraft();
-          showOrderSaved(data.order_id, url, data.pickup_code);
+          showOrderSaved(data.order_id, url, data.pickup_code, briefOk);
         } else {
           showOrderFallback(payload, data.error || "");
         }

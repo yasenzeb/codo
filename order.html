@@ -3,188 +3,246 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#faf9f6" />
 <meta name="robots" content="noindex" />
 <title>ابدأ مشروعك — codo</title>
 <script>(()=>{let t;try{t=localStorage.getItem('wahbrix-theme')}catch{}document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()</script>
 <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
 <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
 <link rel="stylesheet" href="order.css" />
-<style id="order-ui">
-/* Order page UI. Kept here, not in the shared stylesheets. */
-.quiz-actions{flex-direction:column;align-items:stretch;gap:10px;margin-top:4px}
-.quiz-actions .btn-primary{width:100%;height:52px;border-radius:12px;background:#1d1d1f;color:#faf9f6;border-color:#1d1d1f;font-size:15px;font-weight:600}
-.quiz-actions .btn-primary:hover{background:#1d1d1f;filter:brightness(1.1)}
-.quiz-actions .btn-primary:disabled{opacity:.7;background:#1d1d1f;color:#faf9f6;border-color:#1d1d1f;cursor:not-allowed;filter:none;transform:none}
-.quiz-actions .btn-secondary{width:100%;height:44px;border-radius:12px;background:transparent;border-color:transparent;color:#62584f;font-size:14px;font-weight:500}
-.quiz-actions .btn-secondary:hover{background:transparent;border-color:#d0cac3;color:#1d1d1f}
-.quiz-actions .btn-secondary[hidden]{display:none}
-.continue-hint{margin:0;font-size:13px;line-height:1.6;color:#62584f;text-align:center}
-.continue-hint[hidden]{display:none}
-/* order.css hides the icon row on phones, but the shared sheet's
-   `html .editorial-header .desktop-navigation{display:flex}` outranks it.
-   The hide rule wins: on a phone the header keeps the wordmark and the CTA only. */
-@media (max-width:900px){
-  html .site-header.editorial-header .desktop-navigation{display:none !important}
-  .header-inner{gap:10px}
-  /* with the icons gone the wordmark fits again, so the header still says who we are */
-  html .site-header.editorial-header .brand{flex:0 1 auto;gap:8px;padding-inline:2px}
-  html .site-header.editorial-header .brand>span:last-child{clip-path:none;position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:-.01em}
-}
-.saved-block{margin:0 0 18px}
-.saved-line{margin:0 0 6px;font-size:15px}
-.saved-line b{font-weight:700}
-.saved-hint{margin:0;font-size:13px;line-height:1.6;color:#62584f}
-/* The brief is the heart of the order: the analysis and the voice note both come from it. */
-.brief-card{margin:0;padding:18px 16px;border:1px solid var(--border);border-radius:16px;background:var(--secondary);display:flex;flex-direction:column;gap:8px;text-align:start}
-.brief-label{font-size:16px;font-weight:700;line-height:1.5;color:var(--fg)}
-.brief-hint{margin:0;font-size:13.5px;line-height:1.75;color:var(--muted)}
-.brief-area{width:100%;min-height:180px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-family:inherit;font-size:15px;line-height:1.8;text-align:right;resize:vertical}
-.brief-area:focus{outline:none;border-color:#7d8f6b;box-shadow:0 0 0 3px rgba(125,143,107,.2)}
-.brief-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;line-height:1.6;color:var(--muted)}
-@media (max-width:520px){.brief-area{min-height:200px;font-size:15px}}
+<style id="order-base">
+/* Behavioural only: the look lives in order.css (shadcn/ui tokens, codo skin). */
+[hidden]{display:none !important}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 </style>
 </head>
-<body class="_26Ossq_variable Hz-EDq_variable P39Oya_variable w5WOra_variable Llaocq_variable">
-  <header class="site-header editorial-header"><div class="header-inner shell"><a class="brand" aria-label="codo — الرئيسية" href="./index.html"><span class="brand-symbol"><img alt="" width="512" height="512" decoding="async" data-nimg="1" class="brand-dragon" style="color:transparent" srcSet="./brand/dragon-mark.webp 1x, ./brand/dragon-mark.webp 2x" src="./brand/dragon-mark.webp"/></span><span>codo</span></a><nav class="desktop-navigation" aria-label="القائمة الرئيسية"><a class="nav-link notch-app notch-app-services" href="./index.html#identity" aria-label="حلولنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/services-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">حلولنا</span></a><a class="nav-link notch-app notch-app-work" href="./index.html#tools" aria-label="أدواتنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/work-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">أدواتنا</span></a><a class="nav-link notch-app notch-app-process" href="./index.html#approach" aria-label="كيف نعمل"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/process-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كيف نعمل</span></a><a class="nav-link notch-app notch-app-about" href="#main" aria-label="codo"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/about-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">codo</span></a><a class="nav-link notch-app notch-app-contact" href="./index.html#why-wait" aria-label="كلّمني"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/contact-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كلّمني</span></a></nav><a class="notch-order-cta" href="./order.html" aria-label="اطلب الآن">اطلب الآن</a></div></header>
-  <main>
-<section class="view quiz active" id="view-quiz">
-      <div class="quiz-inner">
-        <div class="quiz-head">
-          <span class="q-count"><span data-i18n="question">Question</span> <span id="qNow">1</span> <span data-i18n="of">of</span> <span id="qTotal">5</span></span>
-          <span class="q-pct"><span data-i18n="complete">خلصت</span> <span id="qPct">20</span>%</span>
+<body class="_26Ossq_variable Hz-EDq_variable P39Oya_variable w5WOra_variable Llaocq_variable order-body">
+  <header class="order-bar">
+    <div class="order-bar-inner">
+      <a class="order-brand" href="./index.html" aria-label="codo — الرئيسية">
+        <img class="order-brand-mark" src="./brand/dragon-mark.webp" alt="" width="512" height="512" decoding="async">
+        <span class="order-brand-word">codo</span>
+      </a>
+      <span class="order-bar-divider" aria-hidden="true"></span>
+      <span class="order-bar-title">طلب مشروع</span>
+      <a class="order-back" href="./index.html">رجوع للموقع</a>
+    </div>
+  </header>
+
+  <main class="order-main">
+    <div class="order-shell">
+
+      <header class="order-intro">
+        <p class="order-eyebrow"><span class="order-dot" aria-hidden="true"></span>أقل من دقيقتين</p>
+        <h1 class="order-title">خلّينا نعرف نشاطك ونبني لك اللي يستاهله.</h1>
+        <p class="order-lead">خمس أسئلة سريعة، وبعدها بريف مشروعك: تكتبه أو تسجّله بصوتك. كل حاجة اختيارية إلا اللي إحنا محتاجينه فعلاً عشان نرد عليك.</p>
+      </header>
+
+      <!-- ============ QUIZ ============ -->
+      <section class="view quiz active" id="view-quiz" aria-labelledby="qTitle">
+        <div class="quiz-inner">
+          <div class="quiz-head">
+            <span class="q-count"><span data-i18n="question">سؤال</span> <span id="qNow">1</span> <span data-i18n="of">من</span> <span id="qTotal">5</span></span>
+            <span class="q-pct"><span data-i18n="complete">خلصت</span> <span id="qPct">20</span>%</span>
+          </div>
+          <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+
+          <h2 class="q-title" id="qTitle"></h2>
+          <p class="q-desc" id="qDesc"></p>
+
+          <div class="options" id="options"></div>
+
+          <div class="quiz-actions">
+            <button class="btn btn-primary" id="continueBtn" data-i18n="continue">متابعة</button>
+            <button class="btn btn-ghost" id="backBtn" data-i18n="back">رجوع</button>
+            <button class="btn btn-skip" id="skipBtn" type="button" data-i18n="skip">تخطي السؤال</button>
+          </div>
+          <p class="continue-hint" id="continueHint" hidden></p>
         </div>
-        <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      </section>
 
-        <h2 class="q-title" id="qTitle"></h2>
-        <p class="q-desc" id="qDesc"></p>
+      <!-- ============ FORM ============ -->
+      <section class="view quiz" id="view-form" aria-labelledby="formTitle">
+        <div class="quiz-inner">
+          <div class="form-head">
+            <h2 class="q-title" id="formTitle" data-i18n="formTitle">كمّل بيانات نشاطك</h2>
+            <p class="q-desc" data-i18n="formDesc">هنراجع التفاصيل ونقولك إيه المناسب لمشروعك. لسه الطلب ما اتبعتش.</p>
+          </div>
 
-        <div class="options" id="options"></div>
+          <form id="businessForm" class="order-form" novalidate>
+            <fieldset class="fieldset">
+              <legend class="fieldset-title"><span data-i18n="groupYou">مين إنت</span></legend>
 
-        <div class="quiz-actions">
-          <button class="btn-primary" id="continueBtn" data-i18n="continue">متابعة</button>
-          <button class="btn-secondary" id="backBtn" data-i18n="back">رجوع</button>
+              <div class="field">
+                <label class="field-label" for="bizName"><span data-i18n="lblBizName">اسم النشاط</span><span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="text" id="bizName" required autocomplete="organization" placeholder="مثال: مطعم الكردي" />
+                <p class="field-hint" data-i18n="hintBizName">الاسم اللي عملاؤك يعرفوك بيه.</p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="custName"><span data-i18n="lblCustomerName">اسمك</span><span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="text" id="custName" maxlength="60" required autocomplete="name" placeholder="مثال: أحمد" />
+                <p class="field-hint" data-i18n="customerNameHint">عشان نناديك باسمك في الرسالة الصوتية اللي هتوصلك.</p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="bizType"><span data-i18n="lblBizType">نوع النشاط</span><span class="req" aria-hidden="true">*</span></label>
+                <input class="input input-readonly" type="text" id="bizType" readonly disabled />
+                <p class="field-hint"><button type="button" class="link-btn" id="editBizType" data-i18n="changeBizType">غيّره</button></p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="bizPhone"><span data-i18n="lblBizPhone">رقم الموبايل</span><span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="tel" id="bizPhone" required inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01012345678" />
+                <p class="error-msg" id="phoneError" hidden data-i18n="errPhone">اكتب رقم موبايل مصري صح، زي 01012345678</p>
+                <p class="field-hint" data-i18n="hintPhone">هنتواصل معاك على واتساب على الرقم ده.</p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="bizEmail"><span data-i18n="lblBizEmail">الإيميل</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                <input class="input" type="email" id="bizEmail" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" />
+              </div>
+            </fieldset>
+
+            <!-- ---- the brief: the heart of the order ---- -->
+            <fieldset class="fieldset fieldset-brief">
+              <legend class="fieldset-title"><span data-i18n="lblProjectDesc">بريف المشروع</span><span class="req" aria-hidden="true">*</span></legend>
+              <p class="brief-lead" data-i18n="briefLead">اكتب اللي في دماغك أو سجّله بصوتك. الكلام ده هو اللي بنبني عليه تحليل طلبك، والرسالة الصوتية اللي هتوصلك.</p>
+
+              <div class="segmented" role="tablist" aria-label="طريقة كتابة البريف">
+                <button type="button" class="seg-btn active" id="briefTabType" role="tab" aria-selected="true" aria-controls="briefPaneType" data-i18n="briefTabType">أكتب</button>
+                <button type="button" class="seg-btn" id="briefTabVoice" role="tab" aria-selected="false" aria-controls="briefPaneVoice" data-i18n="briefTabVoice">سجّل صوتك</button>
+              </div>
+
+              <div class="brief-pane" id="briefPaneType" role="tabpanel" aria-labelledby="briefTabType">
+                <textarea id="projectDescription" maxlength="6000" class="textarea brief-area" placeholder="مثال: عندي مطعم صغير في الكردي، المشكلة إن الناس بتسألني على المنيو في الواتساب طول اليوم ومش عارف أرد على الكل، وعايز موقع يعرض المنيو والأسعار ويستقبل الطلبات، وكمان يبين إننا مطعم نضيف ومحترم"></textarea>
+                <div class="brief-foot">
+                  <span class="brief-foot-hint" data-i18n="projectDescFoot">اكتب براحتك، كل ما كتبت أكتر كل ما التحليل يبقى أدق.</span>
+                  <span class="brief-count"><bdi dir="ltr"><span id="briefCount">0</span> / 6000</bdi></span>
+                </div>
+                <ul class="brief-prompts">
+                  <li data-i18n="briefPrompt1">إيه المشكلة اللي عايز تحلها؟</li>
+                  <li data-i18n="briefPrompt2">إيه اللي محتاجه في الموقع بالظبط؟</li>
+                  <li data-i18n="briefPrompt3">إيه شكل الشغل اللي في دماغك؟</li>
+                </ul>
+              </div>
+
+              <div class="brief-pane" id="briefPaneVoice" role="tabpanel" aria-labelledby="briefTabVoice" hidden>
+                <div class="rec" id="rec">
+                  <button type="button" class="rec-btn" id="recBtn">
+                    <span class="rec-btn-icon" aria-hidden="true">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    </span>
+                    <span class="rec-btn-text">
+                      <span class="rec-btn-label" id="recBtnLabel" data-i18n="recStart">سجّل بريفك بصوتك</span>
+                      <span class="rec-btn-sub" id="recBtnSub" data-i18n="recStartSub">اضغط، اتكلم براحتك، وبعدها إحنا بنسمع التسجيل بنفسنا.</span>
+                    </span>
+                  </button>
+
+                  <div class="rec-live" id="recLive" hidden>
+                    <span class="rec-dot" aria-hidden="true"></span>
+                    <span class="rec-time" id="recTime" dir="ltr">0:00</span>
+                    <span class="rec-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <button type="button" class="btn btn-stop" id="recStop" data-i18n="recStop">إيقاف</button>
+                  </div>
+
+                  <div class="rec-done" id="recDone" hidden>
+                    <audio id="recPlayback" controls preload="metadata"></audio>
+                    <div class="rec-done-foot">
+                      <span class="rec-len" id="recLen"></span>
+                      <button type="button" class="btn btn-outline btn-sm" id="recReset" data-i18n="recReset">امسح وسجّل تاني</button>
+                    </div>
+                  </div>
+
+                  <p class="rec-note" id="recNote" hidden></p>
+                  <p class="rec-hint" data-i18n="recHint">التسجيل بيتبعت مع الطلب، ومش بيتنشر في أي مكان. أطول مدة دقيقتين.</p>
+                </div>
+              </div>
+
+              <p class="error-msg" id="briefError" hidden data-i18n="errBrief">اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.</p>
+            </fieldset>
+
+            <details class="optional-block" id="optionalBlock">
+              <summary class="optional-summary">
+                <span class="optional-title" data-i18n="optionalTitle">تفاصيل اختيارية</span>
+                <span class="optional-sub" data-i18n="optionalSub">ميزانية، ألوان، سوشيال، منافسين… كلها تساعدنا بس مش شرط.</span>
+                <span class="optional-chevron" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+
+              <div class="optional-body">
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field-label" for="budgetRange"><span data-i18n="lblBudgetRange">الميزانية</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                    <input class="input" type="text" id="budgetRange" placeholder="مثال: 5000 جنيه" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="preferredColors"><span data-i18n="lblPreferredColors">ألوان تحبها</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                    <input class="input" type="text" id="preferredColors" placeholder="مثال: أزرق وأبيض" />
+                  </div>
+                </div>
+
+                <div class="field-row">
+                  <div class="field">
+                    <label class="field-label" for="targetAudience"><span data-i18n="lblTargetAudience">بتكلّم مين؟</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                    <input class="input" type="text" id="targetAudience" placeholder="مثال: شباب، أصحاب أعمال" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="competitors"><span data-i18n="lblCompetitors">منافسينك</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                    <input class="input" type="text" id="competitors" placeholder="مثال: منافس أ، منافس ب" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="check">
+                    <input type="checkbox" id="hasExistingWebsite" />
+                    <span data-i18n="lblHasWebsite">عندي موقع بالفعل</span>
+                  </label>
+                  <div id="existingWebsiteUrlContainer" hidden class="field field-nested">
+                    <label class="field-label" for="existingWebsiteUrl" data-i18n="lblWebsiteUrl">لينك الموقع</label>
+                    <input class="input" type="text" id="existingWebsiteUrl" dir="ltr" placeholder="https://mybrand.com" />
+                  </div>
+                </div>
+
+                <div class="field">
+                  <span class="field-label" data-i18n="lblSocials">حساباتك على السوشيال</span>
+                  <div class="social-grid">
+                    <label class="input-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                      <input type="text" id="bizInstagram" placeholder="انستجرام" aria-label="انستجرام" />
+                    </label>
+                    <label class="input-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
+                      <input type="text" id="bizTiktok" placeholder="تيك توك" aria-label="تيك توك" />
+                    </label>
+                    <label class="input-icon">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                      <input type="text" id="bizFacebook" placeholder="فيسبوك" aria-label="فيسبوك" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <div class="submit-bar">
+              <button type="submit" class="btn btn-primary btn-submit" id="formSubmitBtn" data-i18n="submitForm">ابعت الطلب</button>
+              <button type="button" class="btn btn-ghost" id="formBackBtn" data-i18n="back">رجوع</button>
+              <p class="submit-note" data-i18n="submitNote">مفيش أي دفع دلوقتي. بنراجع طلبك وبنرد عليك على واتساب.</p>
+            </div>
+          </form>
         </div>
-        <p class="continue-hint" id="continueHint" hidden></p>
-      </div>
-    </section>
+      </section>
 
-    <!-- FORM -->
-    <section class="view quiz" id="view-form">
-      <div class="quiz-inner">
-        <h2 class="q-title" data-i18n="formTitle">كمّل بيانات نشاطك</h2>
-        <p class="q-desc" data-i18n="formDesc">هنراجع التفاصيل ونقولك إيه المناسب لمشروعك. لسه الطلب ما اتبعتش.</p>
+      <!-- ============ LOADING ============ -->
+      <section class="view loading" id="view-loading" aria-live="polite">
+        <div class="loading-inner">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <h2 class="load-title"><span data-i18n="analyzing">بنجهّز طلبك</span></h2>
+          <p class="load-sub"><span data-i18n="buildingStrategy">لحظة واحدة</span> — <span id="loadBiz"></span></p>
+          <ul class="load-steps" id="loadSteps"></ul>
+        </div>
+      </section>
 
-        <form id="businessForm" style="display: flex; flex-direction: column; gap: 18px; margin-bottom: 24px;">
-          <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizName">اسم النشاط</label>
-            <input type="text" id="bizName" required style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: مطعم الكردي" />
-          </div>
-
-          <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblCustomerName">اسمك</label>
-            <input type="text" id="custName" maxlength="60" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: أحمد" />
-            <span class="saved-hint" data-i18n="customerNameHint">عشان نناديك باسمك في الرسالة الصوتية اللي هتوصلك</span>
-          </div>
-
-          <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizType">نوع النشاط</label>
-            <input type="text" id="bizType" readonly disabled style="width:100%; height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--border); background:var(--secondary); color:var(--muted); font-family:inherit; font-size:15px; cursor:not-allowed;" />
-          </div>
-
-          <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizPhone">رقم الموبايل</label>
-            <input type="tel" id="bizPhone" required style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: 01012345678" />
-            <span class="error-msg" id="phoneError" style="display: none; color: #b3261e; font-size: 13px; line-height: 1.6; margin-top: 4px;" data-i18n="errPhone">اكتب رقم موبايل مصري صح، زي 01012345678</span>
-          </div>
-
-          <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblBizEmail">الإيميل (اختياري)</label>
-            <input type="email" id="bizEmail" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: name@domain.com" />
-          </div>
-
-          <div class="brief-card">
-            <label class="brief-label" for="projectDescription" data-i18n="lblProjectDesc">احكيلي عن مشروعك من الأول للآخر</label>
-            <p class="brief-hint" data-i18n="projectDescHint">اكتب كل حاجة في دماغك: المشكلة اللي عندك، إيه اللي محتاجه بالظبط، فكرتك عن الشكل، وأي تفاصيل عن المشروع. الكلام ده هو اللي بنبني عليه تحليل طلبك، وهو اللي بيتبني عليه فويس نوت مخصوص باسمك هيوصلك بعد ما تبعت.</p>
-            <textarea id="projectDescription" maxlength="6000" class="brief-area" placeholder="مثال: عندي مطعم صغير في الكردي، المشكلة إن الناس بتسألني على المنيو في الواتساب طول اليوم ومش عارف أرد على الكل، وعايز موقع يعرض المنيو والأسعار ويستقبل الطلبات، وكمان يبين إننا مطعم نضيف ومحترم"></textarea>
-            <div class="brief-foot">
-              <span data-i18n="projectDescFoot">اكتب براحتك، كل ما كتبت أكتر كل ما التحليل والفويس يبقى أدق</span>
-              <span><bdi dir="ltr"><span id="briefCount">0</span> / 6000</bdi></span>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;">
-                <span data-i18n="lblBudgetRange">الميزانية (اختياري)</span>
-              </label>
-              <input type="text" id="budgetRange" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right; outline: none;" placeholder="مثال: 5000 جنيه" />
-            </div>
-
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblPreferredColors">ألوان تحبها (اختياري)</label>
-              <input type="text" id="preferredColors" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: أزرق وأبيض" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblTargetAudience">بتكلّم مين؟ (اختياري)</label>
-              <input type="text" id="targetAudience" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: شباب، أصحاب أعمال" />
-            </div>
-
-            <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblCompetitors">منافسينك (اختياري)</label>
-              <input type="text" id="competitors" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: منافس أ، منافس ب" />
-            </div>
-          </div>
-
-          <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <div style="display: flex; gap: 8px; align-items: center; cursor: pointer; user-select: none;">
-              <input type="checkbox" id="hasExistingWebsite" style="width: 16px; height: 16px; cursor: pointer;" />
-              <label for="hasExistingWebsite" style="font-size: 14px; font-weight: 500; cursor: pointer;" data-i18n="lblHasWebsite">عندي موقع بالفعل</label>
-            </div>
-            <div id="existingWebsiteUrlContainer" style="display: none; margin-top: 6px;">
-              <label for="existingWebsiteUrl" style="display:block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: #62584f;" data-i18n="lblWebsiteUrl">لينك الموقع</label>
-              <input type="text" id="existingWebsiteUrl" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: https://mybrand.com" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 8px; text-align: start;">
-            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblSocials">حساباتك على السوشيال (اختياري)</label>
-            
-            <div style="display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 0 12px;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-              <input type="text" id="bizInstagram" placeholder="اسم المستخدم أو الرابط" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
-            </div>
-
-            <div style="display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 0 12px;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
-              <input type="text" id="bizTiktok" placeholder="اسم المستخدم أو الرابط" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
-            </div>
-
-            <div style="display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 0 12px;">
-              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-              <input type="text" id="bizFacebook" placeholder="اسم المستخدم أو رابط الصفحة" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
-            </div>
-          </div>
-
-          <div class="quiz-actions" style="margin-top: 12px;">
-            <button type="submit" class="btn-primary" id="formSubmitBtn" data-i18n="submitForm">ابعت الطلب</button>
-            <button type="button" class="btn-secondary" id="formBackBtn" data-i18n="back">رجوع</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- LOADING -->
-    <section class="view loading" id="view-loading">
-      <div class="loading-inner">
-        <h2 class="load-title"><span data-i18n="analyzing">بنجهّز طلبك</span></h2>
-        <p class="load-sub"><span data-i18n="buildingStrategy">لحظة واحدة</span> — <span id="loadBiz"></span></p>
-        <ul class="load-steps" id="loadSteps"></ul>
-      </div>
-    </section>
-
+    </div>
   </main>
 
   <footer class="site-copyright" aria-label="حقوق النشر"><p class="site-copyright-owner"><bdi>© 2026 codo</bdi> — جميع الحقوق محفوظة.</p><p class="site-credit">فكرة البورتفوليو مستوحاة من <a href="https://linktr.ee/aiwahba44" target="_blank" rel="noopener noreferrer">Mohamed Wahba</a>.</p></footer>

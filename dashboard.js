@@ -8,6 +8,25 @@ const I18N = {
     pageTitle: "Your order",
     backToHomeText: "Home",
     homeLabel: "Home",
+    orderChipLabel: "Order",
+    orderNumber: "Order number",
+    orderDate: "Order date",
+    heroHi: "Hello",
+    heroSubPending: "We have the order for {{biz}} and we are preparing a tailored analysis of the business. It appears here on its own as soon as it is ready.",
+    heroSubReady: "The analysis for {{biz}} is ready below.",
+    heroSubPlain: "Your order is with us. We are preparing a tailored analysis of your business; it appears here on its own as soon as it is ready.",
+    stepReceived: "Order received",
+    stepAnalyzed: "Analysis ready",
+    stepAgreed: "Agreed",
+    stepBuilding: "In progress",
+    readAnalysis: "Read the analysis",
+    metricOutOf: "out of 100",
+    metricPercent: "%",
+    helpTitle: "Need anything?",
+    helpBody: "We are here. Message us on WhatsApp any time with your order number and we will get back to you quickly.",
+    briefAudioBadge: "Your brief",
+    briefAudioTitle: "Your voice brief",
+    briefAudioIntro: "This is the brief you recorded, exactly as it reached us. Play it again whenever you like.",
     statusTitle: "Order status",
     liveUpdates: "Updates by itself",
     businessDetails: "Your business",
@@ -76,6 +95,25 @@ const I18N = {
     pageTitle: "تحليل طلبك",
     backToHomeText: "الرئيسية",
     homeLabel: "الرئيسية",
+    orderChipLabel: "طلب",
+    orderNumber: "رقم الطلب",
+    orderDate: "تاريخ الطلب",
+    heroHi: "أهلاً",
+    heroSubPending: "طلب «{{biz}}» وصلنا، وبنجهّز لك تحليل مخصوص لنشاطك. هيظهر هنا لوحده أول ما يخلص.",
+    heroSubReady: "تحليل «{{biz}}» جاهز، شوفه تحت.",
+    heroSubPlain: "طلبك عندنا. بنجهّز لك تحليل مخصوص لنشاطك، وهيظهر هنا لوحده أول ما يخلص.",
+    stepReceived: "طلبك وصل",
+    stepAnalyzed: "التحليل جاهز",
+    stepAgreed: "اتفقنا",
+    stepBuilding: "بننفّذ",
+    readAnalysis: "شوف التحليل",
+    metricOutOf: "من 100",
+    metricPercent: "%",
+    helpTitle: "محتاج حاجة؟",
+    helpBody: "إحنا موجودين. كلّمنا على واتساب في أي وقت وابعت رقم طلبك، وهنرد عليك بسرعة.",
+    briefAudioBadge: "بريفك",
+    briefAudioTitle: "تسجيلك الصوتي",
+    briefAudioIntro: "ده البريف اللي سجلته بصوتك، وصلنا زي ما هو. اسمعه تاني لو حابب.",
     statusTitle: "حالة طلبك",
     liveUpdates: "بيتحدّث لوحده",
     businessDetails: "بيانات نشاطك",
@@ -238,9 +276,11 @@ function setLanguage(lang) {
   lastAnnouncedStatus = "";
 
   if (orderData) {
+    renderHero();
     renderOrderInfo();
     renderAnalysisData();
     renderVoice();
+    renderBriefAudio();
     updateStatusWidget(orderData.status);
   }
 }
@@ -249,7 +289,7 @@ function setLanguage(lang) {
 function initTheme() {
   const themeToggle = $("themeToggle");
   if (!themeToggle) return;
-  const storedTheme = localStorage.getItem("theme") || "light";
+  const storedTheme = localStorage.getItem("theme") || "dark";
   document.documentElement.classList.toggle("dark", storedTheme === "dark");
   themeToggle.addEventListener("click", () => {
     const isDark = document.documentElement.classList.toggle("dark");
@@ -337,9 +377,11 @@ async function fetchOrder() {
   if (signature !== lastSignature) {
     lastSignature = signature;
     updateStatusWidget(orderData.status);
+    renderHero();
     renderOrderInfo();
     renderAnalysisData();
     renderVoice();
+    renderBriefAudio();
   } else {
     updateStatusWidget(orderData.status);
   }
@@ -379,6 +421,98 @@ function updateStatusWidget(status) {
 }
 
 // ===== business details =====
+// ===== hero: greeting, order meta, stage =====
+// Which stepper stage each status belongs to. "rejected"/"suspended" stop at the
+// analysis stage because that is as far as the order actually got.
+const STEP_FOR_STATUS = {
+  pending_analysis: 0, pending: 0,
+  analyzed: 1, suspended: 1, rejected: 1,
+  approved: 2
+};
+
+function formatOrderDate(value) {
+  if (!value) return "";
+  const raw = String(value).trim();
+  const iso = raw.indexOf("T") > -1 ? raw : raw.replace(" ", "T");
+  const date = new Date(iso);
+  if (isNaN(date.getTime())) return raw;
+  try {
+    return new Intl.DateTimeFormat(currentLang === "ar" ? "ar-EG" : "en-GB", {
+      day: "numeric", month: "long", year: "numeric"
+    }).format(date);
+  } catch (err) {
+    return raw;
+  }
+}
+
+function renderHero() {
+  if (!orderData) return;
+  const id = orderData.id ? String(orderData.id) : "";
+  const name = String(orderData.customer_name || "").trim();
+  const biz = String(orderData.business_name || "").trim();
+  const dict = I18N[currentLang];
+
+  const chip = $("orderChip");
+  const chipId = $("orderChipId");
+  if (chip && chipId) {
+    chipId.textContent = id ? `#${id}` : "";
+    chip.hidden = !id;
+  }
+
+  const heroName = $("heroName");
+  if (heroName) heroName.textContent = name;
+
+  const heroSub = $("heroSub");
+  if (heroSub) {
+    const ready = Boolean(orderData.analysis);
+    let text;
+    if (biz) text = (ready ? dict.heroSubReady : dict.heroSubPending).replace("{{biz}}", biz);
+    else text = dict.heroSubPlain;
+    heroSub.textContent = text;
+  }
+
+  const dateEl = $("heroDate");
+  const dateText = formatOrderDate(orderData.created_at);
+  if (dateEl) dateEl.textContent = dateText;
+
+  const statusId = $("statusOrderId");
+  if (statusId) statusId.textContent = id ? `#${id}` : dict.emptyDash;
+  const statusDate = $("statusOrderDate");
+  if (statusDate) statusDate.textContent = dateText || dict.emptyDash;
+  const statusBiz = $("statusBizName");
+  if (statusBiz) statusBiz.textContent = biz || dict.emptyDash;
+
+  // The stepper is the one place that says how far the order got, without words.
+  const stage = STEP_FOR_STATUS[orderData.status] !== undefined ? STEP_FOR_STATUS[orderData.status] : 0;
+  const steps = document.querySelectorAll("#stepper .step");
+  steps.forEach((step) => {
+    const index = Number(step.getAttribute("data-step"));
+    step.classList.toggle("is-done", index < stage);
+    step.classList.toggle("is-current", index === stage);
+    step.setAttribute("aria-current", index === stage ? "step" : "false");
+  });
+
+  // WhatsApp keeps the order number in the first message, so we never ask twice.
+  const wa = $("heroWa");
+  if (wa && id) {
+    wa.href = `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(dict.waRef + id)}`;
+  }
+}
+
+// The brief the client recorded on the order form, when there is one.
+function renderBriefAudio() {
+  const card = $("briefAudioCard");
+  if (!card) return;
+  const meta = orderData && orderData.brief_audio ? orderData.brief_audio : null;
+  const ready = Boolean(meta && meta.status === "ready");
+  card.hidden = !ready;
+  if (!ready) return;
+  const audio = $("briefAudioPlayer");
+  if (audio && !audio.getAttribute("src")) {
+    audio.src = `/api/order/${encodeURIComponent(orderId)}/brief-audio${voiceQuery()}`;
+  }
+}
+
 function setRow(rowId, value, translate) {
   const row = $(rowId);
   if (!row) return false;
@@ -595,7 +729,8 @@ function setMetric(cardId, valueId, barId, value, suffix) {
 
 function showPendingNotice() {
   let el = $("analysisPendingNotice");
-  const host = document.querySelector("main.dash-container") || document.body;
+  // It belongs where the analysis would be, not above the greeting.
+  const host = document.querySelector(".dash-main") || document.querySelector("main.dash-container") || document.body;
   if (!el) {
     el = document.createElement("p");
     el.id = "analysisPendingNotice";
