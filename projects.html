@@ -18,6 +18,7 @@
   .top a.back:hover{background:#ffffff10}
   .brandline{display:flex;align-items:center;gap:10px;font-family:bricolage,thmanyahSans,sans-serif;font-weight:600;font-size:15px;letter-spacing:.01em}
   .brandline img{width:26px;height:26px}
+  .greet-l2{display:block}
   .greet{font-family:thmanyahDisplay,Georgia,serif;font-weight:700;line-height:1.4;letter-spacing:0;
     font-size:clamp(28px,4.4vw,48px);max-width:860px;margin:0 0 10px}
   .sub{font-size:clamp(14px,1.5vw,17px);color:var(--muted);margin:16px 0 clamp(26px,4vw,44px);line-height:1.7}
@@ -42,6 +43,7 @@
     .card,.card:nth-last-child(-n+2){grid-column:auto}
   }
   @media (max-width:600px){
+    .greet-l2{display:inline}
     .grid{grid-template-columns:minmax(0,1fr)}
     .wrap{padding:20px 16px 56px}
     .greet{font-size:clamp(26px,8vw,34px)}
@@ -57,7 +59,7 @@
     <span class="brandline"><img src="./brand/dragon-mark.webp" alt=""/>codo</span>
   </div>
 
-  <h1 class="greet">أهلًا بيك. دي المشاريع اللي اشتغلنا عليها، واحد واحد.</h1>
+  <h1 class="greet">أهلًا بيك. دي المشاريع اللي اشتغلنا عليها، <span class="greet-l2">واحد واحد.</span></h1>
   <p class="sub">كل مشروع بدأ بفكرة من صاحب نشاط، وطلع موقع شغّال. اضغط على أي مشروع تشوفه.</p>
 
   <div class="grid">
