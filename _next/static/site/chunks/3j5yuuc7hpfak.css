@@ -371,3 +371,21 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 .why-wait-question{margin:0 auto!important}
 .why-wait-statement{position:relative!important;inset:auto!important;display:block!important;padding:36px 0 0!important;opacity:1!important;visibility:visible!important}
 @media (max-width:767px){.why-wait-mark{opacity:.5!important}.why-wait-mark-three{opacity:.41!important}}
+/* cards gated as whole cards, so no card text shares the rows' stretch */
+.brand-capability{transition:opacity .3s ease-out!important}
+/* floating icons kept clear of the كلّمني line at rest */
+.floating-brands{height:44%!important;bottom:auto!important}
+@media (max-width:767px){.floating-brands{height:23%!important}}
+.floating-brands{top:0!important;bottom:auto!important;height:40%!important;overflow:hidden!important;inset:0 0 auto 0!important}
+@media (max-width:767px){.floating-brands{height:20%!important}}
+/* marks matched to the original build */
+.why-wait-mark{opacity:.025!important}
+.why-wait-mark-three{opacity:.025!important}
+@media (max-width:767px){.why-wait-mark{opacity:.055!important}.why-wait-mark-three{opacity:.035!important}
+ .brand-story-sequence{height:340svh!important}}
+@media (max-width:767px){
+ .why-wait-statement{padding-top:72px!important}
+ .why-wait-question{line-height:1.5!important}
+ .why-wait-statement h3{font-size:clamp(24px,6.4vw,34px)!important;line-height:1.75!important}
+ .why-wait-call-word{display:inline-block!important}
+}
