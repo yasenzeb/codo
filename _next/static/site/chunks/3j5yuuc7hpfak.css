@@ -79,9 +79,9 @@ html .brand-questions-panel{direction:ltr}
 /* the projects button sits on the folder card itself, under its bottom-left corner,
    so it is next to the folder at every width instead of drifting to the row corner */
 .hero-folder-slot{position:relative}
-.hero-folder-slot .hero-projects-cta{inset-inline-start:14px;right:auto;left:14px;bottom:-16px;z-index:6}
+.hero-folder-slot .hero-projects-cta{inset-inline-start:14px;right:auto;left:14px;bottom:14px;z-index:6}
 @media (max-width:767px){
-  .hero-folder-slot .hero-projects-cta{left:12px;bottom:-16px}
+  .hero-folder-slot .hero-projects-cta{left:12px;bottom:12px}
 }
 
 /* ---- deck legibility, 14 Dec 2026 ----
@@ -93,3 +93,15 @@ html .brand-questions-panel{direction:ltr}
 .hero-folder-row .gf-sheet--art .gf-sheet-meta{display:none}
 /* the folder's own meta line, same 13px/500 the projects page pills use */
 .hero-folder-row .gf-meta{font-size:13px;font-weight:500}
+
+/* ---- closed folder reads as one deliberate stack, 14 Dec 2026 ----
+   The resting card had a random offset and a random tilt on every sheet, so the
+   edges peeking out of the pocket looked scattered. They now share one tilt and an
+   even stagger, with the top of the stack flush to the card's own top edge. The open
+   fan keeps its own offsets. */
+.hero-folder-row .hero-glass-folder:not([data-open]):not(:hover){
+  --gf-hinge:0deg;--gf-lift:-4px;--gf-stack:9px;--gf-spread:0px;--gf-fan:0deg;
+}
+.hero-folder-row .hero-glass-folder:not([data-open]):not(:hover) .gf-sheet{
+  --gf-jx:0px!important;--gf-jr:-2deg!important;
+}
