@@ -395,3 +395,52 @@ def build(order):
         "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
     return meta, audio, mime
+
+
+# --------------------------------------------------------------------------- diagnostics
+SAMPLE = "أزيك يا أحمد، أنا من كودو، قريت طلبك وعايز أقولك إحنا فهمنا إيه."
+
+
+def diagnose():
+    """What each engine actually answers, for the admin panel. Never shown to a customer."""
+    report = {
+        "key": bool(api_key()),
+        "text_model": text_model(),
+        "tts_model": tts_model(),
+        "voice": tts_voice(),
+    }
+    try:
+        script = script_from_gemini({"business_name": "مطعم", "customer_name": "أحمد",
+                                     "project_description": "عايز موقع يعرض المنيو"})
+        report["text"] = {"ok": True, "chars": len(script)}
+    except Exception as exc:
+        report["text"] = {"ok": False, "error": str(exc)[:400]}
+
+    key = api_key()
+    if key:
+        body = {
+            "model": tts_model(),
+            "input": [{"type": "user_input", "content": [{"type": "text", "text": SAMPLE,
+                        "annotations": [{"type": "speech_metadata", "style": VOICE_STYLE}]}]}],
+            "response_format": {"type": "audio", "mime_type": "audio/wav"},
+            "generation_config": {"speech_config": [{"voice": tts_voice()}]},
+        }
+        try:
+            res = requests.post(INTERACTIONS_URL, json=body,
+                                headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                                timeout=60)
+            report["interactions"] = {"status": res.status_code, "body": res.text[:500]}
+        except Exception as exc:
+            report["interactions"] = {"error": str(exc)[:300]}
+        payload = {
+            "contents": [{"parts": [{"text": SAMPLE}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": tts_voice()}}}},
+        }
+        try:
+            res = requests.post("%s?key=%s" % (GENERATE_URL % LEGACY_TTS_MODEL, key), json=payload,
+                                headers={"Content-Type": "application/json"}, timeout=60)
+            report["legacy"] = {"status": res.status_code, "body": res.text[:500]}
+        except Exception as exc:
+            report["legacy"] = {"error": str(exc)[:300]}
+    return report

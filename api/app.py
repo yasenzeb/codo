@@ -917,6 +917,20 @@ def order_voice_audio(order_id):
     return _audio_response(data, stored.get("mime") or "audio/mpeg", order_id)
 
 
+@app.route("/api/admin/voice-diagnostics", methods=["GET"])
+def admin_voice_diagnostics():
+    """Admin only: what the text model and the TTS engines answer right now."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    if voice_note is None:
+        return jsonify({"ok": False, "error": "voice module missing"}), 500
+    try:
+        return jsonify({"ok": True, "report": voice_note.diagnose()})
+    except Exception as exc:
+        return jsonify({"ok": False, "error": type(exc).__name__}), 500
+
+
 @app.route("/api/admin/orders/<order_id>/voice", methods=["POST"])
 def admin_rebuild_voice(order_id):
     """Re-record the voice note, e.g. after fixing what the customer wrote."""
