@@ -109,3 +109,5 @@ html .brand-questions-panel{direction:ltr}
   /* the phone card is taller, so the same flush-to-the-top stack needs a bigger lift */
   .hero-folder-row .hero-glass-folder:not([data-open]):not(:hover){--gf-lift:-83px}
 }
+
+.site-copyright .site-copyright-owner{display:block}
