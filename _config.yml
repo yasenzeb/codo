@@ -1,6 +1,5 @@
 # GitHub Pages: never publish internal notes or generated .md->.html.
-# NOTE: keep these entries exact. A bare "office" also excludes office.html
-# and office-*/ paths, which are public pages.
+# NOTE: keep these entries exact. A bare "office" also excludes office-*/ paths.
 exclude:
   - company
   - codo-training

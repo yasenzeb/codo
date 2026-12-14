@@ -26,10 +26,6 @@
       "use": "@vercel/static"
     },
     {
-      "src": "office.html",
-      "use": "@vercel/static"
-    },
-    {
       "src": "*.css",
       "use": "@vercel/static"
     },
@@ -56,27 +52,9 @@
     {
       "src": "audio/**",
       "use": "@vercel/static"
-    },
-    {
-      "src": "office-9k2m7x4q/**",
-      "use": "@vercel/static"
     }
   ],
   "routes": [
-    {
-      "src": "/office-9k2m7x4q/(.*)",
-      "dest": "/office-9k2m7x4q/$1",
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
-    },
-    {
-      "src": "/office.html",
-      "dest": "/office.html",
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
-    },
     {
       "src": "/api/(.*)",
       "dest": "api/app.py",
