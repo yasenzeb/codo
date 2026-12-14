@@ -151,7 +151,7 @@ function setLanguage(lang) {
 // Theme Toggle (Light / Dark)
 function initTheme() {
   const themeToggle = document.getElementById("themeToggle");
-  const storedTheme = localStorage.getItem("theme") || "dark"; // Default to dark for premium look
+  const storedTheme = localStorage.getItem("theme") || "light"; // dark only restyles the cards, so light is the safe default
   
   if (storedTheme === "dark") {
     document.documentElement.classList.add("dark");

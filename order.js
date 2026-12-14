@@ -490,7 +490,7 @@ function showOrderFallback(payload, reason) {
   const inner = formView.querySelector(".quiz-inner") || formView;
   inner.innerHTML =
     '<h2 class="q-title" style="margin-bottom:12px;">ابعتلنا طلبك على واتساب</h2>' +
-    '<p class="q-desc" style="margin-bottom:18px;">الاستقبال الأونلاين مش متاح دلوقتي، بس بياناتك محفوظة هنا — دوس الزرار وابعتلنا نفس التفاصيل على واتساب وهنرد عليك فوراً.</p>' +
+    '<p class="q-desc" style="margin-bottom:18px;">الاستقبال الأونلاين مش شغّال دلوقتي، وبياناتك اللي كتبتها مش محفوظة عندنا. دوس الزرار وابعتلنا نفس التفاصيل زي ما كتبتها على واتساب وهنرد عليك فوراً.</p>' +
     '<a href="' + wa + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px;border-radius:12px;background:#241d19;color:#faf9f6;font-weight:600;text-decoration:none;">ابعت الطلب على واتساب</a>';
 }
 
