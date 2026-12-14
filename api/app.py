@@ -31,7 +31,15 @@ except ImportError:
         sys.path.append(os.path.dirname(os.path.abspath(__file__)))
         from ai_analyzer import analyze_business
 
-APP_VERSION = "2026-12-13-security"
+try:
+    from api import voice_note
+except ImportError:
+    try:
+        import voice_note
+    except ImportError:
+        voice_note = None
+
+APP_VERSION = "2026-12-14-voice-note"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
@@ -469,6 +477,7 @@ def parse_order_payload(data):
     business_name = clean(data.get("business_name"), 120)
     if len(business_name) < 2:
         return None, "Business name is required"
+    customer_name = clean(data.get("customer_name"), 60)
     phone = clean(data.get("phone"), 20).replace(" ", "")
     if not EGYPT_PHONE.match(phone):
         return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
@@ -495,12 +504,14 @@ def parse_order_payload(data):
 
     payload = {
         "business_name": business_name,
+        "customer_name": customer_name,
         "business_type": clean(data.get("business_type"), 80),
+        "business_type_ar": clean(data.get("business_type_ar"), 80),
         "phone": phone,
         "email": email,
         "socials": socials,
         "answers": answers,
-        "project_description": clean(data.get("project_description"), 2000),
+        "project_description": clean(data.get("project_description"), 6000),
         "budget_range": clean(data.get("budget_range"), 80),
         "target_audience": clean(data.get("target_audience"), 200),
         "competitors": clean(data.get("competitors"), 500),
@@ -707,6 +718,7 @@ def submit_order():
         "analysis": None,
         "analysis_draft": None,
         "analysis_updated_at": None,
+        "voice": None,
         "user_chat_id": None,
     })
 
@@ -742,10 +754,11 @@ def order_for_reader(order_id):
 
 
 CUSTOMER_FIELDS = (
-    "id", "business_name", "business_type", "phone", "email", "socials",
+    "id", "business_name", "customer_name", "business_type", "phone", "email", "socials",
     "project_description", "budget_range", "target_audience", "competitors",
     "preferred_colors", "has_existing_website", "existing_website_url",
     "status", "payment_status", "created_at", "analysis", "analysis_updated_at",
+    "voice",
 )
 UNQUOTED_COST = "لم تحدد بعد"
 
@@ -753,6 +766,12 @@ UNQUOTED_COST = "لم تحدد بعد"
 def customer_order_view(order):
     """The fields a customer may read through their own dashboard link, and nothing else."""
     view = {k: order.get(k) for k in CUSTOMER_FIELDS if k in order}
+    # The voice note's metadata only: the audio itself never travels in this payload.
+    voice = view.get("voice")
+    if isinstance(voice, dict):
+        view["voice"] = {k: v for k, v in voice.items() if k != "data"}
+    else:
+        view["voice"] = None
     # The analysis belongs to the customer once it exists: approving the order must
     # not take away the thing they were reading.
     if not view.get("analysis"):
@@ -774,6 +793,146 @@ def get_order(order_id):
     if not is_admin():
         order = customer_order_view(order)
     return jsonify({"ok": True, "order": order})
+
+
+# --------------------------------------------------------------------------- voice note
+def _voice_key(order_id):
+    return "voice:%s" % order_id
+
+
+def _stored_voice(order_id):
+    try:
+        stored = Store.get(_voice_key(order_id))
+    except StoreNotConfigured:
+        return None
+    return stored if isinstance(stored, dict) and stored.get("data") else None
+
+
+def _generate_voice(order, order_id):
+    """Build the voice note once and keep it under the order's own key."""
+    if voice_note is None:
+        raise RuntimeError("voice module missing")
+    meta, audio, mime = voice_note.build(order)
+    Store.set(_voice_key(order_id), {
+        "mime": mime,
+        "data": base64.b64encode(audio).decode("ascii"),
+        "created_at": meta["created_at"],
+    })
+    order["voice"] = meta
+    DB.save_order(order_id, order)
+    return meta
+
+
+def _audio_response(data, mime, order_id):
+    """Byte-range aware audio response. Safari asks for ranges before it plays media."""
+    total = len(data)
+    start, end = 0, total - 1
+    status = 200
+    match = re.match(r"^bytes=(\d*)-(\d*)$", (request.headers.get("Range") or "").strip())
+    if match and total:
+        first, last = match.group(1), match.group(2)
+        if first:
+            start = int(first)
+            end = int(last) if last else total - 1
+        elif last:
+            start = max(0, total - int(last))
+        end = min(end, total - 1)
+        if start >= total or end < start:
+            resp = make_response("", 416)
+            resp.headers["Content-Range"] = "bytes */%d" % total
+            return resp
+        status = 206
+    chunk = data[start:end + 1] if status == 206 else data
+    resp = make_response(chunk, status)
+    resp.headers["Content-Type"] = mime
+    resp.headers["Content-Length"] = str(len(chunk))
+    resp.headers["Accept-Ranges"] = "bytes"
+    resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+    resp.headers["X-Robots-Tag"] = "noindex"
+    if status == 206:
+        resp.headers["Content-Range"] = "bytes %d-%d/%d" % (start, end, total)
+    return resp
+
+
+@app.route("/api/order/<order_id>/voice/status", methods=["GET"])
+def order_voice_status(order_id):
+    """Ask whether this order's voice note is ready, and build it if it is not yet."""
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = order_for_reader(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not Store.configured():
+        return jsonify({"ok": False, "status": "unavailable"}), 503
+
+    stored = _stored_voice(order_id)
+    if not stored:
+        if not rate_limit("voice", order_id, 6, 3600):
+            return jsonify({"ok": False, "status": "busy"}), 429
+        lock = "voice_lock:%s" % order_id
+        try:
+            got_lock = Store.set_nx(lock, int(time.time()))
+        except Exception:
+            got_lock = False
+        if not got_lock:
+            # Another tab is already building it; the page just asks again shortly.
+            return jsonify({"ok": True, "status": "generating"}), 202
+        try:
+            Store.expire(lock, 240)
+            meta = _generate_voice(order, order_id)
+        except Exception as exc:
+            app.logger.warning("voice note failed for %s: %s", order_id, exc)
+            try:
+                Store.delete(lock)
+            except Exception:
+                pass
+            return jsonify({"ok": False, "status": "unavailable"}), 503
+        finally:
+            try:
+                Store.delete(lock)
+            except Exception:
+                pass
+        return jsonify({"ok": True, "status": "ready", "voice": meta})
+
+    meta = order.get("voice") if isinstance(order.get("voice"), dict) else {}
+    if meta.get("status") != "ready":
+        meta = {"status": "ready", "duration": 0, "created_at": stored.get("created_at")}
+    return jsonify({"ok": True, "status": "ready", "voice": meta})
+
+
+@app.route("/api/order/<order_id>/voice", methods=["GET"])
+def order_voice_audio(order_id):
+    """The audio itself: only for the order's own token link, or the admin session."""
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not order_for_reader(order_id):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    stored = _stored_voice(order_id)
+    if not stored:
+        return jsonify({"ok": False, "status": "not_ready"}), 404
+    try:
+        data = base64.b64decode(stored["data"])
+    except Exception:
+        return jsonify({"ok": False, "status": "not_ready"}), 404
+    return _audio_response(data, stored.get("mime") or "audio/mpeg", order_id)
+
+
+@app.route("/api/admin/orders/<order_id>/voice", methods=["POST"])
+def admin_rebuild_voice(order_id):
+    """Re-record the voice note, e.g. after fixing what the customer wrote."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    try:
+        # Build first: a failed rebuild must not take away the voice note that already works.
+        meta = _generate_voice(order, order_id)
+    except Exception as exc:
+        app.logger.warning("voice rebuild failed for %s: %s", order_id, exc)
+        return jsonify({"ok": False, "error": "voice_unavailable"}), 503
+    return jsonify({"ok": True, "voice": meta})
 
 
 def clean_str(value, limit):
@@ -1063,6 +1222,11 @@ def delete_order_api(order_id):
     if not DB.get_order(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     DB.delete_order(order_id)
+    # The voice note is its own key: deleting the order must not leave the audio behind.
+    try:
+        Store.delete("voice:%s" % order_id)
+    except Exception:
+        pass
     return jsonify({"ok": True, "message": "Order deleted"})
 
 

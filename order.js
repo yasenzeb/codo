@@ -34,7 +34,11 @@ const I18N = {
     submitForm: "Send my request",
     trackOrder: "Track My Current Order",
     // Additional fields
-    lblProjectDesc: "Project Description (Optional)",
+    lblProjectDesc: "Tell me about your project, start to finish",
+    projectDescHint: "Write everything on your mind: the problem you have, exactly what you need, how you picture it, and any detail about the project. This is what your analysis is built from, and what the personal voice note with your name is built from after you send.",
+    projectDescFoot: "Write freely. The more you write, the sharper the analysis and the voice note.",
+    lblCustomerName: "Your name",
+    customerNameHint: "So we can greet you by name in the voice note",
     lblBudgetRange: "Budget Range (Optional)",
     lblPreferredColors: "Preferred Colors (Optional)",
     lblTargetAudience: "Target Audience (Optional)",
@@ -72,7 +76,11 @@ const I18N = {
     submitForm: "ابعت الطلب",
     trackOrder: "تابع طلبي الحالي",
     // Additional fields
-    lblProjectDesc: "احكيلي عن المشروع (اختياري)",
+    lblProjectDesc: "احكيلي عن مشروعك من الأول للآخر",
+    projectDescHint: "اكتب كل حاجة في دماغك: المشكلة اللي عندك، إيه اللي محتاجه بالظبط، فكرتك عن الشكل، وأي تفاصيل عن المشروع. الكلام ده هو اللي بنبني عليه تحليل طلبك، وهو اللي بيتبني عليه فويس نوت مخصوص باسمك هيوصلك بعد ما تبعت.",
+    projectDescFoot: "اكتب براحتك، كل ما كتبت أكتر كل ما التحليل والفويس يبقى أدق",
+    lblCustomerName: "اسمك",
+    customerNameHint: "عشان نناديك باسمك في الرسالة الصوتية اللي هتوصلك",
     lblBudgetRange: "الميزانية (اختياري)",
     lblPreferredColors: "ألوان تحبها (اختياري)",
     lblTargetAudience: "بتكلّم مين؟ (اختياري)",
@@ -132,14 +140,14 @@ const TOTAL_STEPS = state.total + 1;
 
 // ===== draft: answers survive leaving the page and coming back =====
 const DRAFT_KEY = "codo_order_draft";
-const DRAFT_FIELDS = ["bizName","bizPhone","bizEmail","projectDescription","budgetRange","preferredColors","targetAudience","competitors","existingWebsiteUrl","bizInstagram","bizTiktok","bizFacebook"];
+const DRAFT_FIELDS = ["bizName","custName","bizPhone","bizEmail","projectDescription","budgetRange","preferredColors","targetAudience","competitors","existingWebsiteUrl","bizInstagram","bizTiktok","bizFacebook"];
 
 function saveDraft(){
   try{
     const fields = {};
     DRAFT_FIELDS.forEach(id => {
       const el = document.getElementById(id);
-      if (el && el.value) fields[id] = el.value.slice(0, 2000);
+      if (el && el.value) fields[id] = el.value.slice(0, 6000);
     });
     const web = document.getElementById("hasExistingWebsite");
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
@@ -185,6 +193,7 @@ function setLang(lang){
   const instaInp = document.getElementById("bizInstagram");
   const tiktokInp = document.getElementById("bizTiktok");
   const fbInp = document.getElementById("bizFacebook");
+  const custNameInp = document.getElementById("custName");
   
   if (lang === "ar") {
     if (nameInp) nameInp.placeholder = "مثال: مطعمي المتميز";
@@ -193,10 +202,11 @@ function setLang(lang){
     if (instaInp) instaInp.placeholder = "اسم المستخدم أو الرابط";
     if (tiktokInp) tiktokInp.placeholder = "اسم المستخدم أو الرابط";
     if (fbInp) fbInp.placeholder = "اسم المستخدم أو رابط الصفحة";
-    const arPh = {projectDescription:"مثال: عايز موقع يعرض المنيو ويستقبل طلبات واتساب", budgetRange:"مثال: 5000 جنيه", preferredColors:"مثال: أزرق وأبيض", targetAudience:"مثال: شباب، أصحاب أعمال", competitors:"مثال: منافس أ، منافس ب", existingWebsiteUrl:"مثال: https://mybrand.com"};
+    const arPh = {custName:"مثال: أحمد", projectDescription:"مثال: عندي مطعم صغير في الكردي، المشكلة إن الناس بتسألني على المنيو في الواتساب طول اليوم ومش عارف أرد على الكل، وعايز موقع يعرض المنيو والأسعار ويستقبل الطلبات", budgetRange:"مثال: 5000 جنيه", preferredColors:"مثال: أزرق وأبيض", targetAudience:"مثال: شباب، أصحاب أعمال", competitors:"مثال: منافس أ، منافس ب", existingWebsiteUrl:"مثال: https://mybrand.com"};
     Object.keys(arPh).forEach(id=>{ const el=document.getElementById(id); if(el) el.placeholder = arPh[id]; });
   } else {
     if (nameInp) nameInp.placeholder = "e.g. My Awesome Brand";
+    if (custNameInp) custNameInp.placeholder = "e.g. Ahmed";
     if (phoneInp) phoneInp.placeholder = "e.g. 01012345678";
     if (emailInp) emailInp.placeholder = "e.g. name@domain.com";
     if (instaInp) instaInp.placeholder = "Instagram Username / URL";
@@ -460,6 +470,7 @@ businessForm.addEventListener("submit", async (e) => {
   const payload = {
     lang: state.lang,
     business_name: document.getElementById("bizName").value.trim(),
+    customer_name: (document.getElementById("custName") || {}).value ? document.getElementById("custName").value.trim() : "",
     business_type: bizTypeEn,
     business_type_ar: bizTypeAr,
     phone: phoneVal,
@@ -775,3 +786,15 @@ document.addEventListener("DOMContentLoaded", () => {
     lucide.createIcons();
   }
 });
+
+// ===== brief counter =====
+// The project brief is the field the analysis and the voice note are built from, so it
+// says how much has been written instead of leaving the customer guessing.
+(function briefCounter(){
+  const area = document.getElementById("projectDescription");
+  const out = document.getElementById("briefCount");
+  if (!area || !out) return;
+  const paint = () => { out.textContent = String(area.value.length); };
+  area.addEventListener("input", paint);
+  paint();
+})();

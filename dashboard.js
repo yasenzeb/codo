@@ -58,6 +58,13 @@ const I18N = {
     statusAnnounce: "Order status:",
     waRef: "My order number: ",
     pendingNotice: "We have your order and we are going through it and preparing the analysis. It shows up on this page on its own when it is ready; there is nothing you need to do.",
+    voiceTitle: "A voice note for you",
+    voiceBadge: "From codo",
+    voiceIntro: "We recorded this from what you wrote in your order. Listen to it first, then read the analysis.",
+    voiceLoading: "Recording your message now, one moment.",
+    voiceError: "The message is not ready right now.",
+    voiceRetry: "Try again",
+    voiceScriptToggle: "Read what the message says",
     optNoWebsite: "No site",
     emptyDash: "—"
   },
@@ -116,6 +123,13 @@ const I18N = {
     statusAnnounce: "حالة الطلب:",
     waRef: "رقم طلبي: ",
     pendingNotice: "طلبك وصلنا وبنراجعه ونجهّز التحليل. التحليل هيظهر على الصفحة دي لوحده أول ما يخلص، مش محتاج تعمل حاجة.",
+    voiceTitle: "رسالة صوتية باسمك",
+    voiceBadge: "من كودو",
+    voiceIntro: "الرسالة دي اتسجلت لك من كلامك إنت في الطلب. اسمعها الأول، وبعدها شوف التحليل.",
+    voiceLoading: "بنسجّل الرسالة دلوقتي، ثانية واحدة.",
+    voiceError: "الرسالة مش جاهزة دلوقتي.",
+    voiceRetry: "جرّب تاني",
+    voiceScriptToggle: "اقرا اللي اتقال في الرسالة",
     optNoWebsite: "مفيش موقع",
     emptyDash: "—"
   }
@@ -220,6 +234,7 @@ function setLanguage(lang) {
   if (orderData) {
     renderOrderInfo();
     renderAnalysisData();
+    renderVoice();
     updateStatusWidget(orderData.status);
   }
 }
@@ -318,6 +333,7 @@ async function fetchOrder() {
     updateStatusWidget(orderData.status);
     renderOrderInfo();
     renderAnalysisData();
+    renderVoice();
   } else {
     updateStatusWidget(orderData.status);
   }
@@ -456,6 +472,113 @@ function renderOrderInfo() {
   if (webShown) shown++;
 
   if (card) card.hidden = shown === 0;
+}
+
+// ===== voice note =====
+// The audio lives behind the order's own token link. This side only asks the server to
+// build it (first visit) and then hands the <audio> element that same token link.
+let voiceState = "idle"; // idle | loading | ready | error
+let voiceTries = 0;
+
+function voiceQuery() {
+  return accessToken ? `?t=${encodeURIComponent(accessToken)}` : "";
+}
+
+function voiceAudioUrl() {
+  return `/api/order/${encodeURIComponent(orderId)}/voice${voiceQuery()}`;
+}
+
+function setVoiceState(kind) {
+  const card = $("voiceCard");
+  const audio = $("voicePlayer");
+  const stateEl = $("voiceState");
+  const retry = $("voiceRetry");
+  if (!card) return;
+  card.hidden = false;
+  if (audio) audio.hidden = kind !== "ready";
+  if (stateEl) {
+    stateEl.hidden = kind === "ready";
+    stateEl.textContent = kind === "error" ? I18N[currentLang].voiceError
+      : kind === "loading" ? I18N[currentLang].voiceLoading : "";
+  }
+  if (retry) retry.hidden = kind !== "error";
+}
+
+async function loadVoice(force) {
+  if (!orderId) return;
+  if (!force && (voiceState === "loading" || voiceState === "ready")) return;
+  voiceState = "loading";
+  setVoiceState("loading");
+
+  let data = null;
+  try {
+    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/voice/status${voiceQuery()}`, {
+      credentials: "same-origin", cache: "no-store"
+    });
+    if (res.status === 404) { voiceState = "error"; setVoiceState("error"); return; }
+    data = await res.json().catch(() => null);
+  } catch (err) {
+    data = null;
+  }
+
+  if (data && data.status === "generating") {
+    voiceTries += 1;
+    voiceState = "idle";
+    if (voiceTries <= 15) { setTimeout(() => loadVoice(true), 4000); return; }
+    voiceState = "error";
+    setVoiceState("error");
+    return;
+  }
+
+  if (!data || !data.ok || data.status !== "ready") {
+    voiceState = "error";
+    setVoiceState("error");
+    return;
+  }
+
+  voiceTries = 0;
+  showVoiceScript(data.voice);
+  const audio = $("voicePlayer");
+  if (audio) {
+    audio.src = voiceAudioUrl();
+    audio.hidden = false;
+  }
+  voiceState = "ready";
+  setVoiceState("ready");
+}
+
+function showVoiceScript(voice) {
+  const box = $("voiceScriptBox");
+  const text = $("voiceScriptText");
+  const script = voice && typeof voice.script === "string" ? voice.script.trim() : "";
+  if (!box || !text) return;
+  text.textContent = script;
+  box.hidden = !script;
+}
+
+function renderVoice() {
+  const card = $("voiceCard");
+  if (!card) return;
+  const meta = orderData && orderData.voice ? orderData.voice : null;
+  card.hidden = false;
+  showVoiceScript(meta);
+  if (meta && meta.status === "ready") {
+    const audio = $("voicePlayer");
+    if (audio && !audio.getAttribute("src")) {
+      audio.src = voiceAudioUrl();
+      audio.hidden = false;
+    }
+    voiceState = "ready";
+    setVoiceState("ready");
+    return;
+  }
+  if (voiceState === "idle") loadVoice();
+}
+
+function retryVoice() {
+  voiceTries = 0;
+  voiceState = "idle";
+  loadVoice(true);
 }
 
 // ===== analysis =====
@@ -721,6 +844,9 @@ document.addEventListener("DOMContentLoaded", () => {
       fetchOrder();
     });
   }
+
+  const voiceRetry = $("voiceRetry");
+  if (voiceRetry) voiceRetry.addEventListener("click", retryVoice);
 
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !stopped) fetchOrder();

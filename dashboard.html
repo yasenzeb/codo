@@ -14,12 +14,21 @@
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .dash-notice{grid-column:1 / -1;margin:0;padding:20px 22px;border:1px solid hsl(var(--border));border-radius:1.25rem;background:hsl(var(--card));color:hsl(var(--foreground));font-size:15px;line-height:1.8;text-align:center;box-shadow:0 1px 2px rgba(29,29,31,.04),0 12px 32px rgba(29,29,31,.05)}
 .dash-notice-actions{margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* The voice note comes first: it is the first thing the client hears from us. */
+.voice-card .header-with-badge{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.voice-intro{margin:0 0 14px;font-size:14.5px;line-height:1.8;color:hsl(var(--foreground))}
+.voice-card audio{width:100%;height:44px;border-radius:100px;display:block;background:hsl(var(--secondary))}
+.voice-state{margin:10px 0 0;font-size:13.5px;line-height:1.7;color:hsl(var(--muted-foreground))}
+.voice-retry{margin-top:10px;height:38px;padding:0 18px;border-radius:100px;border:1px solid hsl(var(--border));background:hsl(var(--card));color:hsl(var(--foreground));font-family:inherit;font-size:13.5px;cursor:pointer}
+.voice-retry:hover{background:hsl(var(--secondary))}
+.voice-script{margin-top:14px;border-top:1px solid hsl(var(--border));padding-top:12px}
+.voice-script summary{cursor:pointer;font-size:13.5px;line-height:1.7;color:hsl(var(--muted-foreground))}
+.voice-script p{margin:10px 0 0;font-size:14px;line-height:1.9;color:hsl(var(--foreground));white-space:pre-wrap}
 .dash-home-arrow{font-size:13px}
 .saved-hint{margin:0;font-size:13px;line-height:1.7;color:hsl(var(--muted-foreground))}
 .next-step-text{margin:0 0 4px;font-size:14.5px;line-height:1.8;color:hsl(var(--foreground))}
 /* state badges that the shared sheet has no colour for */
-.status-badge.pending_analysis{background-color:hsl(214 95% 94%);color:hsl(214 70% 32%);border-color:hsl(214 70% 32% / .2)}
-.status-badge.analyzed{background-color:hsl(143 52% 94%);color:hsl(146 60% 22%);border-color:hsl(146 60% 22% / .2)}
+.status-badge.pending_analysis{background-color:hsl(214 95% 94%);color:hsl(214 70% 32%);border-color:hsl(214 70% 32% / .2)}.status-badge.analyzed{background-color:hsl(143 52% 94%);color:hsl(146 60% 22%);border-color:hsl(146 60% 22% / .2)}
 .status-badge.approved{background-color:hsl(146 60% 22%);color:#fff;border-color:hsl(146 60% 22%)}
 .metric-value bdi,.info-val bdi{unicode-bidi:isolate}
 /* Same call as the order page: on a phone the icon row is dropped rather than crowded,
@@ -124,6 +133,25 @@
     </div>
 
     <div class="dash-content">
+
+      <div class="card voice-card" id="voiceCard" hidden>
+        <div class="card-header">
+          <div class="header-with-badge">
+            <span class="badge" data-i18n="voiceBadge">من كودو</span>
+            <h2 class="card-title" data-i18n="voiceTitle">رسالة صوتية باسمك</h2>
+          </div>
+        </div>
+        <div class="card-content">
+          <p class="voice-intro" data-i18n="voiceIntro">الرسالة دي اتسجلت لك من كلامك إنت في الطلب. اسمعها الأول، وبعدها شوف التحليل.</p>
+          <audio id="voicePlayer" controls preload="metadata" hidden></audio>
+          <p class="voice-state" id="voiceState" hidden></p>
+          <button type="button" class="voice-retry" id="voiceRetry" hidden data-i18n="voiceRetry">جرّب تاني</button>
+          <details class="voice-script" id="voiceScriptBox" hidden>
+            <summary data-i18n="voiceScriptToggle">اقرا اللي اتقال في الرسالة</summary>
+            <p id="voiceScriptText"></p>
+          </details>
+        </div>
+      </div>
 
       <div class="metrics-grid" id="metricsGrid" hidden>
         <div class="metric-card" id="scoreCard" hidden>

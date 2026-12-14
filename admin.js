@@ -200,6 +200,61 @@ function renderAnalysis(order) {
   if (extra.children.length) bodyEl.appendChild(extra);
 }
 
+// The voice note the customer hears, with a way to re-record it after fixing the order.
+function renderVoiceAdmin(o) {
+  const old = $("adminVoiceBlock");
+  if (old) old.remove();
+  const block = document.createElement("div");
+  block.id = "adminVoiceBlock";
+  block.style.cssText = "margin:18px 0 0; padding:14px; border:1px solid rgba(0,0,0,.14); border-radius:12px; text-align:start;";
+  const title = document.createElement("p");
+  title.textContent = "الفويس اللي العميل بيسمعه";
+  title.style.cssText = "margin:0 0 10px; font-weight:700; font-size:14px;";
+  block.appendChild(title);
+
+  const voice = o.voice && o.voice.status === "ready" ? o.voice : null;
+  if (voice) {
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = "/api/order/" + encodeURIComponent(o.id) + "/voice";
+    audio.style.cssText = "width:100%; height:40px; display:block;";
+    block.appendChild(audio);
+    if (voice.script) {
+      const script = document.createElement("p");
+      script.textContent = voice.script;
+      script.style.cssText = "margin:10px 0 0; font-size:13px; line-height:1.8; opacity:.85; white-space:pre-wrap;";
+      block.appendChild(script);
+    }
+  } else {
+    const note = document.createElement("p");
+    note.textContent = "الفويس بيتسجل أول ما العميل يفتح لوحة التحليل، أو دوس سجّله دلوقتي.";
+    note.style.cssText = "margin:0; font-size:13px; line-height:1.8; opacity:.85;";
+    block.appendChild(note);
+  }
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = voice ? "سجّله من جديد" : "سجّله دلوقتي";
+  btn.style.cssText = "margin-top:12px; padding:8px 16px; border-radius:10px; border:1px solid rgba(0,0,0,.2); background:transparent; font-family:inherit; font-size:13px; cursor:pointer;";
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "بيسجل...";
+    const res = await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/voice", { method: "POST" });
+    if (!res.ok || !res.body.ok) {
+      btn.disabled = false;
+      btn.textContent = "سجّله من جديد";
+      fail("الفويس ما اتسجلش. جرّب تاني بعد شوية.");
+      return;
+    }
+    openOrder(o.id);
+  });
+  block.appendChild(btn);
+
+  const detail = $("detailView");
+  if (detail) detail.appendChild(block);
+}
+
 async function openOrder(id) {
   const r = await api("/api/admin/orders/" + encodeURIComponent(id));
   if (!r.ok || !r.body.ok || !r.body.order) return fail("مش قادر أفتح الطلب ده.");
@@ -211,6 +266,7 @@ async function openOrder(id) {
   st.textContent = label(o);
 
   const facts = $("dFacts"); facts.innerHTML = "";
+  fact(facts, "اسم العميل", o.customer_name);
   fact(facts, "الهاتف", o.phone);
   fact(facts, "الإيميل", o.email);
   fact(facts, "إنستجرام", o.socials && o.socials.instagram);
@@ -229,6 +285,7 @@ async function openOrder(id) {
   (o.answers || []).forEach((pair) => fact(answers, pair.question || "سؤال", pair.answer));
 
   renderAnalysis(o);
+  renderVoiceAdmin(o);
 
   // Deleting an order is destructive: it lives behind a confirmation, never a single tap.
   const oldDelete = $("deleteOrderBtn");
