@@ -71,8 +71,8 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
      so the folder opens the same way whether it is hovered or clicked */
   .hero-folder-row .hero-glass-folder:hover:not([data-open]){
     --gf-hinge:-24deg;
-    --gf-lift:-65px;
-    --gf-stack:12px;
+    --gf-lift:-35px;
+    --gf-stack:22px;
     --gf-spread:12px;
     --gf-fan:5deg;
   }
@@ -86,8 +86,8 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
    desktop click does. Placed after the max-width:767px block on purpose. */
 .opening-flow .hero-folder-row .hero-glass-folder[data-open]{
   --gf-hinge:-24deg;
-  --gf-lift:-65px;
-  --gf-stack:12px;
+  --gf-lift:-35px;
+  --gf-stack:22px;
   --gf-spread:12px;
   --gf-fan:5deg;
 }
