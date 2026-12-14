@@ -77,3 +77,11 @@ html .brand-questions-panel{direction:ltr}
   --gf-spread:12px;
   --gf-fan:5deg;
 }
+
+/* the projects button sits on the folder card itself, under its bottom-left corner,
+   so it is next to the folder at every width instead of drifting to the row corner */
+.hero-folder-slot{position:relative}
+.hero-folder-slot .hero-projects-cta{inset-inline-start:14px;right:auto;left:14px;bottom:-16px;z-index:6}
+@media (max-width:767px){
+  .hero-folder-slot .hero-projects-cta{left:12px;bottom:-16px}
+}
