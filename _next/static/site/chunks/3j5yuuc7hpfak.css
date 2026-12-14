@@ -29,3 +29,5 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 .site-copyright .site-credit{color:#8f9c94;margin-top:8px;font-size:11px;letter-spacing:.01em}
 .site-copyright .site-credit a{color:#c2cbc6;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#ffffff40;transition:text-decoration-color .2s ease,color .2s ease}
 .site-copyright .site-credit a:hover{color:#e1e8e3;text-decoration-color:#e1e8e3}
+.why-wait-question>span{white-space:nowrap}
+.why-wait-time{white-space:nowrap}
