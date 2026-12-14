@@ -29,3 +29,10 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 .site-copyright .site-credit{color:#8f9c94;margin-top:8px;font-size:11px;letter-spacing:.01em}
 .site-copyright .site-credit a{color:#c2cbc6;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#ffffff40;transition:text-decoration-color .2s ease,color .2s ease}
 .site-copyright .site-credit a:hover{color:#e1e8e3;text-decoration-color:#e1e8e3}
+/* hero ground: black, matching the latest build */
+.opening-flow .forge-hero,.opening-flow .forge-hero .forge-stage,.opening-flow .forge-stage{background:#050608;background-image:none}
+.forge-hero,.forge-stage{background:#050608}
+.hero-pebble-texture{display:none}
+/* scrolled header: black bar instead of the white one */
+html .site-header.editorial-header.is-scrolled{background:#050608!important;color:#e5e4e2!important}
+html .site-header.editorial-header.is-scrolled .brand,html .site-header.editorial-header.is-scrolled .brand span{color:#e5e4e2!important}
