@@ -173,6 +173,30 @@ async function openOrder(id) {
   (o.answers || []).forEach((pair) => fact(answers, pair.question || "سؤال", pair.answer));
 
   renderAnalysis(o);
+
+  // Deleting an order is destructive: it lives behind a confirmation, never a single tap.
+  const oldDelete = $("deleteOrderBtn");
+  if (oldDelete) oldDelete.remove();
+  const del = document.createElement("button");
+  del.type = "button";
+  del.id = "deleteOrderBtn";
+  del.textContent = "حذف الطلب";
+  del.style.cssText = "display:block; margin:28px auto 0; padding:10px 20px; border-radius:10px; border:1px solid #a72d25; background:transparent; color:#a72d25; font-family:inherit; font-size:14px; cursor:pointer;";
+  del.addEventListener("click", async () => {
+    const ok = window.confirm("حذف الطلب \"" + (o.business_name || o.id) + "\" نهائيًا؟ الحذف مش هينفع ترجع فيه.");
+    if (!ok) return;
+    del.disabled = true;
+    del.textContent = "بيتحذف...";
+    const res = await api("/api/order/" + encodeURIComponent(o.id), { method: "DELETE" });
+    if (!res.ok) {
+      del.disabled = false;
+      del.textContent = "حذف الطلب";
+      fail("مش قادر أحذف الطلب. جرّب تاني.");
+      return;
+    }
+    loadOrders();
+  });
+  $("detailView").appendChild(del);
   show("detailView");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }

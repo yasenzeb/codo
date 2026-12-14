@@ -217,18 +217,7 @@ async function fetchOrder() {
         if (typeof lucide !== "undefined") lucide.createIcons();
       }
     } else if (res.status === 404) {
-      const gate = document.getElementById("authGate");
-      const session = await fetch("/api/admin/session", { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({}));
-      if (gate && !session.authenticated) {
-        if (mainEl) mainEl.style.display = "none";
-        if (errorEl) errorEl.style.display = "none";
-        gate.style.display = "block";
-        const desc = document.getElementById("gateDesc");
-        if (desc) desc.textContent = "اللينك مش صالح أو الطلب اتحذف. لو انت المسؤول، ادخل كلمة المرور.";
-      } else {
-        if (mainEl) mainEl.style.display = "none";
-        if (errorEl) { errorEl.style.display = "flex"; }
-      }
+      showInvalidLink();
     } else {
       if (mainEl) mainEl.style.display = "none";
       if (errorEl) { errorEl.style.display = "flex"; }
@@ -525,14 +514,13 @@ document.addEventListener("DOMContentLoaded", () => {
   const mainEl = document.querySelector("main.dash-container");
   const errorEl = document.getElementById("errorView");
 
-  function showGate(withIndex) {
+  // A dead or wrong link is the customer's situation, never an admin login prompt:
+  // clients must not be shown a password field on their own order page.
+  function showInvalidLink() {
+    if (gate) gate.style.display = "none";
     if (mainEl) mainEl.style.display = "none";
-    if (errorEl) errorEl.style.display = "none";
-    if (gate) gate.style.display = "block";
-    const idx = document.getElementById("adminIndex");
-    if (idx) idx.style.display = withIndex ? "block" : "none";
-    const desc = document.getElementById("gateDesc");
-    if (desc) desc.textContent = withIndex ? "انت مسجل دخول كمسؤول." : "ادخل كلمة المرور لعرض الطلبات.";
+    if (errorEl) errorEl.style.display = "flex";
+    if (typeof lucide !== "undefined") lucide.createIcons();
   }
 
   function showDashboard() {
@@ -575,33 +563,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  const loginForm = document.getElementById("loginForm");
-  if (loginForm) {
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const errEl = document.getElementById("loginError");
-      const password = document.getElementById("loginPassword").value;
-      if (errEl) errEl.style.display = "none";
-      try {
-        const res = await fetch("/api/admin/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "same-origin",
-          body: JSON.stringify({ password }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          if (errEl) { errEl.textContent = data.error || "كلمة المرور غير صحيحة"; errEl.style.display = "block"; }
-          return;
-        }
-        document.getElementById("loginPassword").value = "";
-        if (orderId) { showDashboard(); fetchOrder(); } else { showGate(true); loadAdminIndex(); }
-      } catch (err) {
-        if (errEl) { errEl.textContent = "تعذر الاتصال. حاول تاني."; errEl.style.display = "block"; }
-      }
-    });
-  }
-
   const logoutBtn = document.getElementById("logoutBtn");
   if (logoutBtn) {
     logoutBtn.addEventListener("click", async () => {
@@ -611,13 +572,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   if (!orderId) {
-    fetch("/api/admin/session", { credentials: "same-origin" })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.authenticated) { showGate(true); loadAdminIndex(); }
-        else { showGate(false); }
-      })
-      .catch(() => showGate(false));
+    // No link, no order. Admins sign in on admin.html, not here.
+    showInvalidLink();
     return;
   }
 

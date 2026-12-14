@@ -17,6 +17,7 @@ import secrets
 import sys
 import threading
 import time
+from urllib.parse import quote
 
 import requests
 from flask import Flask, jsonify, make_response, request, send_from_directory
@@ -94,6 +95,37 @@ class Store:
     def configured():
         return Store.backend() != "none"
 
+    @staticmethod
+    def set_nx(key, value):
+        """Create a key only if it is absent; True when this call created it.
+
+        One-shot actions (a payment approval) are arbitrated by this insert: whoever
+        creates the key first owns the action, so a second press or a racing write
+        cannot repeat or lose it.
+        """
+        backend = Store.backend()
+        raw = json.dumps(value, ensure_ascii=False)
+        if backend == "kv":
+            return Store._kv_cmd("SET", key, raw, "NX") == "OK"
+        if backend == "supabase":
+            res = Store._supabase_request(
+                "POST", "?on_conflict=key",
+                {"key": key, "value": raw},
+                prefer="resolution=ignore-duplicates,return=representation",
+            )
+            try:
+                return bool(res.json())
+            except Exception:
+                return False
+        if backend == "local":
+            data = Store._local_read()
+            if key in data:
+                return False
+            data[key] = raw
+            Store._local_write(data)
+            return True
+        raise StoreNotConfigured("none")
+
     # -- redis rest -------------------------------------------------------
     @staticmethod
     def _kv_cmd(*args):
@@ -152,7 +184,7 @@ class Store:
         if backend == "kv":
             raw = Store._kv_cmd("GET", key)
         elif backend == "supabase":
-            res = Store._supabase_request("GET", "?key=eq.%s&select=value" % key)
+            res = Store._supabase_request("GET", "?key=eq.%s&select=value" % quote(str(key), safe=""))
             rows = res.json() or []
             raw = rows[0]["value"] if rows else None
             if isinstance(raw, str):
@@ -196,7 +228,7 @@ class Store:
         if backend == "kv":
             Store._kv_cmd("DEL", key)
         elif backend == "supabase":
-            Store._supabase_request("DELETE", "?key=eq.%s" % key)
+            Store._supabase_request("DELETE", "?key=eq.%s" % quote(str(key), safe=""))
         elif backend == "local":
             data = Store._local_read()
             if key in data:
@@ -713,12 +745,15 @@ UNQUOTED_COST = "لم تحدد بعد"
 def customer_order_view(order):
     """The fields a customer may read through their own dashboard link, and nothing else."""
     view = {k: order.get(k) for k in CUSTOMER_FIELDS if k in order}
-    if view.get("status") != "analyzed" or not view.get("analysis"):
+    # The analysis belongs to the customer once it exists: approving the order must
+    # not take away the thing they were reading.
+    if not view.get("analysis"):
         view["analysis"] = None
+    view["payment_status"] = order_payment_status(order)
     cost = str(order.get("cost") or "").strip()
     if cost and cost != UNQUOTED_COST:
         view["cost"] = cost
-    if order.get("payment_status") == "paid":
+    if view["payment_status"] == "paid" and order.get("delivery_token"):
         view["delivery_token"] = order.get("delivery_token")
     return view
 
@@ -993,7 +1028,7 @@ def send_telegram_notification(order):
     
     cost = html.escape(str(order.get("cost", "لم تحدد بعد")))
     dev = html.escape(str(order.get("developer", "لم يحدد بعد")))
-    pay_status = "✅ تم الدفع" if order.get("payment_status") == "paid" else "❌ لم يتم الدفع"
+    pay_status = "✅ تم الدفع" if order_payment_status(order) == "paid" else "❌ لم يتم الدفع"
 
     socials = []
     if inst != "N/A" and inst.strip():
@@ -1225,7 +1260,23 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         order_id = cb_data.replace("pay_approve_", "")
         order = DB.get_order(order_id)
         if order:
+            # One atomic claim decides the approval. A second press finds the key and
+            # does nothing, so the customer is never told twice and no token is resent.
+            claimed = Store.set_nx("paid:%s" % order_id, {
+                "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "chat_id": str(chat_id),
+            })
+            if not claimed:
+                requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
+                    "chat_id": chat_id,
+                    "message_id": msg_id,
+                    "text": f"✅ الدفع متسجل بالفعل للطلب <code>{order_id}</code>. مفيش حاجة تانية محتاجة تتأكد.",
+                    "parse_mode": "HTML"
+                })
+                requests.post(f"https://api.telegram.org/bot{token}/answerCallbackQuery", json={"callback_query_id": cb_id, "text": "الدفع متسجل بالفعل"})
+                return
             order["payment_status"] = "paid"
+            order["paid_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
             DB.save_order(order_id, order)
             # Notify admin
             requests.post(f"https://api.telegram.org/bot{token}/editMessageText", json={
@@ -1235,7 +1286,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
                 "parse_mode": "HTML"
             })
             # Notify user if chat id exists
-            user_chat = order.get("user_chat_id")
+            user_chat = order_chat_id(order)
             if user_chat:
                 usr_msg = f"🎉 <b>تم تأكيد استلام الدفع!</b>\n\nتمت الموافقة على إيصال التحويل الخاص بك بنجاح لطلبك <code>{order_id}</code>.\nتم البدء بالعمل وجاري تنفيذ استراتيجيتك الرقمية."
                 requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
@@ -1256,7 +1307,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
                 "text": f"❌ تم رفض إيصال التحويل للطلب <code>{order_id}</code>.",
                 "parse_mode": "HTML"
             })
-            user_chat = order.get("user_chat_id")
+            user_chat = order_chat_id(order)
             if user_chat:
                 usr_msg = f"⚠️ <b>تنبيه بخصوص الدفع!</b>\n\nللأسف تم رفض إيصال التحويل المرسل لطلبك <code>{order_id}</code>.\nيرجى التحقق من عملية التحويل وإرسال صورة واضحة مرة أخرى، أو التواصل مع الدعم."
                 requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
@@ -1425,7 +1476,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
     elif cb_data.startswith("delete_"):
         order_id = cb_data.replace("delete_", "")
         order = DB.get_order(order_id)
-        user_chat = order.get("user_chat_id") if order else None
+        user_chat = order_chat_id(order) if order else None
         
         DB.delete_order(order_id)
         
@@ -1486,11 +1537,31 @@ def note_lookup(chat_id):
 
 
 def bind_user_chat(order, chat_id):
-    """Bind the customer's chat the first time the order is claimed; later claims cannot move it."""
-    if order.get("user_chat_id"):
+    """Bind the customer's chat the first time the order is claimed; later claims cannot move it.
+
+    The binding lives in its own key so a payment approval that rewrites the order
+    cannot drop it, and the first claim wins.
+    """
+    if not order or not order.get("id"):
         return
-    order["user_chat_id"] = chat_id
-    DB.save_order(order["id"], order)
+    Store.set_nx("chat:%s" % order["id"], str(chat_id))
+
+
+def order_chat_id(order):
+    """The customer's chat for an order: its own binding key first, then the older field."""
+    if not order:
+        return None
+    bound = Store.get("chat:%s" % order.get("id", ""))
+    return bound or order.get("user_chat_id")
+
+
+def order_payment_status(order):
+    """Paid means paid: the approval key is authoritative, the order field is the copy."""
+    if not order:
+        return "unpaid"
+    if Store.get("paid:%s" % order.get("id", "")):
+        return "paid"
+    return order.get("payment_status") or "unpaid"
 
 
 def lookup_order_for_user(text):
@@ -1509,6 +1580,17 @@ def lookup_order_for_user(text):
     if not expected or not hmac.compare_digest(given.encode("utf-8"), expected.encode("utf-8")):
         return None
     return order
+
+
+def photo_file_id(photo):
+    """Telegram's photo array, guarded: a malformed update must not 500 the webhook."""
+    if not isinstance(photo, list) or not photo:
+        return None
+    last = photo[-1]
+    if not isinstance(last, dict):
+        return None
+    fid = last.get("file_id")
+    return fid if isinstance(fid, str) and fid else None
 
 
 def process_message_update(token, chat_id, text, photo, msg_id):
@@ -1638,7 +1720,7 @@ def process_message_update(token, chat_id, text, photo, msg_id):
     elif action == "admin_send_msg":
         order = DB.get_order(order_id)
         if order:
-            user_chat = order.get("user_chat_id")
+            user_chat = order_chat_id(order)
             DB.delete_pending_action(chat_id)
             if user_chat:
                 requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
@@ -1897,11 +1979,28 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             return
 
         # Largest photo size
-        file_id = photo[-1]["file_id"]
+        file_id = photo_file_id(photo)
         order = DB.get_order(order_id)
         if not order:
             DB.delete_pending_action(chat_id)
             return
+        if not file_id:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                "chat_id": chat_id,
+                "text": "❌ مش قادر أقرأ الصورة دي. جرّب تبعت السكرين شوت تاني.",
+                "reply_markup": {"force_reply": True, "selective": True}
+            })
+            return
+
+        # Keep the proof retrievable from the order itself: the file id and the message
+        # it came in survive the admin chat being tidied up. Its own key, so a
+        # concurrent write to the order cannot drop it.
+        Store.set("proof:%s" % order_id, {
+            "file_id": file_id,
+            "message_id": msg_id,
+            "chat_id": str(chat_id),
+            "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        })
 
         DB.delete_pending_action(chat_id)
 
@@ -1965,7 +2064,19 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         if order and "custom_buttons" in order and len(order["custom_buttons"]) > btn_idx:
             btn = order["custom_buttons"][btn_idx]
             btn_title = btn["text"]
-            file_id = photo[-1]["file_id"]
+            file_id = photo_file_id(photo)
+            if not file_id:
+                requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
+                    "chat_id": chat_id,
+                    "text": "❌ مش قادر أقرأ الصورة دي. جرّب تبعت السكرين شوت تاني."
+                })
+                return
+            Store.set("proof:%s" % order_id, {
+                "file_id": file_id,
+                "message_id": msg_id,
+                "chat_id": str(chat_id),
+                "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            })
 
             config = load_config()
             admin_chat_id = config.get("chat_id")
@@ -2006,7 +2117,7 @@ def update_admin_message(token, chat_id, msg_id, order):
     
     cost = html.escape(str(order.get("cost", "لم تحدد بعد")))
     dev = html.escape(str(order.get("developer", "لم يحدد بعد")))
-    pay_status = "✅ تم الدفع" if order.get("payment_status") == "paid" else "❌ لم يتم الدفع"
+    pay_status = "✅ تم الدفع" if order_payment_status(order) == "paid" else "❌ لم يتم الدفع"
     
     status_emoji = {
         "pending": "⏳ قيد الانتظار",
