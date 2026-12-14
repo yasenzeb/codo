@@ -36,3 +36,5 @@ html .editorial-header .brand-symbol img.brand-dragon{width:30px;height:30px;obj
 /* scrolled header: black bar instead of the white one */
 html .site-header.editorial-header.is-scrolled{background:#050608!important;color:#e5e4e2!important}
 html .site-header.editorial-header.is-scrolled .brand,html .site-header.editorial-header.is-scrolled .brand span{color:#e5e4e2!important}
+/* brand questions: letter tile on the left, its words on the right */
+html .brand-questions-panel{direction:ltr}
