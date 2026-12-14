@@ -2,6 +2,7 @@
 // (GitHub Pages) the form falls back to WhatsApp instead of failing silently.
 const CODO_API_BASE = "";
 const CODO_WHATSAPP = "201061927815";
+const CODO_WHATSAPP_DISPLAY = "01061927815";
 
 // ===== translations =====
 const I18N = {
@@ -22,8 +23,8 @@ const I18N = {
     recommendedSolution: "Recommended Solution", keyFeatures: "Key Features:",
     seeCases: "See how we helped similar businesses",
     // Form translations
-    formTitle: "Enter your business details",
-    formDesc: "Fill in the details below so we can review your business and come back to you.",
+    formTitle: "Finish your business details",
+    formDesc: "We will look at the details and tell you what fits your project. Nothing has been sent yet.",
     lblBizName: "Business Name",
     lblBizType: "Business Type",
     lblBizPhone: "Phone Number",
@@ -40,44 +41,46 @@ const I18N = {
     lblCompetitors: "Competitors (Optional)",
     lblHasWebsite: "I already have a website",
     optSelectBudget: "Select budget...",
+    lblWebsiteUrl: "Site link",
     prefillNote: "This text came from a link you opened. Check it and edit it before you send."
   },
   ar: {
     eyebrow: "وكالة منتجات رقمية",
-    headline: "نساعد الشركات على النمو من خلال تجارب رقمية متميزة.",
-    sub: "ليست مجرد مواقع. منتجات تزيد الثقة والتحويلات والإيرادات.",
-    cta: "حلّل نشاطي التجاري",
-    footnote: "لا يتطلب أي التزام",
-    question: "سؤال", of: "من", complete: "مكتمل",
+    headline: "بنساعد الشركات تكبر من خلال تجارب رقمية محترمة.",
+    sub: "مش مواقع وخلاص. منتجات بتزوّد الثقة والبيع.",
+    cta: "حلّل نشاطي",
+    footnote: "من غير أي التزام",
+    question: "سؤال", of: "من", complete: "خلصت",
     back: "رجوع", continue: "متابعة", analyze: "ابعت",
-    analyzing: "بنبعت طلبك", business: "",
+    analyzing: "بنجهّز طلبك", business: "",
     buildingStrategy: "لحظة واحدة",
     analysisComplete: "وصلنا طلبك", your: "نشاطك",
-    resultSub: "بناءً على إجاباتك، هذه استراتيجيتنا الموصى بها.",
-    businessScore: "تقييم النشاط", growthPotential: "إمكانية النمو",
-    timeline: "الجدول الزمني", investment: "الاستثمار", roi: "العائد المتوقع",
-    recommendedSolution: "الحل الموصى به", keyFeatures: "الميزات الرئيسية:",
-    seeCases: "شاهد كيف ساعدنا شركات مشابهة",
+    resultSub: "على حسب إجاباتك، ده اللي بنقترحه عليك.",
+    businessScore: "تقييم النشاط", growthPotential: "فرصة النمو",
+    timeline: "المدة", investment: "التكلفة", roi: "العائد المتوقع",
+    recommendedSolution: "الحل المقترح", keyFeatures: "الميزات:",
+    seeCases: "شوف ساعدنا مين قبل كده",
     // Form translations
-    formTitle: "أدخل بيانات نشاطك التجاري",
-    formDesc: "املأ البيانات اللي تحت عشان نراجع نشاطك ونرجعلك باللي يناسبك.",
-    lblBizName: "اسم النشاط التجاري",
-    lblBizType: "نوع النشاط التجاري",
-    lblBizPhone: "رقم الهاتف",
-    errPhone: "الرجاء إدخال رقم هاتف مصري صحيح (مثال: 01012345678)",
-    lblBizEmail: "البريد الإلكتروني (اختياري)",
-    lblSocials: "حسابات التواصل الاجتماعي (اختياري)",
+    formTitle: "كمّل بيانات نشاطك",
+    formDesc: "هنراجع التفاصيل ونقولك إيه المناسب لمشروعك. لسه الطلب ما اتبعتش.",
+    lblBizName: "اسم النشاط",
+    lblBizType: "نوع النشاط",
+    lblBizPhone: "رقم الموبايل",
+    errPhone: "اكتب رقم موبايل مصري صح، زي 01012345678",
+    lblBizEmail: "الإيميل (اختياري)",
+    lblSocials: "حساباتك على السوشيال (اختياري)",
     submitForm: "ابعت الطلب",
-    trackOrder: "متابعة طلبي الحالي",
+    trackOrder: "تابع طلبي الحالي",
     // Additional fields
-    lblProjectDesc: "وصف المشروع (اختياري)",
-    lblBudgetRange: "ميزانية المشروع (اختياري)",
-    lblPreferredColors: "الألوان المفضلة (اختياري)",
-    lblTargetAudience: "الجمهور المستهدف (اختياري)",
-    lblCompetitors: "المنافسين (اختياري)",
-    lblHasWebsite: "لدي موقع إلكتروني بالفعل",
-    optSelectBudget: "اختر الميزانية المتوقعة...",
-    prefillNote: "الكلام ده جاي من لينك فتحته — راجعه وعدّله قبل ما تبعت."
+    lblProjectDesc: "احكيلي عن المشروع (اختياري)",
+    lblBudgetRange: "الميزانية (اختياري)",
+    lblPreferredColors: "ألوان تحبها (اختياري)",
+    lblTargetAudience: "بتكلّم مين؟ (اختياري)",
+    lblCompetitors: "منافسينك (اختياري)",
+    lblHasWebsite: "عندي موقع بالفعل",
+    optSelectBudget: "اختار الميزانية...",
+    lblWebsiteUrl: "لينك الموقع",
+    prefillNote: "البيانات دي جاية من لينك فتحته، راجعها وعدّلها قبل ما تبعتها."
   }
 };
 
@@ -96,16 +99,16 @@ const QUESTIONS = {
       options: ["Just researching","Ready to start soon","Need a proposal today"] },
   ],
   ar: [
-    { title: "ما نوع نشاطك التجاري؟", desc: "يساعدنا هذا في عرض دراسات الحالة الأكثر صلة.",
-      options: ["مطعم","أزياء","عيادة","شركة","ناشئة","حاجة تانية"] },
-    { title: "من أين يأتي عملاؤك؟", desc: "اختر كل ما ينطبق.",
-      options: ["انستغرام","فيسبوك","تيك توك","واتساب","جوجل","أوفلاين"], multi: true },
-    { title: "ما أكبر تحدٍ تواجهه؟", desc: "كن صريحًا — سنخصص الحل وفق احتياجاتك.",
-      options: ["المبيعات والإيرادات","صورة العلامة","ثقة العملاء","العمليات اليدوية","موقع قديم","آخر"] },
-    { title: "متى تريد الإطلاق؟", desc: "هذا يؤثر على المنهجية الموصى بها.",
-      options: ["في أقرب وقت","خلال أسبوعين","خلال شهر","جدول مرن"] },
-    { title: "في أي مرحلة أنت الآن؟", desc: "يساعدنا هذا في تجهيز محادثتنا.",
-      options: ["مجرد بحث","مستعد للبدء قريبًا","أحتاج عرض اليوم"] },
+    { title: "نشاطك إيه؟", desc: "عشان نوريك شغل شبه شغلك.",
+      options: ["مطعم","ملابس وأزياء","عيادة","شركة","مشروع جديد","حاجة تانية"] },
+    { title: "عملاءك بيجوك منين؟", desc: "اختار كل اللي ينفع، ممكن أكتر من واحد.",
+      options: ["انستجرام","فيسبوك","تيك توك","واتساب","جوجل","من غير نت"], multi: true },
+    { title: "أكبر مشكلة عندك إيه؟", desc: "قولها زي ما هي، هنظّبط الحل على مقاسك.",
+      options: ["البيع والإيراد","شكل البراند","ثقة العملاء","شغل يدوي كتير","موقع قديم","حاجة تانية"] },
+    { title: "عايز تنزّل الشغل إمتى؟", desc: "ده بيحدد الخطة اللي هنمشي عليها.",
+      options: ["بأسرع وقت","في خلال أسبوعين","في خلال شهر","مش مستعجل"] },
+    { title: "إنت واقف فين دلوقتي؟", desc: "عشان نعرف نبدأ معاك منين.",
+      options: ["لسه بدور","جاهز أبدأ قريب","محتاج عرض سعر النهاردة"] },
   ]
 };
 
@@ -119,8 +122,51 @@ const state = {
   lang: "en",
   step: 0,
   answers: {},
+  other: {},
   total: 5,
 };
+
+// The flow is five questions plus the details form: the percentage counts both, so it
+// never reads 100% while required fields are still ahead.
+const TOTAL_STEPS = state.total + 1;
+
+// ===== draft: answers survive leaving the page and coming back =====
+const DRAFT_KEY = "codo_order_draft";
+const DRAFT_FIELDS = ["bizName","bizPhone","bizEmail","projectDescription","budgetRange","preferredColors","targetAudience","competitors","existingWebsiteUrl","bizInstagram","bizTiktok","bizFacebook"];
+
+function saveDraft(){
+  try{
+    const fields = {};
+    DRAFT_FIELDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.value) fields[id] = el.value.slice(0, 2000);
+    });
+    const web = document.getElementById("hasExistingWebsite");
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      answers: state.answers,
+      other: state.other,
+      step: state.step,
+      fields: fields,
+      website: !!(web && web.checked),
+      at: Date.now()
+    }));
+  }catch(err){}
+}
+
+function loadDraft(){
+  try{
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const draft = JSON.parse(raw);
+    if (!draft || typeof draft !== "object") return null;
+    if (draft.at && Date.now() - draft.at > 7 * 24 * 3600 * 1000) return null;
+    return draft;
+  }catch(err){ return null; }
+}
+
+function clearDraft(){
+  try{ localStorage.removeItem(DRAFT_KEY); }catch(err){}
+}
 
 // ===== lang =====
 function setLang(lang){
@@ -161,37 +207,46 @@ function setLang(lang){
   const prefillNoteEl = document.getElementById("prefillNote");
   if (prefillNoteEl) prefillNoteEl.textContent = I18N[lang].prefillNote;
 
-  document.querySelectorAll(".lang-btn").forEach(b=>b.classList.toggle("active", b.dataset.lang===lang));
-  
   // if quiz visible, redraw
   if (document.getElementById("view-quiz").classList.contains("active")) renderQuestion();
 }
-// ===== prefill from a shared link (./order.html?message=...) =====
-// Only the description is ever taken from the URL, it is capped, and the form
-// says out loud that the text came from a link - anyone can send one of these,
-// so nothing may arrive looking like the customer wrote it themselves.
-const PREFILL_MAX = 500;
+// ===== prefill from a shared link =====
+// The homepage contact form hands over ./order.html?name=&email=&message=. Everything
+// here arrives from a URL anyone can build, so each value is capped, kept as plain
+// text, and the form says out loud that it came from a link rather than from him.
+const PREFILL_LIMITS = { name: 100, email: 254, message: 500 };
 (function prefillFromContact(){
   try{
     const p = new URLSearchParams(location.search);
-    const message = (p.get("message")||"").trim().slice(0, PREFILL_MAX);
+    const text = (key, max) => (p.get(key) || "").replace(/\s+/g, " ").trim().slice(0, max);
+    const name = text("name", PREFILL_LIMITS.name);
+    const email = text("email", PREFILL_LIMITS.email);
+    const message = (p.get("message") || "").trim().slice(0, PREFILL_LIMITS.message);
+
+    const nameEl = document.getElementById("bizName");
+    const emailEl = document.getElementById("bizEmail");
     const descEl = document.getElementById("projectDescription");
-    if (!message || !descEl || descEl.value) return;
-    descEl.value = message;
+    let filled = false;
+
+    if (name && nameEl && !nameEl.value) { nameEl.value = name; filled = true; }
+    if (email && emailEl && !emailEl.value && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { emailEl.value = email; filled = true; }
+    if (message && descEl && !descEl.value) { descEl.value = message; filled = true; }
+
+    if (!filled || !descEl) return;
     const note = document.createElement("p");
     note.id = "prefillNote";
     note.style.cssText = "margin:6px 0 0; font-size:13px; line-height:1.6; opacity:.75;";
-    note.textContent = (I18N[state.lang] || I18N.ar).prefillNote;
+    note.textContent = I18N.ar.prefillNote;
     descEl.parentNode.appendChild(note);
   }catch(err){}
 })();
-
-document.querySelectorAll(".lang-btn").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.lang)));
 
 // ===== views =====
 function show(id){
   document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
   document.getElementById(id).classList.add("active");
+  // A new view starts at its own top: the fixed header must not sit over the heading.
+  window.scrollTo(0, 0);
   if (typeof lucide !== "undefined") {
     lucide.createIcons();
   }
@@ -212,7 +267,7 @@ function renderQuestion(){
   qTitle.textContent = q.title;
   qDesc.textContent = q.desc;
   qNow.textContent = state.step + 1;
-  const pct = Math.round(((state.step+1)/state.total)*100);
+  const pct = Math.min(100, Math.round(((state.step + 1) / TOTAL_STEPS) * 100));
   qPct.textContent = pct;
   progressBar.style.width = pct + "%";
   optionsEl.innerHTML = "";
@@ -242,17 +297,77 @@ function renderQuestion(){
         state.answers[state.step] = i;
       }
       renderQuestion();
+      saveDraft();
     });
     optionsEl.appendChild(btn);
   });
-  
-  const has = q.multi 
-    ? (selected && selected.length > 0) 
+
+  // "حاجة تانية" means nothing on its own: ask what the other thing is.
+  const otherIndex = q.options.findIndex(opt => /^(حاجة تانية|Other)$/i.test(String(opt).trim()));
+  const needsOther = !q.multi && otherIndex > -1 && selected === otherIndex;
+  if (needsOther) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "margin-top:12px;grid-column:1 / -1";
+    const label = document.createElement("label");
+    label.setAttribute("for", "otherAnswer");
+    label.textContent = state.lang === "ar" ? "اكتبها إيه؟" : "What is it?";
+    label.style.cssText = "display:block;font-size:13px;font-weight:500;margin-bottom:6px;color:#62584f";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.id = "otherAnswer";
+    input.maxLength = 120;
+    input.value = state.other[state.step] || "";
+    input.placeholder = state.lang === "ar" ? "مثال: مغسلة سيارات" : "e.g. car wash";
+    input.style.cssText = "width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-family:inherit;font-size:15px;text-align:right";
+    input.addEventListener("input", () => {
+      state.other[state.step] = input.value;
+      saveDraft();
+      const stillOk = input.value.trim().length > 0;
+      continueBtn.disabled = !stillOk;
+      continueBtn.setAttribute("aria-disabled", stillOk ? "false" : "true");
+      if (hint) {
+        hint.hidden = stillOk;
+        hint.textContent = stillOk ? "" : (state.lang === "ar" ? "اكتب إيه الحاجة التانية عشان تكمّل." : "Write what the other thing is to continue.");
+      }
+    });
+    wrap.appendChild(label);
+    wrap.appendChild(input);
+    optionsEl.appendChild(wrap);
+  }
+
+  const picked = q.multi
+    ? (selected && selected.length > 0)
     : (selected !== null && selected !== undefined);
+  const otherOk = needsOther ? String(state.other[state.step] || "").trim().length > 0 : true;
+  const has = picked && otherOk;
     
   continueBtn.disabled = !has;
-  continueBtn.textContent = state.step === state.total-1 ? I18N[state.lang].continue : I18N[state.lang].continue;
-  backBtn.disabled = state.step === 0;
+  continueBtn.setAttribute("aria-disabled", has ? "false" : "true");
+  continueBtn.textContent = I18N[state.lang].continue;
+
+  // Step 1 has nothing to go back to, so رجوع is not offered there at all.
+  const firstStep = state.step === 0;
+  backBtn.hidden = firstStep;
+  backBtn.disabled = firstStep;
+
+  // Say why متابعة cannot be pressed yet instead of leaving a dead grey pill.
+  const hint = document.getElementById("continueHint");
+  if (hint) {
+    hint.hidden = has;
+    if (has) {
+      hint.textContent = "";
+    } else if (needsOther) {
+      hint.textContent = state.lang === "ar" ? "اكتب إيه الحاجة التانية عشان تكمّل." : "Write what the other thing is to continue.";
+    } else if (state.lang === "ar") {
+      hint.textContent = firstStep
+        ? "اختار نوع نشاطك الأول عشان تكمّل."
+        : (q.multi ? "اختار إجابة واحدة على الأقل عشان تكمّل." : "اختار إجابة عشان تكمّل.");
+    } else {
+      hint.textContent = firstStep
+        ? "Pick your business type first to continue."
+        : (q.multi ? "Pick at least one answer to continue." : "Pick an answer to continue.");
+    }
+  }
 }
 
 const startBtn = document.getElementById("startQuiz");
@@ -267,6 +382,8 @@ backBtn.addEventListener("click",()=>{
   if(state.step > 0){
     state.step--;
     renderQuestion();
+    window.scrollTo(0, 0);
+    saveDraft();
   }
 });
 
@@ -274,6 +391,8 @@ continueBtn.addEventListener("click",()=>{
   if (state.step < state.total - 1){ 
     state.step++; 
     renderQuestion(); 
+    window.scrollTo(0, 0);
+    saveDraft();
   } else {
     showFormView();
   }
@@ -290,8 +409,9 @@ function showFormView() {
   show("view-form");
   // Pre-fill business type from Question 1 selection
   const selectedTypeIndex = state.answers[0];
-  const typeText = QUESTIONS[state.lang][0].options[selectedTypeIndex];
-  document.getElementById("bizType").value = typeText;
+  const typeOptions = QUESTIONS[state.lang][0].options;
+  document.getElementById("bizType").value =
+    (selectedTypeIndex !== undefined && selectedTypeIndex !== null && typeOptions[selectedTypeIndex]) || "";
   
   // Hide previous errors
   phoneError.style.display = "none";
@@ -358,11 +478,13 @@ businessForm.addEventListener("submit", async (e) => {
     existing_website_url: document.getElementById("existingWebsiteUrl").value.trim(),
     answers: QUESTIONS.en.map((q, idx) => {
       const a = state.answers[idx];
+      const otherText = String(state.other[idx] || "").trim();
       let val;
       if (q.multi) {
         val = Array.isArray(a) ? a.map(i => q.options[i]) : [];
       } else {
         val = (a !== undefined && a !== null) ? q.options[a] : "";
+        if (otherText && /^Other$/i.test(String(val))) val = val + ": " + otherText;
       }
       return { question: q.title, answer: val };
     })
@@ -375,7 +497,8 @@ businessForm.addEventListener("submit", async (e) => {
 
 // The API is unreachable (static host, or the order store is not connected yet).
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
-// Confirmation screen: the dashboard link is the only way back to the order, so show it and make it easy to keep.
+// Confirmation screen: good news first, then what each code is for, then how we come back
+// to him. The link is the only way back to the order, so it stays on the page.
 function showOrderSaved(orderId, url, pickupCode) {
   const absolute = new URL(url, window.location.origin).href;
   const formView = document.getElementById("view-form");
@@ -385,26 +508,49 @@ function showOrderSaved(orderId, url, pickupCode) {
   formView.classList.add("active");
   inner.textContent = "";
 
-  const title = document.createElement("h2");
-  title.className = "q-title";
-  title.style.marginBottom = "12px";
-  title.textContent = "تم استلام طلبك";
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+  const codeValue = (text) => {
+    const strong = document.createElement("b");
+    const b = document.createElement("bdi");
+    b.setAttribute("dir", "ltr");
+    b.textContent = String(text || "");
+    strong.appendChild(b);
+    return strong;
+  };
 
-  const desc = document.createElement("p");
-  desc.className = "q-desc";
-  desc.style.marginBottom = "18px";
-  desc.textContent = "احفظ اللينك ده. هو الطريقة الوحيدة اللي ترجع بيها لطلبك وتشوف ردنا عليه، ولو قفلت الصفحة من غير ما تحفظه مش هتلاقيه تاني.";
+  const title = make("h2", "q-title", "وصلنا طلبك");
+  title.style.marginBottom = "10px";
 
-  const codeLine = document.createElement("p");
-  codeLine.style.margin = "0 0 10px";
-  codeLine.style.fontWeight = "600";
-  codeLine.textContent = pickupCode ? ("كود الاستلام: " + String(pickupCode)) : "";
-  if (!pickupCode) codeLine.style.display = "none";
+  const desc = make("p", "q-desc", "استلمنا الطلب وبنراجعه دلوقتي، مش محتاج تعمل أي حاجة تانية.");
+  desc.style.marginBottom = "22px";
 
-  const idLine = document.createElement("p");
-  idLine.style.margin = "0 0 10px";
-  idLine.style.fontWeight = "600";
-  idLine.textContent = "رقم الطلب: " + String(orderId || "");
+  const codes = make("div", "saved-block");
+
+  const idLine = make("p", "saved-line");
+  idLine.appendChild(document.createTextNode("رقم طلبك: "));
+  idLine.appendChild(codeValue(orderId));
+  codes.appendChild(idLine);
+  codes.appendChild(make("p", "saved-hint", "الرقم ده بنستخدمه إحنا وانت في أي كلام عن الطلب."));
+
+  if (pickupCode) {
+    const codeLine = make("p", "saved-line");
+    codeLine.style.marginTop = "12px";
+    codeLine.appendChild(document.createTextNode("رقم متابعة الطلب: "));
+    codeLine.appendChild(codeValue(pickupCode));
+    codes.appendChild(codeLine);
+    codes.appendChild(make("p", "saved-hint", "احتفظ بالرقم ده لو هتسألنا عن طلبك، بيساعدنا نلاقيه على طول."));
+  }
+
+  const when = make("p", "saved-hint", "هنراجع طلبك ونجهّز التحليل. أول ما التحليل يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + ".");
+  when.style.margin = "16px 0 22px";
+
+  const linkHint = make("p", "saved-hint", "احفظ اللينك ده، هو الطريقة الوحيدة اللي ترجع بيها لطلبك وتشوف التحليل.");
+  linkHint.style.margin = "0 0 8px";
 
   const linkInput = document.createElement("input");
   linkInput.type = "text";
@@ -423,8 +569,17 @@ function showOrderSaved(orderId, url, pickupCode) {
 
   const copyBtn = document.createElement("button");
   copyBtn.type = "button";
-  copyBtn.className = "btn-primary";
+  copyBtn.style.width = "100%";
+  copyBtn.style.height = "48px";
   copyBtn.style.marginBottom = "12px";
+  copyBtn.style.borderRadius = "12px";
+  copyBtn.style.border = "1px solid #d0cac3";
+  copyBtn.style.background = "transparent";
+  copyBtn.style.color = "#241d19";
+  copyBtn.style.font = "inherit";
+  copyBtn.style.fontSize = "14px";
+  copyBtn.style.fontWeight = "600";
+  copyBtn.style.cursor = "pointer";
   copyBtn.textContent = "انسخ اللينك";
   copyBtn.addEventListener("click", () => {
     linkInput.select();
@@ -447,16 +602,16 @@ function showOrderSaved(orderId, url, pickupCode) {
   waBtn.style.justifyContent = "center";
   waBtn.style.height = "52px";
   waBtn.style.padding = "0 24px";
-  waBtn.style.marginInlineEnd = "10px";
   waBtn.style.borderRadius = "12px";
   waBtn.style.border = "1px solid #241d19";
   waBtn.style.color = "#241d19";
   waBtn.style.fontWeight = "600";
   waBtn.style.textDecoration = "none";
 
+  // Same words as the page it opens (its heading is تحليل طلبك).
   const openBtn = document.createElement("a");
   openBtn.setAttribute("href", url);
-  openBtn.textContent = "افتح لوحة الطلب";
+  openBtn.textContent = "افتح تحليل طلبك";
   openBtn.style.display = "inline-flex";
   openBtn.style.alignItems = "center";
   openBtn.style.justifyContent = "center";
@@ -477,17 +632,12 @@ function showOrderSaved(orderId, url, pickupCode) {
 
   inner.appendChild(title);
   inner.appendChild(desc);
-  inner.appendChild(idLabelWrap(idLine));
-  inner.appendChild(codeLine);
+  inner.appendChild(codes);
+  inner.appendChild(when);
+  inner.appendChild(linkHint);
   inner.appendChild(linkInput);
   inner.appendChild(copyBtn);
   inner.appendChild(row);
-}
-
-function idLabelWrap(node) {
-  const box = document.createElement("div");
-  box.appendChild(node);
-  return box;
 }
 
 function showOrderFallback(payload, reason) {
@@ -508,8 +658,8 @@ function showOrderFallback(payload, reason) {
   formView.classList.add("active");
   const inner = formView.querySelector(".quiz-inner") || formView;
   inner.innerHTML =
-    '<h2 class="q-title" style="margin-bottom:12px;">ابعتلنا طلبك على واتساب</h2>' +
-    '<p class="q-desc" style="margin-bottom:18px;">الاستقبال الأونلاين مش شغّال دلوقتي، وبياناتك اللي كتبتها مش محفوظة عندنا. دوس الزرار وابعتلنا نفس التفاصيل زي ما كتبتها على واتساب وهنرد عليك فوراً.</p>' +
+    '<h2 class="q-title" style="margin-bottom:12px;">الموقع ما قدرش يبعت طلبك</h2>' +
+    '<p class="q-desc" style="margin-bottom:18px;">حصلت مشكلة والإرسال ما تمّش، فبياناتك مش محفوظة عندنا. بياناتك اللي كتبتها لسه على الشاشة، دوس الزرار وابعتلنا نفس الكلام على واتساب وهنرد عليك.</p>' +
     '<a href="' + wa + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;height:56px;padding:0 28px;border-radius:12px;background:#241d19;color:#faf9f6;font-weight:600;text-decoration:none;">ابعت الطلب على واتساب</a>';
 }
 
@@ -551,6 +701,7 @@ function runLoadingSteps(payload){
           const url = data.dashboard_url || `/dashboard.html?order=${encodeURIComponent(data.order_id)}`;
           localStorage.setItem("codo_order_url", url);
           localStorage.setItem("current_order_id", data.order_id);
+          clearDraft();
           showOrderSaved(data.order_id, url, data.pickup_code);
         } else {
           showOrderFallback(payload, data.error || "");
@@ -578,14 +729,47 @@ function checkExistingOrder() {
 document.addEventListener("DOMContentLoaded", () => {
   setLang("ar"); // Default to Arabic as requested by user
   checkExistingOrder();
-  
+
+  // Coming back after a header link: keep the answers he already gave.
+  const draft = loadDraft();
+  if (draft) {
+    if (draft.answers && typeof draft.answers === "object") state.answers = draft.answers;
+    if (draft.other && typeof draft.other === "object") state.other = draft.other;
+    if (draft.fields && typeof draft.fields === "object") {
+      Object.keys(draft.fields).forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value && DRAFT_FIELDS.indexOf(id) > -1) el.value = String(draft.fields[id]).slice(0, 2000);
+      });
+    }
+    if (typeof draft.step === "number" && draft.step > 0 && draft.step < state.total) state.step = draft.step;
+  }
+
   const hasWebsiteCheckbox = document.getElementById("hasExistingWebsite");
   const websiteUrlContainer = document.getElementById("existingWebsiteUrlContainer");
   if (hasWebsiteCheckbox && websiteUrlContainer) {
+    if (draft && draft.website) hasWebsiteCheckbox.checked = true;
+    websiteUrlContainer.style.display = hasWebsiteCheckbox.checked ? "block" : "none";
     hasWebsiteCheckbox.addEventListener("change", () => {
       websiteUrlContainer.style.display = hasWebsiteCheckbox.checked ? "block" : "none";
+      saveDraft();
     });
   }
+
+  businessForm.addEventListener("input", saveDraft);
+
+  if (state.step > 0) {
+    show("view-quiz");
+    renderQuestion();
+  }
+
+  // The header floats over the page: a field being typed in must never sit under it.
+  const HEADER_CLEAR = 96;
+  document.addEventListener("focusin", (event) => {
+    const el = event.target;
+    if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.top < HEADER_CLEAR) window.scrollBy({ top: rect.top - HEADER_CLEAR - 12, behavior: "smooth" });
+  });
 
   if (typeof lucide !== "undefined") {
     lucide.createIcons();

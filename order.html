@@ -9,15 +9,41 @@
 <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
 <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
 <link rel="stylesheet" href="order.css" />
+<style id="order-ui">
+/* Order page UI. Kept here, not in the shared stylesheets. */
+.quiz-actions{flex-direction:column;align-items:stretch;gap:10px;margin-top:4px}
+.quiz-actions .btn-primary{width:100%;height:52px;border-radius:12px;background:#1d1d1f;color:#faf9f6;border-color:#1d1d1f;font-size:15px;font-weight:600}
+.quiz-actions .btn-primary:hover{background:#1d1d1f;filter:brightness(1.1)}
+.quiz-actions .btn-primary:disabled{opacity:.7;background:#1d1d1f;color:#faf9f6;border-color:#1d1d1f;cursor:not-allowed;filter:none;transform:none}
+.quiz-actions .btn-secondary{width:100%;height:44px;border-radius:12px;background:transparent;border-color:transparent;color:#62584f;font-size:14px;font-weight:500}
+.quiz-actions .btn-secondary:hover{background:transparent;border-color:#d0cac3;color:#1d1d1f}
+.quiz-actions .btn-secondary[hidden]{display:none}
+.continue-hint{margin:0;font-size:13px;line-height:1.6;color:#62584f;text-align:center}
+.continue-hint[hidden]{display:none}
+/* order.css hides the icon row on phones, but the shared sheet's
+   `html .editorial-header .desktop-navigation{display:flex}` outranks it.
+   The hide rule wins: on a phone the header keeps the wordmark and the CTA only. */
+@media (max-width:900px){
+  html .site-header.editorial-header .desktop-navigation{display:none !important}
+  .header-inner{gap:10px}
+  /* with the icons gone the wordmark fits again, so the header still says who we are */
+  html .site-header.editorial-header .brand{flex:0 1 auto;gap:8px;padding-inline:2px}
+  html .site-header.editorial-header .brand>span:last-child{clip-path:none;position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:-.01em}
+}
+.saved-block{margin:0 0 18px}
+.saved-line{margin:0 0 6px;font-size:15px}
+.saved-line b{font-weight:700}
+.saved-hint{margin:0;font-size:13px;line-height:1.6;color:#62584f}
+</style>
 </head>
 <body class="_26Ossq_variable Hz-EDq_variable P39Oya_variable w5WOra_variable Llaocq_variable">
-  <header class="site-header editorial-header"><div class="header-inner shell"><a class="brand" aria-label="codo — الرئيسية" href="./index.html"><span class="brand-symbol"><img alt="" width="512" height="512" decoding="async" data-nimg="1" class="brand-dragon" style="color:transparent" srcSet="./brand/dragon-mark.webp 1x, ./brand/dragon-mark.webp 2x" src="./brand/dragon-mark.webp"/></span><span>codo</span></a><nav class="desktop-navigation" aria-label="القائمة الرئيسية"><a class="nav-link notch-app notch-app-services" href="./index.html#identity" aria-label="حلولنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/services-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">حلولنا</span></a><a class="nav-link notch-app notch-app-work" href="./index.html#tools" aria-label="أدواتنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/work-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">أدواتنا</span></a><a class="nav-link notch-app notch-app-process" href="./index.html#approach" aria-label="كيف نعمل"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/process-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كيف نعمل</span></a><a class="nav-link notch-app notch-app-about" href="#main" aria-label="codo"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/about-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">codo</span></a><a class="nav-link notch-app notch-app-contact" href="./index.html#why-wait" aria-label="كلّمني"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/contact-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كلّمني</span></a></nav><a class="notch-language" href="./index.html" hrefLang="en" lang="en" aria-label="Switch to English">EN</a></div></header>
+  <header class="site-header editorial-header"><div class="header-inner shell"><a class="brand" aria-label="codo — الرئيسية" href="./index.html"><span class="brand-symbol"><img alt="" width="512" height="512" decoding="async" data-nimg="1" class="brand-dragon" style="color:transparent" srcSet="./brand/dragon-mark.webp 1x, ./brand/dragon-mark.webp 2x" src="./brand/dragon-mark.webp"/></span><span>codo</span></a><nav class="desktop-navigation" aria-label="القائمة الرئيسية"><a class="nav-link notch-app notch-app-services" href="./index.html#identity" aria-label="حلولنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/services-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">حلولنا</span></a><a class="nav-link notch-app notch-app-work" href="./index.html#tools" aria-label="أدواتنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/work-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">أدواتنا</span></a><a class="nav-link notch-app notch-app-process" href="./index.html#approach" aria-label="كيف نعمل"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/process-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كيف نعمل</span></a><a class="nav-link notch-app notch-app-about" href="#main" aria-label="codo"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/about-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">codo</span></a><a class="nav-link notch-app notch-app-contact" href="./index.html#why-wait" aria-label="كلّمني"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/contact-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كلّمني</span></a></nav><a class="notch-order-cta" href="./order.html" aria-label="اطلب الآن">اطلب الآن</a></div></header>
   <main>
 <section class="view quiz active" id="view-quiz">
       <div class="quiz-inner">
         <div class="quiz-head">
           <span class="q-count"><span data-i18n="question">Question</span> <span id="qNow">1</span> <span data-i18n="of">of</span> <span id="qTotal">5</span></span>
-          <span class="q-pct"><span id="qPct">20</span>% <span data-i18n="complete">complete</span></span>
+          <span class="q-pct"><span data-i18n="complete">خلصت</span> <span id="qPct">20</span>%</span>
         </div>
         <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
 
@@ -27,103 +53,105 @@
         <div class="options" id="options"></div>
 
         <div class="quiz-actions">
-          <button class="btn-secondary" id="backBtn" data-i18n="back">Back</button>
-          <button class="btn-primary" id="continueBtn" data-i18n="continue">Continue</button>
+          <button class="btn-primary" id="continueBtn" data-i18n="continue">متابعة</button>
+          <button class="btn-secondary" id="backBtn" data-i18n="back">رجوع</button>
         </div>
+        <p class="continue-hint" id="continueHint" hidden></p>
       </div>
     </section>
 
     <!-- FORM -->
     <section class="view quiz" id="view-form">
       <div class="quiz-inner">
-        <h2 class="q-title" data-i18n="formTitle">Enter your business details</h2>
-        <p class="q-desc" data-i18n="formDesc">Please fill out this form to complete your AI-powered business analysis.</p>
+        <h2 class="q-title" data-i18n="formTitle">كمّل بيانات نشاطك</h2>
+        <p class="q-desc" data-i18n="formDesc">هنراجع التفاصيل ونقولك إيه المناسب لمشروعك. لسه الطلب ما اتبعتش.</p>
 
         <form id="businessForm" style="display: flex; flex-direction: column; gap: 18px; margin-bottom: 24px;">
           <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizName">Business Name</label>
-            <input type="text" id="bizName" required style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. My Awesome Brand" />
+            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizName">اسم النشاط</label>
+            <input type="text" id="bizName" required style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: مطعم الكردي" />
           </div>
 
           <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizType">Business Type</label>
+            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizType">نوع النشاط</label>
             <input type="text" id="bizType" readonly disabled style="width:100%; height:44px; padding:0 14px; border-radius:8px; border:1px solid var(--border); background:var(--secondary); color:var(--muted); font-family:inherit; font-size:15px; cursor:not-allowed;" />
           </div>
 
           <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizPhone">Phone Number</label>
-            <input type="tel" id="bizPhone" required style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. 01012345678" />
-            <span class="error-msg" id="phoneError" style="display: none; color: #ef4444; font-size: 12px; margin-top: 4px;" data-i18n="errPhone">Please enter a valid Egyptian phone number (e.g. 010xxxxxxxx)</span>
+            <label class="req-label" style="font-size: 14px; font-weight: 500;" data-i18n="lblBizPhone">رقم الموبايل</label>
+            <input type="tel" id="bizPhone" required style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: 01012345678" />
+            <span class="error-msg" id="phoneError" style="display: none; color: #b3261e; font-size: 13px; line-height: 1.6; margin-top: 4px;" data-i18n="errPhone">اكتب رقم موبايل مصري صح، زي 01012345678</span>
           </div>
 
           <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblBizEmail">Email Address (Optional)</label>
-            <input type="email" id="bizEmail" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. name@domain.com" />
+            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblBizEmail">الإيميل (اختياري)</label>
+            <input type="email" id="bizEmail" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: name@domain.com" />
           </div>
 
           <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblProjectDesc">Project Description (Optional)</label>
-            <textarea id="projectDescription" style="width:100%; height:96px; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right; resize: vertical;" placeholder="e.g. Describe what you want us to build..."></textarea>
+            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblProjectDesc">احكيلي عن المشروع (اختياري)</label>
+            <textarea id="projectDescription" style="width:100%; height:96px; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right; resize: vertical;" placeholder="مثال: عايز موقع يعرض المنيو ويستقبل طلبات واتساب"></textarea>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
               <label style="font-size: 14px; font-weight: 500;">
-                <span data-i18n="lblBudgetRange">Budget Range</span>
+                <span data-i18n="lblBudgetRange">الميزانية (اختياري)</span>
               </label>
-              <input type="text" id="budgetRange" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right; outline: none;" placeholder="e.g. 5000 EGP" />
+              <input type="text" id="budgetRange" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right; outline: none;" placeholder="مثال: 5000 جنيه" />
             </div>
 
             <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblPreferredColors">Preferred Colors (Optional)</label>
-              <input type="text" id="preferredColors" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. Blue & White" />
+              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblPreferredColors">ألوان تحبها (اختياري)</label>
+              <input type="text" id="preferredColors" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: أزرق وأبيض" />
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblTargetAudience">Target Audience (Optional)</label>
-              <input type="text" id="targetAudience" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. Youth, Business Owners" />
+              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblTargetAudience">بتكلّم مين؟ (اختياري)</label>
+              <input type="text" id="targetAudience" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: شباب، أصحاب أعمال" />
             </div>
 
             <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
-              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblCompetitors">Competitors (Optional)</label>
-              <input type="text" id="competitors" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. Competitor A, Competitor B" />
+              <label style="font-size: 14px; font-weight: 500;" data-i18n="lblCompetitors">منافسينك (اختياري)</label>
+              <input type="text" id="competitors" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: منافس أ، منافس ب" />
             </div>
           </div>
 
           <div class="form-group" style="display: flex; flex-direction: column; gap: 6px; text-align: start;">
             <div style="display: flex; gap: 8px; align-items: center; cursor: pointer; user-select: none;">
               <input type="checkbox" id="hasExistingWebsite" style="width: 16px; height: 16px; cursor: pointer;" />
-              <label for="hasExistingWebsite" style="font-size: 14px; font-weight: 500; cursor: pointer;" data-i18n="lblHasWebsite">I already have a website</label>
+              <label for="hasExistingWebsite" style="font-size: 14px; font-weight: 500; cursor: pointer;" data-i18n="lblHasWebsite">عندي موقع بالفعل</label>
             </div>
             <div id="existingWebsiteUrlContainer" style="display: none; margin-top: 6px;">
-              <input type="text" id="existingWebsiteUrl" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="e.g. https://mybrand.com" />
+              <label for="existingWebsiteUrl" style="display:block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: #62584f;" data-i18n="lblWebsiteUrl">لينك الموقع</label>
+              <input type="text" id="existingWebsiteUrl" style="width:100%; height:44px; padding:0 14px; border-radius:12px; border:1px solid var(--border); background:var(--card); color:var(--fg); font-family:inherit; font-size:15px; text-align:right;" placeholder="مثال: https://mybrand.com" />
             </div>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 8px; text-align: start;">
-            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblSocials">Social Media Links (Optional)</label>
+            <label style="font-size: 14px; font-weight: 500;" data-i18n="lblSocials">حساباتك على السوشيال (اختياري)</label>
             
             <div style="display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 0 12px;">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
-              <input type="text" id="bizInstagram" placeholder="Instagram Username / URL" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
+              <input type="text" id="bizInstagram" placeholder="اسم المستخدم أو الرابط" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
             </div>
 
             <div style="display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 0 12px;">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/></svg>
-              <input type="text" id="bizTiktok" placeholder="TikTok Username / URL" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
+              <input type="text" id="bizTiktok" placeholder="اسم المستخدم أو الرابط" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
             </div>
 
             <div style="display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card); padding: 0 12px;">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted);"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
-              <input type="text" id="bizFacebook" placeholder="Facebook Profile / URL" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
+              <input type="text" id="bizFacebook" placeholder="اسم المستخدم أو رابط الصفحة" style="flex: 1; height: 44px; border: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 14px; outline: none;" />
             </div>
           </div>
 
           <div class="quiz-actions" style="margin-top: 12px;">
-            <button type="button" class="btn-secondary" id="formBackBtn" data-i18n="back">Back</button>
-            <button type="submit" class="btn-primary" id="formSubmitBtn" data-i18n="submitForm">Submit & Analyze</button>
+            <button type="submit" class="btn-primary" id="formSubmitBtn" data-i18n="submitForm">ابعت الطلب</button>
+            <button type="button" class="btn-secondary" id="formBackBtn" data-i18n="back">رجوع</button>
           </div>
         </form>
       </div>
@@ -132,8 +160,8 @@
     <!-- LOADING -->
     <section class="view loading" id="view-loading">
       <div class="loading-inner">
-        <h2 class="load-title"><span data-i18n="analyzing">Analyzing</span> <span id="loadBiz">Restaurant</span> <span data-i18n="business">Business</span></h2>
-        <p class="load-sub" data-i18n="buildingStrategy">Building your strategy</p>
+        <h2 class="load-title"><span data-i18n="analyzing">بنجهّز طلبك</span></h2>
+        <p class="load-sub"><span data-i18n="buildingStrategy">لحظة واحدة</span> — <span id="loadBiz"></span></p>
         <ul class="load-steps" id="loadSteps"></ul>
       </div>
     </section>

@@ -1320,7 +1320,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "من فضلك أرسل رقم الطلب ثم كود الاستلام اللي ظهرلك بعد ما بعت الطلب، مفصولين بمسافة.",
+            "text": "من فضلك أرسل رقم الطلب ثم رقم متابعة الطلب اللي ظهرلك بعد ما بعت الطلب، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1333,7 +1333,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "لتأكيد الدفع، أرسل رقم الطلب ثم كود الاستلام، مفصولين بمسافة.",
+            "text": "لتأكيد الدفع، أرسل رقم الطلب ثم رقم متابعة الطلب، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1345,7 +1345,7 @@ def process_callback_query(token, cb_id, cb_data, chat_id, msg_id, original_text
         url = f"https://api.telegram.org/bot{token}/sendMessage"
         payload = {
             "chat_id": chat_id,
-            "text": "لاستلام أوردرك، أرسل رقم الطلب ثم كود الاستلام، مفصولين بمسافة.",
+            "text": "لاستلام أوردرك، أرسل رقم الطلب ثم رقم متابعة الطلب، مفصولين بمسافة.",
             "reply_markup": {"force_reply": True, "selective": True}
         }
         requests.post(url, json=payload)
@@ -1940,7 +1940,7 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         if not order:
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب وكود الاستلام، وأرسلهما مرة أخرى.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ورقم متابعة الطلب، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
@@ -2020,7 +2020,7 @@ def process_message_update(token, chat_id, text, photo, msg_id):
         if not order:
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب وكود الاستلام، وأرسلهما مرة أخرى.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ورقم متابعة الطلب، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return
@@ -2057,7 +2057,7 @@ def process_message_update(token, chat_id, text, photo, msg_id):
             DB.delete_pending_action(chat_id)
             requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json={
                 "chat_id": chat_id,
-                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب وكود الاستلام، وأرسلهما مرة أخرى.",
+                "text": "❌ لم نتمكن من العثور على طلب بهذه البيانات. تأكد من رقم الطلب ورقم متابعة الطلب، وأرسلهما مرة أخرى.",
                 "reply_to_message_id": msg_id
             })
             return

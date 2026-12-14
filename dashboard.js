@@ -1,278 +1,415 @@
 // ===== translations =====
+const SUPPORT_WA = "201061927815";
+const SUPPORT_PHONE = "01061927815";
+
 const I18N = {
   en: {
-    dashboardTitle: "Business Analysis - Dashboard",
+    dashboardTitle: "Your order — codo",
+    pageTitle: "Your order",
     backToHomeText: "Home",
-    statusTitle: "Current Order Status",
-    liveUpdates: "Live Updates",
-    businessDetails: "Business Details",
-    lblBizName: "Name",
-    lblBizType: "Type",
+    homeLabel: "Home",
+    statusTitle: "Order status",
+    liveUpdates: "Updates by itself",
+    businessDetails: "Your business",
+    lblBizName: "Business name",
+    lblBizType: "Business type",
     lblPhone: "Phone",
     lblEmail: "Email",
-    lblSocials: "Social Media",
-    businessScore: "Business Score",
-    growthPotential: "Growth Potential",
-    aiRecommendation: "AI Recommendation Strategy",
-    keyFeatures: "Recommended Technical Features:",
-    swotTitle: "Project SWOT Analysis",
-    swotStrengths: "Strengths",
-    swotWeaknesses: "Weaknesses",
-    swotOpportunities: "Opportunities",
-    swotThreats: "Threats",
-    actionPlan: "Roadmap (30 Days)",
-    marketingPlan: "Marketing & Growth Tactics",
-    seoTips: "SEO & Performance Checklist",
-    status_pending: "Pending",
-    desc_pending: "Your order is currently under review by our team. Updates will appear here in real-time.",
-    status_approved: "Approved",
-    desc_approved: "Congratulations! Your order has been approved. Our team is now working on your implementation.",
-    status_rejected: "Rejected",
-    desc_rejected: "This order has been rejected. Please check your phone or email for details or reach out to support.",
-    status_suspended: "On Hold",
-    desc_suspended: "This order is currently suspended/on hold. We might need extra details to proceed.",
-    status_analyzed: "Analyzed",
-    desc_analyzed: "The analysis is ready. The score, the plan and the recommendations are below.",
-    status_pending_analysis: "Analyzing",
-    desc_pending_analysis: "Your order arrived and the analysis is running. Results appear here as soon as they are ready.",
-    // New specs translations
-    lblProjectDesc: "Project Description",
+    lblSocials: "Your accounts",
+    lblProjectDesc: "What you asked for",
     lblBudgetRange: "Budget",
-    lblPreferredColors: "Preferred Colors",
-    lblTargetAudience: "Target Audience",
+    lblPreferredColors: "Colours you asked for",
+    lblTargetAudience: "Who you talk to",
     lblCompetitors: "Competitors",
-    lblHasWebsite: "Current Website",
-    costDevDetails: "Implementation & Cost details",
-    lblDeveloper: "Assigned Developer",
-    lblCost: "Total Cost",
-    lblPaymentStatus: "Payment Status",
-    errOrderNotFound: "Order Not Found",
-    errOrderNotFoundDesc: "Sorry, this order is not available in the system or has been deleted by administration.",
-    optNoWebsite: "None",
-    pay_unpaid: "❌ Unpaid / العربون مستحق",
-    pay_paid: "✅ Paid"
+    lblHasWebsite: "Your current site",
+    businessScore: "Business score",
+    growthPotential: "Growth potential",
+    solutionLabel: "What we suggest",
+    keyFeatures: "What the work includes",
+    preliminaryNote: "These are general suggestions for this kind of business, not from your analysis. We settle the details with you.",
+    swotTitle: "A quick look at your business",
+    swotStrengths: "What you do well",
+    swotWeaknesses: "What needs fixing",
+    swotOpportunities: "Chances you can take",
+    swotThreats: "Things to watch out for",
+    actionPlan: "The first 30 days",
+    marketingPlan: "Ideas that bring customers",
+    seoTips: "So you show up on Google",
+    nextStepTitle: "Next step",
+    nextStepCta: "Message us on WhatsApp",
+    retry: "Try again",
+    errOrderNotFound: "This link does not work",
+    errOrderNotFoundDesc: "The link is incomplete or the order is not here. If you need your order, message us on " + SUPPORT_PHONE + " with your order number.",
+    errNetwork: "We cannot reach the order right now",
+    errNetworkDesc: "Your connection may have dropped, or the server paused for a moment. Try again.",
+    status_pending_analysis: "In review",
+    desc_pending_analysis: "We have your order and we are going through it and preparing the analysis. It appears here on its own as soon as it is ready.",
+    status_analyzed: "Analysis ready",
+    desc_analyzed: "The analysis is ready and it is below.",
+    status_pending: "In review",
+    desc_pending: "We have your order and we are reviewing it. We will message you on WhatsApp as soon as we are done.",
+    status_approved: "Confirmed",
+    desc_approved: "We agreed and started work. We will message you on WhatsApp with every update.",
+    status_rejected: "Closed",
+    desc_rejected: "This order was closed. If you want the reason or a fresh start, message us on WhatsApp with your order number.",
+    status_suspended: "On hold",
+    desc_suspended: "We paused it until we settle one thing with you. Message us on WhatsApp with your order number.",
+    payment_next: "The deposit we agreed on is",
+    statusAnnounce: "Order status:",
+    waRef: "My order number: ",
+    pendingNotice: "We have your order and we are going through it and preparing the analysis. It shows up on this page on its own when it is ready; there is nothing you need to do.",
+    optNoWebsite: "No site",
+    emptyDash: "—"
   },
   ar: {
-    dashboardTitle: "تحليل النشاط التجاري - لوحة التحكم",
+    dashboardTitle: "تحليل طلبك — codo",
+    pageTitle: "تحليل طلبك",
     backToHomeText: "الرئيسية",
-    statusTitle: "حالة الطلب الحالية",
-    liveUpdates: "تحديث مباشر",
-    businessDetails: "تفاصيل النشاط",
+    homeLabel: "الرئيسية",
+    statusTitle: "حالة طلبك",
+    liveUpdates: "بيتحدّث لوحده",
+    businessDetails: "بيانات نشاطك",
     lblBizName: "اسم النشاط",
     lblBizType: "نوع النشاط",
-    lblPhone: "رقم الهاتف",
-    lblEmail: "البريد الإلكتروني",
-    lblSocials: "وسائل التواصل",
-    businessScore: "تقييم النشاط التجاري",
-    growthPotential: "إمكانية النمو",
-    aiRecommendation: "توصية الذكاء الاصطناعي",
-    keyFeatures: "الميزات التقنية المقترحة:",
-    swotTitle: "تحليل SWOT للمشروع",
-    swotStrengths: "نقاط القوة",
-    swotWeaknesses: "نقاط الضعف",
-    swotOpportunities: "الفرص المتاحة",
-    swotThreats: "التهديدات والمخاطر",
-    actionPlan: "خارطة الطريق التنفيذية (30 يوماً)",
-    marketingPlan: "أفكار تسويق وجذب العملاء",
-    seoTips: "توصيات تحسين محركات البحث والسرعة (SEO)",
-    status_pending: "قيد الانتظار",
-    desc_pending: "طلبك قيد المراجعة حالياً من قبل فريق العمل. يمكنك متابعة التحديثات هنا فوراً.",
-    status_approved: "تم تأكيد الطلب",
-    desc_approved: "تهانينا! تم تأكيد طلبك والبدء في التنفيذ. فريقنا بدأ العمل على مشروعك وسنتصل بك قريباً.",
-    status_rejected: "تم رفض الطلب",
-    desc_rejected: "تم رفض هذا الطلب. يرجى مراجعة بريدك الإلكتروني أو الاتصال بالدعم لمعرفة الأسباب.",
-    status_suspended: "معلق مؤقتاً",
-    desc_suspended: "تم تعليق طلبك مؤقتاً. ربما نحتاج إلى معلومات إضافية لتفعيل الطلب.",
-    status_analyzed: "تم التحليل",
-    desc_analyzed: "التحليل جاهز. التقييم والخطة والتوصيات ظاهرة تحت.",
-    status_pending_analysis: "جاري التحليل",
-    desc_pending_analysis: "طلبك وصل والتحليل شغال. النتايج هتظهر هنا أول ما تخلص.",
-    // New specs translations
-    lblProjectDesc: "وصف المشروع",
+    lblPhone: "رقم الموبايل",
+    lblEmail: "الإيميل",
+    lblSocials: "حساباتك",
+    lblProjectDesc: "اللي طلبته",
     lblBudgetRange: "الميزانية",
-    lblPreferredColors: "الألوان المفضلة",
-    lblTargetAudience: "الجمهور المستهدف",
+    lblPreferredColors: "الألوان اللي طلبتها",
+    lblTargetAudience: "بتكلّم مين",
     lblCompetitors: "المنافسين",
-    lblHasWebsite: "الموقع الحالي",
-    costDevDetails: "تفاصيل التنفيذ والتكلفة",
-    lblDeveloper: "المطور المسؤول",
-    lblCost: "التكلفة الإجمالية",
-    lblPaymentStatus: "حالة الدفع",
-    errOrderNotFound: "الطلب غير متوفر",
-    errOrderNotFoundDesc: "عذراً، هذا الطلب غير موجود في النظام أو تم حذفه نهائياً من قبل الإدارة.",
-    optNoWebsite: "لا يوجد",
-    pay_unpaid: "❌ لم يتم دفع العربون",
-    pay_paid: "✅ تم تأكيد الدفع والبدء بالعمل"
+    lblHasWebsite: "موقعك الحالي",
+    businessScore: "تقييم نشاطك",
+    growthPotential: "فرصة النمو",
+    solutionLabel: "اللي مقترحينه لك",
+    keyFeatures: "اللي هيبقى في الشغل",
+    preliminaryNote: "المقترحات دي عامة على نوع النشاط، مش من تحليل طلبك. التفاصيل بنظبطها معاك.",
+    swotTitle: "نظرة سريعة على شغلك",
+    swotStrengths: "اللي إنت كويس فيه",
+    swotWeaknesses: "اللي محتاج يتظبط",
+    swotOpportunities: "فرص تقدر تستغلها",
+    swotThreats: "حاجات خد بالك منها",
+    actionPlan: "خطة أول 30 يوم",
+    marketingPlan: "أفكار تجيب بيها عملاء",
+    seoTips: "عشان تظهر في جوجل",
+    nextStepTitle: "الخطوة الجاية",
+    nextStepCta: "كلّمنا على واتساب",
+    retry: "جرّب تاني",
+    errOrderNotFound: "اللينك مش شغال",
+    errOrderNotFoundDesc: "اللينك ناقص أو الطلب مش موجود. لو محتاج طلبك، كلّمنا على " + SUPPORT_PHONE + " وابعت رقم طلبك.",
+    errNetwork: "مش قادرين نوصل للطلب دلوقتي",
+    errNetworkDesc: "يمكن النت فصل عندك أو السيرفر وقع لحظة. جرّب تاني.",
+    status_pending_analysis: "بنراجع طلبك",
+    desc_pending_analysis: "طلبك وصلنا وبنراجعه ونجهّز التحليل. التحليل هيظهر هنا لوحده أول ما يخلص، مش محتاج تعمل حاجة.",
+    status_analyzed: "التحليل جاهز",
+    desc_analyzed: "التحليل جاهز، شوفه تحت.",
+    status_pending: "قيد المراجعة",
+    desc_pending: "طلبك عندنا وبنراجعه. هنكلّمك على واتساب أول ما نخلص.",
+    status_approved: "تم تأكيد الطلب",
+    desc_approved: "اتفقنا وبدأنا شغل. هنكلّمك على واتساب بأي تحديث.",
+    status_rejected: "الطلب مقفول",
+    desc_rejected: "الطلب ده مقفول. لو عايز تعرف السبب أو تبدأ من جديد، كلّمنا على واتساب وابعت رقم طلبك.",
+    status_suspended: "معلّق مؤقتًا",
+    desc_suspended: "وقفناه مؤقتًا لحد ما نوضّح حاجة معاك. كلّمنا على واتساب وابعت رقم طلبك.",
+    payment_next: "العربون اللي اتفقنا عليه",
+    statusAnnounce: "حالة الطلب:",
+    waRef: "رقم طلبي: ",
+    pendingNotice: "طلبك وصلنا وبنراجعه ونجهّز التحليل. التحليل هيظهر على الصفحة دي لوحده أول ما يخلص، مش محتاج تعمل حاجة.",
+    optNoWebsite: "مفيش موقع",
+    emptyDash: "—"
   }
 };
 
-// State
+const STATUS_KEYS = ["pending_analysis", "analyzed", "pending", "approved", "rejected", "suspended"];
+
+const TYPE_LABELS = {
+  Restaurant: { ar: "مطعم", en: "Restaurant" },
+  Fashion: { ar: "ملابس وأزياء", en: "Fashion" },
+  Clinic: { ar: "عيادة", en: "Clinic" },
+  Corporate: { ar: "شركة", en: "Corporate" },
+  Startup: { ar: "مشروع جديد", en: "Startup" },
+  Other: { ar: "حاجة تانية", en: "Other" }
+};
+
+// Inline icons: the page ships no icon library, so nothing is left as an empty <i>.
+const ICON_ATTRS = 'xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const STATUS_ICONS = {
+  pending_analysis: '<svg ' + ICON_ATTRS + '><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
+  analyzed: '<svg ' + ICON_ATTRS + '><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  pending: '<svg ' + ICON_ATTRS + '><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  approved: '<svg ' + ICON_ATTRS + '><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+  rejected: '<svg ' + ICON_ATTRS + '><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
+  suspended: '<svg ' + ICON_ATTRS + '><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></svg>'
+};
+
+// ===== state =====
 let currentLang = "ar";
 let orderId = null;
-let orderData = null;
-
-// Parse URL Param
 let accessToken = "";
+let orderData = null;
+let lastSignature = "";
+let lastAnnouncedStatus = "";
+let hasData = false;
+
+const POLL_PENDING = 5000;
+const POLL_READY = 30000;
+const POLL_MAX = 60000;
+let pollTimer = null;
+let pollDelay = POLL_PENDING;
+let failureCount = 0;
+let stopped = false;
+
+// ===== helpers =====
+function $(id) { return document.getElementById(id); }
+function show(id, visible) { const el = $(id); if (el) el.hidden = !visible; }
+function isBlank(value) {
+  if (value === null || value === undefined) return true;
+  const text = String(value).trim();
+  return text === "" || text === "N/A" || text === "-";
+}
+function num(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+function pickLang(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string" || Array.isArray(value)) return value;
+  if (typeof value === "object") {
+    const v = value[currentLang];
+    if (v !== undefined && v !== null) return v;
+    if (value.en !== undefined) return value.en;
+  }
+  return null;
+}
+function asList(value) {
+  const v = pickLang(value);
+  if (!Array.isArray(v)) return [];
+  return v.filter(item => !isBlank(item)).map(item => String(item));
+}
 
 function getOrderIdFromUrl() {
   const params = new URLSearchParams(window.location.search);
   return params.get("order") || params.get("id");
 }
 
-// Switch Language
+// ===== language =====
 function setLanguage(lang) {
   currentLang = lang;
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-  
-  // Update translation keys
+  document.title = I18N[lang].dashboardTitle;
+
   document.querySelectorAll("[data-i18n]").forEach(el => {
     const k = el.getAttribute("data-i18n");
     if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
-    // (status widget is re-rendered below from live order data)
   });
-  if (typeof orderData !== "undefined" && orderData && orderData.status && typeof updateStatusWidget === "function") {
-    updateStatusWidget(orderData.status);
-  }
-  
-  document.getElementById("btnEn").classList.toggle("active", lang === "en");
-  document.getElementById("btnAr").classList.toggle("active", lang === "ar");
-  
-  // Re-render components with translated content
+
+  const btnEn = $("btnEn");
+  const btnAr = $("btnAr");
+  if (btnEn) btnEn.classList.toggle("active", lang === "en");
+  if (btnAr) btnAr.classList.toggle("active", lang === "ar");
+
+  const errorTitle = $("errorTitle");
+  if (errorTitle && !errorTitle.dataset.kind) errorTitle.setAttribute("data-i18n", "errOrderNotFound");
+
+  // Re-state the status in the new language instead of leaving stale text in the live region.
+  lastAnnouncedStatus = "";
+
   if (orderData) {
     renderOrderInfo();
     renderAnalysisData();
-  }
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
+    updateStatusWidget(orderData.status);
   }
 }
 
-// Theme Toggle (Light / Dark)
+// ===== theme =====
 function initTheme() {
-  const themeToggle = document.getElementById("themeToggle");
-  const storedTheme = localStorage.getItem("theme") || "light"; // dark only restyles the cards, so light is the safe default
-  
-  if (storedTheme === "dark") {
-    document.documentElement.classList.add("dark");
-  } else {
-    document.documentElement.classList.remove("dark");
-  }
-  
+  const themeToggle = $("themeToggle");
+  if (!themeToggle) return;
+  const storedTheme = localStorage.getItem("theme") || "light";
+  document.documentElement.classList.toggle("dark", storedTheme === "dark");
   themeToggle.addEventListener("click", () => {
-    const isDark = document.documentElement.classList.contains("dark");
-    if (isDark) {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("theme", "light");
-    } else {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("theme", "dark");
-    }
+    const isDark = document.documentElement.classList.toggle("dark");
+    localStorage.setItem("theme", isDark ? "dark" : "light");
   });
 }
 
+// ===== error views =====
+function showInvalidLink() {
+  stopped = true;
+  clearTimeout(pollTimer);
+  const mainEl = document.querySelector("main.dash-container");
+  const errorEl = $("errorView");
+  const retry = $("retryBtn");
+  const title = $("errorTitle");
+  const desc = $("errorDesc");
+  if (mainEl) mainEl.style.display = "none";
+  if (errorEl) errorEl.style.display = "flex";
+  if (retry) retry.hidden = true;
+  if (title) { title.textContent = I18N[currentLang].errOrderNotFound; title.dataset.kind = "invalid"; }
+  if (desc) desc.textContent = I18N[currentLang].errOrderNotFoundDesc;
+}
 
-// Fetch Order Data from server
+function showTemporaryError() {
+  // With data on screen the page stays useful; without it, say what happened and offer a retry.
+  const sr = $("srStatus");
+  if (sr) sr.textContent = I18N[currentLang].errNetwork;
+  if (hasData) return;
+  const mainEl = document.querySelector("main.dash-container");
+  const errorEl = $("errorView");
+  const retry = $("retryBtn");
+  const title = $("errorTitle");
+  const desc = $("errorDesc");
+  if (mainEl) mainEl.style.display = "none";
+  if (errorEl) errorEl.style.display = "flex";
+  if (retry) retry.hidden = false;
+  if (title) { title.textContent = I18N[currentLang].errNetwork; title.dataset.kind = "temporary"; }
+  if (desc) desc.textContent = I18N[currentLang].errNetworkDesc;
+}
+
+function hideError() {
+  const mainEl = document.querySelector("main.dash-container");
+  const errorEl = $("errorView");
+  if (mainEl) mainEl.style.display = "";
+  if (errorEl) errorEl.style.display = "none";
+}
+
+// ===== fetching =====
+function scheduleNext(delay) {
+  if (stopped) return;
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(() => {
+    if (document.hidden) { scheduleNext(Math.max(delay, 15000)); return; }
+    fetchOrder();
+  }, delay);
+}
+
 async function fetchOrder() {
-  if (!orderId) return;
+  if (!orderId || stopped) return;
+  const qs = accessToken ? `?t=${encodeURIComponent(accessToken)}` : "";
+  let res;
   try {
-    const qs = accessToken ? `?t=${encodeURIComponent(accessToken)}` : "";
-    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}${qs}`, { credentials: "same-origin" });
-    const mainEl = document.querySelector("main.dash-container");
-    const errorEl = document.getElementById("errorView");
-    
-    if (res.status === 200) {
-      const data = await res.json();
-      if (data.ok) {
-        orderData = data.order;
-        updateStatusWidget(orderData.status);
-        
-        // Show main grid, hide error
-        if (mainEl) mainEl.style.display = "";
-        if (errorEl) errorEl.style.display = "none";
-
-        // Only render the static data once on load, to prevent layout flashing
-        const infoName = document.getElementById("infoName");
-        if (!infoName || !infoName.textContent || infoName.textContent === "-") {
-          renderOrderInfo();
-          renderAnalysisData();
-        } else {
-          // Keep updating Cost, Dev, and Payment Status dynamically
-          document.getElementById("infoDeveloper").textContent = orderData.developer || "-";
-          document.getElementById("infoCost").textContent = orderData.cost || "-";
-          
-          const payEl = document.getElementById("infoPaymentStatus");
-          if (orderData.payment_status === "paid") {
-            payEl.textContent = I18N[currentLang].pay_paid;
-            payEl.style.color = "hsl(var(--status-approved-fg))";
-          } else {
-            payEl.textContent = I18N[currentLang].pay_unpaid;
-            payEl.style.color = "hsl(var(--status-rejected-fg))";
-          }
-        }
-      } else {
-        // API returned ok: false
-        if (mainEl) mainEl.style.display = "none";
-        if (errorEl) { errorEl.style.display = "flex"; }
-        if (typeof lucide !== "undefined") lucide.createIcons();
-      }
-    } else if (res.status === 404) {
-      showInvalidLink();
-    } else {
-      if (mainEl) mainEl.style.display = "none";
-      if (errorEl) { errorEl.style.display = "flex"; }
-      if (typeof lucide !== "undefined") lucide.createIcons();
-    }
+    res = await fetch(`/api/order/${encodeURIComponent(orderId)}${qs}`, { credentials: "same-origin", cache: "no-store" });
   } catch (err) {
-    console.error("Error fetching order status:", err);
+    onTemporaryFailure();
+    return;
   }
+
+  if (res.status === 404) { showInvalidLink(); return; }
+
+  if (!res.ok) { onTemporaryFailure(); return; }
+
+  let data = null;
+  try { data = await res.json(); } catch (err) { onTemporaryFailure(); return; }
+  if (!data || !data.ok || !data.order) { showInvalidLink(); return; }
+
+  failureCount = 0;
+  hasData = true;
+  orderData = data.order;
+  hideError();
+
+  // Re-render only when the data itself changed: status alone is not enough, the
+  // analysis can land while the status label stays the same.
+  const signature = JSON.stringify(orderData);
+  if (signature !== lastSignature) {
+    lastSignature = signature;
+    updateStatusWidget(orderData.status);
+    renderOrderInfo();
+    renderAnalysisData();
+  } else {
+    updateStatusWidget(orderData.status);
+  }
+
+  pollDelay = orderData.analysis ? POLL_READY : POLL_PENDING;
+  scheduleNext(pollDelay);
 }
 
-// Update the Status Widget dynamically
+function onTemporaryFailure() {
+  failureCount += 1;
+  pollDelay = Math.min(POLL_MAX, POLL_PENDING * Math.pow(2, Math.min(failureCount, 4)));
+  showTemporaryError();
+  scheduleNext(pollDelay);
+}
+
+// ===== status =====
 function updateStatusWidget(status) {
-  const badge = document.getElementById("statusBadge");
-  const statusTxt = document.getElementById("statusText");
-  const statusDesc = document.getElementById("statusDesc");
-  const statusIcon = document.getElementById("statusIcon");
-  
-  badge.className = `status-badge ${status}`;
-  
-  // Set Vector Icon
-  let iconName = "clock";
-  if (status === "approved") iconName = "check-circle-2";
-  else if (status === "rejected") iconName = "x-circle";
-  else if (status === "suspended") iconName = "pause-circle";
-  
-  if (statusIcon) {
-    statusIcon.innerHTML = `<i data-lucide="${iconName}" style="width: 18px; height: 18px;"></i>`;
+  const badge = $("statusBadge");
+  const statusTxt = $("statusText");
+  const statusDesc = $("statusDesc");
+  const statusIcon = $("statusIcon");
+  if (!badge || !statusTxt || !statusDesc) return;
+
+  const key = STATUS_KEYS.indexOf(status) === -1 ? "pending" : status;
+  badge.className = `status-badge ${key}`;
+  if (statusIcon) statusIcon.innerHTML = STATUS_ICONS[key] || STATUS_ICONS.pending;
+  statusTxt.textContent = I18N[currentLang][`status_${key}`] || status || "";
+  statusDesc.textContent = I18N[currentLang][`desc_${key}`] || "";
+
+  const sr = $("srStatus");
+  if (sr && lastAnnouncedStatus !== key) {
+    lastAnnouncedStatus = key;
+    sr.textContent = `${I18N[currentLang].statusAnnounce} ${statusTxt.textContent}`;
   }
-  
-  // Set Text & Description from language bundle
-  statusTxt.textContent = I18N[currentLang][`status_${status}`] || status;
-  statusDesc.textContent = I18N[currentLang][`desc_${status}`] || "";
-  
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
-  }
+
+  renderNextStep(key);
 }
 
-// Render business info
+// ===== business details =====
+function setRow(rowId, value, translate) {
+  const row = $(rowId);
+  if (!row) return false;
+  const blank = isBlank(value);
+  row.hidden = blank;
+  return !blank;
+}
+
 function renderOrderInfo() {
   if (!orderData) return;
-  
-  document.getElementById("infoName").textContent = orderData.business_name;
-  
-  // Type translation if available in options mapping
-  document.getElementById("infoType").textContent = ({
-    "Restaurant": "مطعم", "Fashion": "أزياء", "Clinic": "عيادة",
-    "Corporate": "شركة", "Startup": "ناشئة", "Other": "آخر"
-  })[orderData.business_type] || orderData.business_type;
-  document.getElementById("infoPhone").textContent = orderData.phone;
-  document.getElementById("infoEmail").textContent = orderData.email || "-";
-  
-  // Social links formatting
+  const card = $("detailsCard");
+  let shown = 0;
+
+  const nameEl = $("infoName");
+  if (nameEl) nameEl.textContent = orderData.business_name || "";
+  if (setRow("rowName", orderData.business_name)) shown++;
+
+  const typeEl = $("infoType");
+  const rawType = orderData.business_type || "";
+  const label = TYPE_LABELS[rawType];
+  if (typeEl) typeEl.textContent = label ? label[currentLang] : rawType;
+  if (setRow("rowType", rawType)) shown++;
+
+  const phoneEl = $("infoPhone");
+  if (phoneEl) phoneEl.textContent = orderData.phone || "";
+  if (setRow("rowPhone", orderData.phone)) shown++;
+
+  const emailEl = $("infoEmail");
+  if (emailEl) emailEl.textContent = isBlank(orderData.email) ? "" : orderData.email;
+  if (setRow("rowEmail", orderData.email)) shown++;
+
+  const projectEl = $("infoProjectDesc");
+  if (projectEl) projectEl.textContent = orderData.project_description || "";
+  if (setRow("rowProjectDesc", orderData.project_description)) shown++;
+
+  const budgetEl = $("infoBudget");
+  if (budgetEl) budgetEl.textContent = orderData.budget_range || "";
+  if (setRow("rowBudget", orderData.budget_range)) shown++;
+
+  const colorsEl = $("infoColors");
+  if (colorsEl) colorsEl.textContent = orderData.preferred_colors || "";
+  if (setRow("rowColors", orderData.preferred_colors)) shown++;
+
+  const audienceEl = $("infoAudience");
+  if (audienceEl) audienceEl.textContent = orderData.target_audience || "";
+  if (setRow("rowAudience", orderData.target_audience)) shown++;
+
+  const competitorsEl = $("infoCompetitors");
+  if (competitorsEl) competitorsEl.textContent = orderData.competitors || "";
+  if (setRow("rowCompetitors", orderData.competitors)) shown++;
+
   const socials = orderData.socials || {};
-  const socContainer = document.getElementById("infoSocials");
+  const socContainer = $("infoSocials");
   if (socContainer) {
     socContainer.textContent = "";
     const icons = {
@@ -286,179 +423,242 @@ function renderOrderInfo() {
     if (tiktokUrl) socContainer.appendChild(socialBadge(tiktokUrl, "TikTok", icons.tiktok));
     const fbUrl = safeHttpUrl(socials.facebook, "https://facebook.com/");
     if (fbUrl) socContainer.appendChild(socialBadge(fbUrl, "Facebook", icons.facebook));
-    if (!socContainer.childNodes.length) {
-      const dash = document.createElement("span");
-      dash.style.color = "var(--muted-foreground)";
-      dash.textContent = "-";
-      socContainer.appendChild(dash);
-    }
+    show("rowSocials", socContainer.childNodes.length > 0);
+    if (socContainer.childNodes.length) shown++;
   }
 
-  // Populate new details
-  document.getElementById("infoProjectDesc").textContent = orderData.project_description || "-";
-  document.getElementById("infoBudget").textContent = orderData.budget_range || "-";
-  document.getElementById("infoColors").textContent = orderData.preferred_colors || "-";
-  document.getElementById("infoAudience").textContent = orderData.target_audience || "-";
-  document.getElementById("infoCompetitors").textContent = orderData.competitors || "-";
-  
-  const webEl = document.getElementById("infoWebsite");
-  if (orderData.has_existing_website && orderData.existing_website_url) {
-    const siteUrl = safeHttpUrl(orderData.existing_website_url, "https://");
+  const webEl = $("infoWebsite");
+  let webShown = false;
+  if (webEl) {
     webEl.textContent = "";
-    if (siteUrl) {
-      const a = document.createElement("a");
-      a.setAttribute("href", siteUrl);
-      a.setAttribute("target", "_blank");
-      a.setAttribute("rel", "noopener noreferrer");
-      a.style.color = "hsl(var(--primary))";
-      a.style.textDecoration = "underline";
-      a.style.wordBreak = "break-all";
-      a.textContent = String(orderData.existing_website_url);
-      webEl.appendChild(a);
-    } else {
-      webEl.textContent = String(orderData.existing_website_url);
+    if (orderData.has_existing_website && !isBlank(orderData.existing_website_url)) {
+      const siteUrl = safeHttpUrl(orderData.existing_website_url, "https://");
+      if (siteUrl) {
+        const a = document.createElement("a");
+        a.setAttribute("href", siteUrl);
+        a.setAttribute("target", "_blank");
+        a.setAttribute("rel", "noopener noreferrer");
+        a.style.color = "hsl(var(--primary))";
+        a.style.textDecoration = "underline";
+        a.style.wordBreak = "break-all";
+        a.textContent = String(orderData.existing_website_url);
+        webEl.appendChild(a);
+      } else {
+        webEl.textContent = String(orderData.existing_website_url);
+      }
+      webShown = true;
+    } else if (orderData.has_existing_website === false) {
+      webEl.textContent = I18N[currentLang].optNoWebsite;
+      webShown = true;
     }
-  } else {
-    webEl.textContent = I18N[currentLang].optNoWebsite;
   }
+  show("rowWebsite", webShown);
+  if (webShown) shown++;
 
-  // Cost, dev, payment
-  document.getElementById("infoDeveloper").textContent = orderData.developer || "-";
-  document.getElementById("infoCost").textContent = orderData.cost || "-";
-  
-  const payEl = document.getElementById("infoPaymentStatus");
-  if (orderData.payment_status === "paid") {
-    payEl.textContent = I18N[currentLang].pay_paid;
-    payEl.style.color = "hsl(var(--status-approved-fg))";
-  } else {
-    payEl.textContent = I18N[currentLang].pay_unpaid;
-    payEl.style.color = "hsl(var(--status-rejected-fg))";
-  }
+  if (card) card.hidden = shown === 0;
 }
 
-// Render AI Analysis charts and strategies
+// ===== analysis =====
+function setMetric(cardId, valueId, barId, value, suffix) {
+  const card = $(cardId);
+  const valueEl = $(valueId);
+  const bar = $(barId);
+  if (!card || !valueEl) return false;
+  if (value === null) {
+    card.hidden = true;
+    valueEl.textContent = "";
+    if (bar) bar.style.width = "0%";
+    return false;
+  }
+  card.hidden = false;
+  // bdi keeps "82/100" from flipping to "100/82" in an RTL line.
+  const bdi = document.createElement("bdi");
+  bdi.setAttribute("dir", "ltr");
+  bdi.textContent = `${value}${suffix}`;
+  valueEl.textContent = "";
+  valueEl.appendChild(bdi);
+  if (bar) bar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+  return true;
+}
+
+function showPendingNotice() {
+  let el = $("analysisPendingNotice");
+  const host = document.querySelector("main.dash-container") || document.body;
+  if (!el) {
+    el = document.createElement("p");
+    el.id = "analysisPendingNotice";
+    el.className = "dash-notice";
+    el.setAttribute("dir", currentLang === "ar" ? "rtl" : "ltr");
+    host.insertBefore(el, host.firstChild);
+  }
+  el.textContent = I18N[currentLang].pendingNotice;
+}
+
+function hideAnalysisBlocks() {
+  ["metricsGrid", "analysisCard", "swotSection", "twoColRow", "seoCard", "roadmapCard", "marketingCard", "scoreCard", "growthCard"].forEach(id => show(id, false));
+}
+
 function renderAnalysisData() {
   if (!orderData) return;
+  const analysis = orderData.analysis;
 
-  // No analysis written yet: show the state, never canned content.
-  if (!orderData.analysis) {
-    const stale = document.getElementById("analysisPendingNotice");
-    if (stale) stale.remove();
-    const el = document.createElement("div");
-    el.id = "analysisPendingNotice";
-    el.setAttribute("dir", currentLang === "ar" ? "rtl" : "ltr");
-    el.style.cssText = "margin:24px auto;max-width:720px;padding:18px 22px;border:1px solid hsl(var(--border));border-radius:14px;background:hsl(var(--card));color:hsl(var(--foreground));font-size:15px;line-height:1.7;text-align:center";
-    el.textContent = currentLang === "ar"
-      ? "طلبك وصلنا. التحليل قيد الإعداد وهيتحدّث في نفس الصفحة أول ما يخلص — مفيش حاجة محتاجة تعملها."
-      : "We received your order. Your analysis is being prepared and this page will update as soon as it is ready.";
-    const host = document.querySelector("main") || document.body;
-    host.insertBefore(el, host.firstChild);
-    const titleEl = document.getElementById("brandTitle");
-    if (titleEl) titleEl.textContent = orderData.business_name || "";
+  const titleEl = $("brandTitle");
+  if (titleEl) titleEl.textContent = orderData.business_name || "";
+
+  if (!analysis) {
+    hideAnalysisBlocks();
+    showPendingNotice();
     return;
   }
 
-  const analysis = orderData.analysis;
-  
-  // Brand title
-  document.getElementById("brandTitle").textContent = `${orderData.business_name || ""} - AI Dashboard`;
-  
-  // Metrics progress bar animation
-  const score = analysis.score || 75;
-  const growth = analysis.growth_potential || 75;
-  
-  document.getElementById("valScore").textContent = `${score}/100`;
-  document.getElementById("scoreBar").style.width = `${score}%`;
-  
-  document.getElementById("valGrowth").textContent = `${growth}%`;
-  document.getElementById("growthBar").style.width = `${growth}%`;
-  
-  // Solution Header & Summary
-  const solText = orderData.business_type === "Restaurant" || orderData.business_type === "مطعم"
-    ? (currentLang === "ar" ? "منصة طلبات أونلاين ذكية ونظام توصيل مباشر" : "Direct-to-consumer smart ordering platform")
-    : (currentLang === "ar" ? "منصة نمو رقمي وتجربة عملاء مخصصة" : "Automated digital growth platform");
-  
-  document.getElementById("solutionTitle").textContent = solText;
-  
-  const summaryText = (analysis.ai_summary && analysis.ai_summary[currentLang]) ? analysis.ai_summary[currentLang] : (analysis.ai_summary || "-");
-  document.getElementById("aiSummary").textContent = summaryText;
-  
-  // Key Features
-  const featsList = document.getElementById("featuresList");
-  featsList.innerHTML = "";
-  
-  // Let's get specific features based on type
-  let typeFeats = ["High speed performance", "SEO optimization", "Mobile responsive design", "Analytics integration"];
-  if (orderData.business_type === "Restaurant" || orderData.business_type === "مطعم") {
-    typeFeats = currentLang === "ar" 
-      ? ["منصة طلبات سريعة للجوال", "تكامل مع خرائط جوجل", "برنامج ولاء ونقاط تلقائي", "إدارة وتعديل القائمة الرقمية"]
-      : ["Mobile Fast Ordering", "Google Map Optimization", "Loyalty Point Engine", "Digital Menu Manager"];
-  } else if (orderData.business_type === "Fashion" || orderData.business_type === "أزياء") {
-    typeFeats = currentLang === "ar"
-      ? ["معرض منتجات ذكي", "أتمتة سلات الشراء المتروكة", "كوبونات خصم تفاعلية", "تكامل مع انستغرام وشوب"]
-      : ["Smart Product Showcase", "Abandoned Cart Automation", "Interactive Coupons", "Instagram Feed Sync"];
-  } else if (orderData.business_type === "Clinic" || orderData.business_type === "عيادة") {
-    typeFeats = currentLang === "ar"
-      ? ["نظام حجز مواعيد فوري", "تذكير بالواتساب وتأكيد تلقائي", "ملف تعريفي كامل للأطباء", "قسم مراجعات وتقييمات للمرضى"]
-      : ["Instant Booking Portal", "WhatsApp Auto-Reminders", "Doctor Profiles", "Patient Review Section"];
-  } else {
-    typeFeats = currentLang === "ar"
-      ? ["صفحة هبوط عالية التحويل", "نظام أتمتة جمع البيانات", "تكامل مع نظام CRM", "تحليلات متقدمة لمصادر الزوار"]
-      : ["High-Conversion Landing", "Lead Automation Flow", "CRM Integrations", "Traffic Source Analytics"];
+  const notice = $("analysisPendingNotice");
+  if (notice) notice.remove();
+
+  const score = num(analysis.score);
+  const growth = num(analysis.growth_potential);
+  const hasScore = setMetric("scoreCard", "valScore", "scoreBar", score, "/100");
+  const hasGrowth = setMetric("growthCard", "valGrowth", "growthBar", growth, "%");
+  show("metricsGrid", hasScore || hasGrowth);
+
+  // Summary and features come from the saved analysis. The type-based list is only
+  // ever a labelled first pass, never presented as this order's analysis.
+  const summary = pickLang(analysis.ai_summary);
+  const summaryText = typeof summary === "string" ? summary : "";
+  const solutionTitle = pickLang(analysis.solution_title);
+  const titleNode = $("solutionTitle");
+  if (titleNode) {
+    if (typeof solutionTitle === "string" && solutionTitle.trim()) {
+      titleNode.textContent = solutionTitle;
+      titleNode.hidden = false;
+    } else {
+      titleNode.textContent = "";
+      titleNode.hidden = true;
+    }
   }
-  
-  typeFeats.forEach(f => {
-    const li = document.createElement("li");
-    li.textContent = f;
-    featsList.appendChild(li);
+
+  let features = asList(analysis.features);
+  let preliminary = false;
+  if (!features.length) features = asList(analysis.recommended_tech_stack);
+  if (!features.length) { features = typeFeatures(); preliminary = true; }
+
+  const featsList = $("featuresList");
+  if (featsList) {
+    featsList.textContent = "";
+    features.forEach(f => {
+      const li = document.createElement("li");
+      li.textContent = f;
+      featsList.appendChild(li);
+    });
+  }
+  show("featuresTitle", features.length > 0);
+  show("featuresNote", features.length > 0 && preliminary);
+
+  const summaryEl = $("aiSummary");
+  if (summaryEl) summaryEl.textContent = summaryText;
+  show("analysisCard", Boolean(summaryText) || features.length > 0);
+
+  // SWOT: each card only when it has content.
+  const swot = pickLang(analysis.swot) || {};
+  const groups = [
+    ["swotStrengthsCard", "swotStrengthsList", swot.strengths],
+    ["swotWeaknessesCard", "swotWeaknessesList", swot.weaknesses],
+    ["swotOpportunitiesCard", "swotOpportunitiesList", swot.opportunities],
+    ["swotThreatsCard", "swotThreatsList", swot.threats]
+  ];
+  let swotShown = 0;
+  groups.forEach(([cardId, listId, items]) => {
+    const list = Array.isArray(items) ? items.filter(i => !isBlank(i)) : [];
+    populateList(listId, list);
+    show(cardId, list.length > 0);
+    if (list.length) swotShown += 1;
   });
-  
-  // SWOT List
-  const swot = (analysis.swot && analysis.swot[currentLang]) ? analysis.swot[currentLang] : { strengths: [], weaknesses: [], opportunities: [], threats: [] };
-  populateList("swotStrengthsList", swot.strengths || []);
-  populateList("swotWeaknessesList", swot.weaknesses || []);
-  populateList("swotOpportunitiesList", swot.opportunities || []);
-  populateList("swotThreatsList", swot.threats || []);
-  
-  // Action Roadmap
-  const roadmap = (analysis.action_plan && analysis.action_plan[currentLang]) ? analysis.action_plan[currentLang] : [];
-  const roadmapContainer = document.getElementById("actionPlanList");
-  roadmapContainer.innerHTML = "";
-  
-  if (Array.isArray(roadmap)) {
+  show("swotSection", swotShown > 0);
+
+  // Roadmap
+  const roadmap = asList(analysis.action_plan);
+  const roadmapContainer = $("actionPlanList");
+  if (roadmapContainer) {
+    roadmapContainer.textContent = "";
     roadmap.forEach((step, idx) => {
-      const title = step.split(" - ")[0] || `Step ${idx+1}`;
-      const desc = step.split(" - ")[1] || step;
-      
+      const parts = String(step).split(" - ");
       const item = document.createElement("div");
       item.className = "roadmap-item";
       const dot = document.createElement("div");
       dot.className = "roadmap-dot";
-      const titleEl = document.createElement("div");
-      titleEl.className = "roadmap-title";
-      titleEl.textContent = title;
-      const descEl = document.createElement("div");
-      descEl.className = "roadmap-desc";
-      descEl.textContent = desc;
+      const stepTitle = document.createElement("div");
+      stepTitle.className = "roadmap-title";
+      stepTitle.textContent = parts[0] || `#${idx + 1}`;
+      const stepDesc = document.createElement("div");
+      stepDesc.className = "roadmap-desc";
+      stepDesc.textContent = parts.slice(1).join(" - ") || String(step);
       item.appendChild(dot);
-      item.appendChild(titleEl);
-      item.appendChild(descEl);
+      item.appendChild(stepTitle);
+      item.appendChild(stepDesc);
       roadmapContainer.appendChild(item);
     });
   }
-  
-  // Marketing & SEO
-  const marketing = (analysis.marketing_plan && analysis.marketing_plan[currentLang]) ? analysis.marketing_plan[currentLang] : [];
-  const seo = (analysis.seo_tips && analysis.seo_tips[currentLang]) ? analysis.seo_tips[currentLang] : [];
-  populateList("marketingPlanList", Array.isArray(marketing) ? marketing : []);
-  populateList("seoTipsList", Array.isArray(seo) ? seo : []);
-  
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
-  }
+  show("roadmapCard", roadmap.length > 0);
+
+  const marketing = asList(analysis.marketing_plan);
+  populateList("marketingPlanList", marketing);
+  show("marketingCard", marketing.length > 0);
+  show("twoColRow", roadmap.length > 0 || marketing.length > 0);
+
+  const seo = asList(analysis.seo_tips);
+  populateList("seoTipsList", seo);
+  show("seoCard", seo.length > 0);
 }
 
-// Customer-supplied values must never be parsed as markup: build nodes and set text.
+function typeFeatures() {
+  const ar = currentLang === "ar";
+  const type = orderData && orderData.business_type;
+  if (type === "Restaurant") return ar
+    ? ["منيو إلكتروني", "طلب مباشر من غير عمولة", "ربط بواتساب", "برنامج ولاء"]
+    : ["Digital menu", "Direct ordering without commission", "WhatsApp connection", "Loyalty programme"];
+  if (type === "Fashion") return ar
+    ? ["معرض منتجات", "سلة شراء سهلة", "كوبونات خصم", "ربط بانستجرام"]
+    : ["Product gallery", "Easy checkout", "Discount codes", "Instagram connection"];
+  if (type === "Clinic") return ar
+    ? ["حجز مواعيد", "تذكير بالواتساب", "صفحة تعريفية بالأطباء", "تقييمات المرضى"]
+    : ["Appointment booking", "WhatsApp reminders", "Doctor profiles", "Patient reviews"];
+  return ar
+    ? ["صفحة تعريفية", "نموذج تواصل", "ربط بجوجل", "تحليلات للزيارات"]
+    : ["Landing page", "Contact form", "Google connection", "Traffic analytics"];
+}
+
+// ===== next step =====
+function renderNextStep(statusKey) {
+  const card = $("nextStepCard");
+  const text = $("nextStepText");
+  const link = $("nextStepLink");
+  if (!card || !text || !link) return;
+  if (!orderData) { card.hidden = true; return; }
+
+  const id = orderData.id ? String(orderData.id) : "";
+  let message = "";
+  if (statusKey === "rejected") message = I18N[currentLang].desc_rejected;
+  else if (statusKey === "suspended") message = I18N[currentLang].desc_suspended;
+
+  text.textContent = "";
+  if (message) {
+    text.textContent = id ? `${message} (${id})` : message;
+  } else if (orderData.payment_status === "unpaid" && !isBlank(orderData.cost)) {
+    // No amount set means nothing is due, so the amount is only shown when there is one.
+    text.appendChild(document.createTextNode(I18N[currentLang].payment_next + " "));
+    const amount = document.createElement("bdi");
+    amount.setAttribute("dir", "auto");
+    amount.textContent = String(orderData.cost);
+    text.appendChild(amount);
+    text.appendChild(document.createTextNode("." + (id ? " " + I18N[currentLang].waRef + id : "")));
+  } else {
+    card.hidden = true;
+    return;
+  }
+  link.href = "https://wa.me/" + SUPPORT_WA + "?text=" + encodeURIComponent(I18N[currentLang].waRef + id);
+  card.hidden = false;
+}
+
+// ===== customer-supplied values must never be parsed as markup =====
 function safeHttpUrl(raw, fallbackPrefix) {
   const value = String(raw || "").trim();
   if (!value) return "";
@@ -492,102 +692,46 @@ function socialBadge(href, label, iconMarkup) {
 }
 
 function populateList(elementId, itemsArray) {
-  const ul = document.getElementById(elementId);
+  const ul = $(elementId);
+  if (!ul) return;
   ul.textContent = "";
-  itemsArray.forEach(item => {
+  (itemsArray || []).forEach(item => {
     const li = document.createElement("li");
     li.textContent = item;
     ul.appendChild(li);
   });
 }
 
-// Initialize Dashboard
+// ===== init =====
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
   orderId = getOrderIdFromUrl();
   accessToken = params.get("t") || "";
 
   initTheme();
-  setLanguage("ar"); // Default to Arabic
+  setLanguage("ar");
 
-  const gate = document.getElementById("authGate");
-  const mainEl = document.querySelector("main.dash-container");
-  const errorEl = document.getElementById("errorView");
-
-  // A dead or wrong link is the customer's situation, never an admin login prompt:
-  // clients must not be shown a password field on their own order page.
-  function showInvalidLink() {
-    if (gate) gate.style.display = "none";
-    if (mainEl) mainEl.style.display = "none";
-    if (errorEl) errorEl.style.display = "flex";
-    if (typeof lucide !== "undefined") lucide.createIcons();
-  }
-
-  function showDashboard() {
-    if (gate) gate.style.display = "none";
-    if (mainEl) mainEl.style.display = "";
-    if (errorEl) errorEl.style.display = "none";
-  }
-
-  function showNotFound() {
-    if (gate) gate.style.display = "none";
-    if (mainEl) mainEl.style.display = "none";
-    if (errorEl) errorEl.style.display = "flex";
-  }
-
-  async function loadAdminIndex() {
-    const list = document.getElementById("adminOrderList");
-    if (!list) return;
-    list.innerHTML = "";
-    try {
-      const res = await fetch("/api/admin/orders", { credentials: "same-origin" });
-      if (!res.ok) return;
-      const data = await res.json();
-      (data.orders || []).forEach((row) => {
-        const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = `/dashboard.html?order=${encodeURIComponent(row.id)}`;
-        a.style.cssText = "display:block; padding:10px 12px; border:1px solid #d0cac3; border-radius:10px; text-decoration:none; color:#2b211c; font-size:14px;";
-        a.textContent = `${row.business_name || row.id} — ${row.status || ""} (${row.created_at || ""})`;
-        li.appendChild(a);
-        list.appendChild(li);
-      });
-      if (!list.children.length) {
-        const li = document.createElement("li");
-        li.textContent = "لا توجد طلبات بعد.";
-        li.style.cssText = "color:#62584f; font-size:14px;";
-        list.appendChild(li);
-      }
-    } catch (err) {
-      console.error("admin index failed", err);
-    }
-  }
-
-  const logoutBtn = document.getElementById("logoutBtn");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-      await fetch("/api/admin/logout", { method: "POST", credentials: "same-origin" });
-      window.location.href = "/";
+  const retry = $("retryBtn");
+  if (retry) {
+    retry.addEventListener("click", () => {
+      failureCount = 0;
+      pollDelay = POLL_PENDING;
+      stopped = false;
+      hideError();
+      fetchOrder();
     });
   }
 
-  if (!orderId) {
-    // No link, no order. Admins sign in on admin.html, not here.
-    showInvalidLink();
-    return;
-  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !stopped) fetchOrder();
+  });
 
-  showDashboard();
+  if (!orderId) { showInvalidLink(); return; }
+
   fetchOrder();
 
-  // Poll order status every 2 seconds (dynamic updates)
-  setInterval(fetchOrder, 2000);
-  
-  // Language button event listeners
-  document.getElementById("btnEn").addEventListener("click", () => setLanguage("en"));
-  document.getElementById("btnAr").addEventListener("click", () => setLanguage("ar"));
-  
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
-  }
+  const btnEn = $("btnEn");
+  const btnAr = $("btnAr");
+  if (btnEn) btnEn.addEventListener("click", () => setLanguage("en"));
+  if (btnAr) btnAr.addEventListener("click", () => setLanguage("ar"));
 });

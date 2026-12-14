@@ -417,13 +417,13 @@ def get_local_marketing_plan(biz_type):
             "en": [
                 "Educational Blogging: Answer the top 20 questions your customers ask on Google.",
                 "Direct Outreach: Use LinkedIn or cold WhatsApp outreach to target business clients (B2B).",
-                "Case Study Funnel: Build a detailed case study page demonstrating how you solved a client's problem.",
+                "Case Study Page: Build one page about a client you helped - what the problem was, what you did, and what changed after.",
                 "Google Search Campaigns: Target active keyword searches matching your exact solutions."
             ],
             "ar": [
                 "التدوين التعليمي: الإجابة على أكثر 20 سؤالاً يسألها عملاؤك على جوجل في مقالات متخصصة.",
                 "التواصل المباشر: استخدام لينكد إن أو واتساب للتواصل المباشر مع العملاء من الشركات (B2B).",
-                "قمع دراسة الحالة: بناء صفحة دراسة حالة مفصلة توضح كيف قمت بحل مشكلة عميل سابق بالتفصيل.",
+                "صفحة أعمال سابقة: صفحة واحدة تحكي عن عميل ساعدته، كانت مشكلته إيه، وإيه اللي اتغيّر بعده.",
                 "حملات بحث جوجل: استهداف عمليات البحث الفعالة عن كلمات تدل على المشاكل التي تحلها خدماتك."
             ]
         }
@@ -431,14 +431,14 @@ def get_local_marketing_plan(biz_type):
 def get_local_action_plan(biz_type, challenge):
     return {
         "en": [
-            "Week 1: Core Platform Setup - Secure domain and set up high-performance cloud hosting.",
-            "Week 2: Conversion Copywriting & Layout Design - Design Shadcn-style user interfaces focused on your primary business objectives.",
+            "Week 1: Get the site online - register the site address (domain) and put the site on hosting.",
+            "Week 2: Pages and wording - write the pages so a visitor knows what you offer and how to order or message you.",
             "Week 3: Automation Integration - Connect CRM, automated WhatsApp notifications, and order routing.",
             "Week 4: Launch & Direct Traffic - Run target micro-campaigns on social media to generate initial traction."
         ],
         "ar": [
-            "الأسبوع 1: إعداد المنصة الأساسية - حجز النطاق (الدوامين) وإعداد استضافة سحابية عالية الأداء.",
-            "الأسبوع 2: كتابة المحتوى الإقناعي والتصميم - تصميم واجهات مستخدم متميزة بأسلوب Shadcn تركز على أهداف العمل الأساسية.",
+            "الأسبوع 1: نطلّع الموقع على النت - نعمل عنوان للموقع (دومين) ونحط الموقع على استضافة.",
+            "الأسبوع 2: الصفحات والكلام - نكتب صفحات الموقع بحيث الزائر يفهم إنت بتقدم إيه وإزاي يطلب أو يكلّمك.",
             "الأسبوع 3: دمج الأتمتة - ربط نظام إدارة العملاء CRM وتنبيهات واتساب التلقائية وتوجيه الطلبات.",
             "الأسبوع 4: الإطلاق وجلب الزوار - تشغيل حملات تسويقية مصغرة ومستهدفة على وسائل التواصل لجلب أول دفعة عملاء."
         ]
@@ -462,6 +462,6 @@ def get_local_seo_tips(biz_type):
 
 def get_local_ai_summary(name, biz_type, challenge):
     return {
-        "en": f"AI Strategy Overview for '{name}': As a {biz_type} business, your primary bottleneck is resolved by shifting focus from standard landing pages to an automated high-conversion system. By solving the '{challenge}' challenge, we estimate a direct increase in conversion rate by up to 45% using structured user experience designs.",
-        "ar": f"نظرة عامة على استراتيجية الذكاء الاصطناعي لـ '{name}': كنشاط تجاري في مجال ({ar_business_type(biz_type)})، يتم حل العقبة الرئيسية لعملك عن طريق تحويل التركيز من صفحات الهبوط التقليدية إلى نظام أوتوماتيكي عالي التحويل. من خلال حل تحدي '{challenge}'، نقدر زيادة مباشرة في معدل التحويل تصل إلى 45% باستخدام تصاميم تجربة مستخدم منظمة."
+        "en": f"'{name}' is a {biz_type} business. The plan is a site that takes orders or messages from customers directly, instead of a page that only describes the business. Since the biggest problem you named is '{challenge}', the work starts there: fewer steps between the customer and an order or a message.",
+        "ar": f"'{name}' نشاط في مجال ({ar_business_type(biz_type)}). الخطة إن الموقع يستقبل طلبات أو رسائل من العملاء على طول، بدل صفحة بتوصف النشاط وخلاص. وبما إن أكبر مشكلة قلتها هي '{challenge}'، الشغل هيبدأ من هنا: خطوات أقل بين العميل والطلب أو الرسالة."
     }

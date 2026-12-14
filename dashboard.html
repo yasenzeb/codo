@@ -3,231 +3,218 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title data-i18n="dashboardTitle">تحليل النشاط التجاري - لوحة التحكم</title>
+  <title data-i18n="dashboardTitle">تحليل طلبك — codo</title>
   <!-- Shadcn styling system -->
   <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
   <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
   <link rel="stylesheet" href="dashboard.css" />
+<style id="dashboard-ui">
+/* Dashboard UI. Kept here, not in the shared stylesheets. */
+[hidden]{display:none !important}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.dash-notice{grid-column:1 / -1;margin:0;padding:20px 22px;border:1px solid hsl(var(--border));border-radius:1.25rem;background:hsl(var(--card));color:hsl(var(--foreground));font-size:15px;line-height:1.8;text-align:center;box-shadow:0 1px 2px rgba(29,29,31,.04),0 12px 32px rgba(29,29,31,.05)}
+.dash-notice-actions{margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.dash-home-arrow{font-size:13px}
+.saved-hint{margin:0;font-size:13px;line-height:1.7;color:hsl(var(--muted-foreground))}
+.next-step-text{margin:0 0 4px;font-size:14.5px;line-height:1.8;color:hsl(var(--foreground))}
+/* state badges that the shared sheet has no colour for */
+.status-badge.pending_analysis{background-color:hsl(214 95% 94%);color:hsl(214 70% 32%);border-color:hsl(214 70% 32% / .2)}
+.status-badge.analyzed{background-color:hsl(143 52% 94%);color:hsl(146 60% 22%);border-color:hsl(146 60% 22% / .2)}
+.status-badge.approved{background-color:hsl(146 60% 22%);color:#fff;border-color:hsl(146 60% 22%)}
+.metric-value bdi,.info-val bdi{unicode-bidi:isolate}
+/* Same call as the order page: on a phone the icon row is dropped rather than crowded,
+   and the wordmark comes back so the header still says who this is. */
+@media (max-width:900px){
+  html .site-header.editorial-header .desktop-navigation{display:none !important}
+  .header-inner{gap:10px}
+  html .site-header.editorial-header .brand{flex:0 1 auto;gap:8px;padding-inline:2px}
+  html .site-header.editorial-header .brand>span:last-child{clip-path:none;position:static;width:auto;height:auto;margin:0;padding:0;overflow:visible;white-space:nowrap;font-size:16px;font-weight:700;letter-spacing:-.01em}
+}
+</style>
 </head>
 <body class="_26Ossq_variable Hz-EDq_variable P39Oya_variable w5WOra_variable Llaocq_variable">
-
-  <!-- Theme and Language Bar -->
-  <header class="site-header editorial-header"><div class="header-inner shell"><a class="brand" aria-label="codo — الرئيسية" href="./index.html"><span class="brand-symbol"><img alt="" width="512" height="512" decoding="async" data-nimg="1" class="brand-dragon" style="color:transparent" srcSet="./brand/dragon-mark.webp 1x, ./brand/dragon-mark.webp 2x" src="./brand/dragon-mark.webp"/></span><span>codo</span></a><nav class="desktop-navigation" aria-label="القائمة الرئيسية"><a class="nav-link notch-app notch-app-services" href="./index.html#identity" aria-label="حلولنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/services-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">حلولنا</span></a><a class="nav-link notch-app notch-app-work" href="./index.html#tools" aria-label="أدواتنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/work-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">أدواتنا</span></a><a class="nav-link notch-app notch-app-process" href="./index.html#approach" aria-label="كيف نعمل"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/process-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كيف نعمل</span></a><a class="nav-link notch-app notch-app-about" href="./index.html#why-wait" aria-label="codo"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/about-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">codo</span></a><a class="nav-link notch-app notch-app-contact" href="./index.html#why-wait" aria-label="كلّمني"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/contact-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كلّمني</span></a></nav><a class="notch-language" href="./index.html" aria-label="الرئيسية">codo</a></div></header>
+  <header class="site-header editorial-header"><div class="header-inner shell"><a class="brand" aria-label="codo — الرئيسية" href="./index.html"><span class="brand-symbol"><img alt="" width="512" height="512" decoding="async" data-nimg="1" class="brand-dragon" style="color:transparent" srcSet="./brand/dragon-mark.webp 1x, ./brand/dragon-mark.webp 2x" src="./brand/dragon-mark.webp"/></span><span>codo</span></a><nav class="desktop-navigation" aria-label="القائمة الرئيسية"><a class="nav-link notch-app notch-app-services" href="./index.html#identity" aria-label="حلولنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/services-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">حلولنا</span></a><a class="nav-link notch-app notch-app-work" href="./index.html#tools" aria-label="أدواتنا"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/work-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">أدواتنا</span></a><a class="nav-link notch-app notch-app-process" href="./index.html#approach" aria-label="كيف نعمل"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/process-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كيف نعمل</span></a><a class="nav-link notch-app notch-app-about" href="./index.html#why-wait" aria-label="codo"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/about-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">codo</span></a><a class="nav-link notch-app notch-app-contact" href="./index.html#why-wait" aria-label="كلّمني"><span class="notch-app-tile"><img alt="" loading="eager" width="44" height="44" decoding="async" data-nimg="1" style="color:transparent" src="./brand/navigation/contact-v2.webp"/></span><span class="notch-tooltip" aria-hidden="true">كلّمني</span></a></nav></div></header>
   <span id="brandTitle" hidden aria-hidden="true"></span>
   <div class="dash-controls">
-    <a class="dash-home" href="./index.html">→ الرئيسية</a>
+    <a class="dash-home" href="./index.html"><span data-i18n="homeLabel">الرئيسية</span> <span class="dash-home-arrow" aria-hidden="true">←</span></a>
     <div class="lang-switch-inline">
       <button class="lang-btn" id="btnEn" type="button">EN</button>
       <button class="lang-btn active" id="btnAr" type="button">AR</button>
     </div>
-  <h1 class="dash-page-title">تحليل المشروع</h1>
-    <button class="theme-toggle" id="themeToggle" type="button" title="تبديل الوضع"><svg class="sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+    <h1 class="dash-page-title" data-i18n="pageTitle">تحليل طلبك</h1>
+    <button class="theme-toggle" id="themeToggle" type="button" title="تبديل الوضع" aria-label="تبديل الوضع"><svg class="sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
   </div>
-
-
-
+  <div id="srStatus" class="visually-hidden" role="status" aria-live="polite"></div>
 
   <main class="dash-container">
-    
-    <!-- Left Column: Business info & order status -->
+
     <div class="dash-sidebar">
-      
-      <!-- Order Status Card -->
+
       <div class="card status-card">
         <div class="card-header">
-          <h2 class="card-title" data-i18n="statusTitle">حالة الطلب الحالية</h2>
+          <h2 class="card-title" data-i18n="statusTitle">حالة طلبك</h2>
           <div class="live-indicator">
             <span class="ping-dot"></span>
-            <span data-i18n="liveUpdates">تحديث مباشر</span>
+            <span data-i18n="liveUpdates">بيتحدّث لوحده</span>
           </div>
         </div>
         <div class="card-content">
           <div class="status-badge-container">
-            <div class="status-badge pending" id="statusBadge">
+            <div class="status-badge pending_analysis" id="statusBadge">
               <span class="status-icon" id="statusIcon" style="display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;"></span>
-              <span class="status-text" id="statusText">قيد الانتظار</span>
+              <span class="status-text" id="statusText"></span>
             </div>
           </div>
-          <p class="status-description" id="statusDesc">طلبك قيد المراجعة حالياً من قبل فريق العمل. يمكنك متابعة التحديثات هنا فوراً.</p>
+          <p class="status-description" id="statusDesc"></p>
         </div>
       </div>
 
-      <!-- Business Info Card -->
-      <div class="card">
+      <div class="card" id="detailsCard" hidden>
         <div class="card-header">
-          <h2 class="card-title" data-i18n="businessDetails">تفاصيل النشاط</h2>
+          <h2 class="card-title" data-i18n="businessDetails">بيانات نشاطك</h2>
         </div>
         <div class="card-content info-list">
-          <div class="info-item">
+          <div class="info-item" id="rowName" hidden>
             <span class="info-label" data-i18n="lblBizName">اسم النشاط</span>
-            <span class="info-val" id="infoName">-</span>
+            <span class="info-val" id="infoName"></span>
           </div>
-          <div class="info-item">
+          <div class="info-item" id="rowType" hidden>
             <span class="info-label" data-i18n="lblBizType">نوع النشاط</span>
-            <span class="info-val" id="infoType">-</span>
+            <span class="info-val" id="infoType"></span>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblPhone">رقم الهاتف</span>
-            <span class="info-val" id="infoPhone">-</span>
+          <div class="info-item" id="rowPhone" hidden>
+            <span class="info-label" data-i18n="lblPhone">رقم الموبايل</span>
+            <span class="info-val" id="infoPhone"></span>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblEmail">البريد الإلكتروني</span>
-            <span class="info-val" id="infoEmail">-</span>
+          <div class="info-item" id="rowEmail" hidden>
+            <span class="info-label" data-i18n="lblEmail">الإيميل</span>
+            <span class="info-val" id="infoEmail"></span>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblSocials">وسائل التواصل</span>
-            <div class="info-social-links" id="infoSocials">
-              <!-- Inst/Tiktok/Fb icons will be injected -->
-            </div>
+          <div class="info-item" id="rowSocials" hidden>
+            <span class="info-label" data-i18n="lblSocials">حساباتك</span>
+            <div class="info-social-links" id="infoSocials"></div>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblProjectDesc">وصف المشروع</span>
-            <span class="info-val" id="infoProjectDesc" style="font-size: 13px; line-height: 1.4; display: block; margin-top: 4px; white-space: pre-wrap;">-</span>
+          <div class="info-item" id="rowProjectDesc" hidden>
+            <span class="info-label" data-i18n="lblProjectDesc">اللي طلبته</span>
+            <span class="info-val" id="infoProjectDesc" style="font-size: 13px; line-height: 1.6; display: block; margin-top: 4px; white-space: pre-wrap;"></span>
           </div>
-          <div class="info-item">
+          <div class="info-item" id="rowBudget" hidden>
             <span class="info-label" data-i18n="lblBudgetRange">الميزانية</span>
-            <span class="info-val" id="infoBudget">-</span>
+            <span class="info-val" id="infoBudget"></span>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblPreferredColors">الألوان المفضلة</span>
-            <span class="info-val" id="infoColors">-</span>
+          <div class="info-item" id="rowColors" hidden>
+            <span class="info-label" data-i18n="lblPreferredColors">الألوان اللي طلبتها</span>
+            <span class="info-val" id="infoColors"></span>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblTargetAudience">الجمهور المستهدف</span>
-            <span class="info-val" id="infoAudience">-</span>
+          <div class="info-item" id="rowAudience" hidden>
+            <span class="info-label" data-i18n="lblTargetAudience">بتكلّم مين</span>
+            <span class="info-val" id="infoAudience"></span>
           </div>
-          <div class="info-item">
+          <div class="info-item" id="rowCompetitors" hidden>
             <span class="info-label" data-i18n="lblCompetitors">المنافسين</span>
-            <span class="info-val" id="infoCompetitors">-</span>
+            <span class="info-val" id="infoCompetitors"></span>
           </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblHasWebsite">الموقع الحالي</span>
-            <span class="info-val" id="infoWebsite">-</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Cost & Dev Status Card -->
-      <div class="card status-details-card">
-        <div class="card-header">
-          <h2 class="card-title" data-i18n="costDevDetails">تفاصيل التنفيذ والتكلفة</h2>
-        </div>
-        <div class="card-content info-list">
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblDeveloper">المطور المسؤول</span>
-            <span class="info-val" id="infoDeveloper" style="font-weight: 600; color: hsl(var(--primary));">-</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblCost">التكلفة الإجمالية</span>
-            <span class="info-val" id="infoCost" style="font-weight: 600; color: hsl(var(--primary));">-</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label" data-i18n="lblPaymentStatus">حالة الدفع</span>
-            <span class="info-val" id="infoPaymentStatus" style="font-weight: 600;">-</span>
+          <div class="info-item" id="rowWebsite" hidden>
+            <span class="info-label" data-i18n="lblHasWebsite">موقعك الحالي</span>
+            <span class="info-val" id="infoWebsite"></span>
           </div>
         </div>
       </div>
 
     </div>
 
-    <!-- Right Column: AI Analysis details -->
     <div class="dash-content">
-      
-      <!-- Metrics Overview -->
-      <div class="metrics-grid">
-        <div class="metric-card">
+
+      <div class="metrics-grid" id="metricsGrid" hidden>
+        <div class="metric-card" id="scoreCard" hidden>
           <div class="metric-header">
-            <span class="metric-title" data-i18n="businessScore">تقييم النشاط التجاري</span>
-            <i data-lucide="target" style="width: 18px; height: 18px; color: var(--muted-foreground)"></i>
+            <span class="metric-title" data-i18n="businessScore">تقييم نشاطك</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted-foreground)"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
           </div>
-          <div class="metric-value" id="valScore">-/100</div>
+          <div class="metric-value"><bdi dir="ltr" id="valScore"></bdi></div>
           <div class="metric-progress-wrapper">
             <div class="metric-progress-bar" id="scoreBar" style="width: 0%"></div>
           </div>
         </div>
-        
-        <div class="metric-card">
+
+        <div class="metric-card" id="growthCard" hidden>
           <div class="metric-header">
-            <span class="metric-title" data-i18n="growthPotential">إمكانية النمو</span>
-            <i data-lucide="trending-up" style="width: 18px; height: 18px; color: var(--muted-foreground)"></i>
+            <span class="metric-title" data-i18n="growthPotential">فرصة النمو</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--muted-foreground)"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
           </div>
-          <div class="metric-value" id="valGrowth">-%</div>
+          <div class="metric-value"><bdi dir="ltr" id="valGrowth"></bdi></div>
           <div class="metric-progress-wrapper">
             <div class="metric-progress-bar" id="growthBar" style="width: 0%"></div>
           </div>
         </div>
       </div>
 
-      <!-- Strategy & Solution -->
-      <div class="card main-analysis-card">
+      <div class="card main-analysis-card" id="analysisCard" hidden>
         <div class="card-header">
           <div class="header-with-badge">
-            <span class="badge" data-i18n="aiRecommendation">توصية الذكاء الاصطناعي</span>
-            <h2 class="card-title-large" id="solutionTitle">-</h2>
+            <span class="badge" data-i18n="solutionLabel">اللي مقترحينه لك</span>
+            <h2 class="card-title-large" id="solutionTitle" hidden></h2>
           </div>
         </div>
         <div class="card-content">
-          <p class="ai-summary-text" id="aiSummary">-</p>
-          
-          <h3 class="section-subtitle" data-i18n="keyFeatures">الميزات التقنية المقترحة:</h3>
-          <ul class="features-grid" id="featuresList">
-            <!-- Will be loaded dynamically -->
-          </ul>
+          <p class="ai-summary-text" id="aiSummary"></p>
+
+          <h3 class="section-subtitle" id="featuresTitle" data-i18n="keyFeatures" hidden>اللي هيبقى في الشغل:</h3>
+          <ul class="features-grid" id="featuresList"></ul>
+          <p class="saved-hint" id="featuresNote" data-i18n="preliminaryNote" hidden>الاقتراحات دي مبدئية، وهنظبطها معاك في أول كلام.</p>
         </div>
       </div>
 
-      <!-- SWOT Analysis Grid -->
-      <h2 class="section-title" data-i18n="swotTitle">تحليل SWOT للمشروع</h2>
-      <div class="swot-grid">
-        <div class="swot-card strength">
-          <div class="swot-header">
-            <i data-lucide="shield-check" style="width: 18px; height: 18px; color: #22c55e;"></i>
-            <span data-i18n="swotStrengths">نقاط القوة (Strengths)</span>
+      <section id="swotSection" hidden>
+        <h2 class="section-title" data-i18n="swotTitle">نظرة سريعة على شغلك</h2>
+        <div class="swot-grid">
+          <div class="swot-card strength" id="swotStrengthsCard" hidden>
+            <div class="swot-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span data-i18n="swotStrengths">اللي إنت كويس فيه</span>
+            </div>
+            <ul id="swotStrengthsList"></ul>
           </div>
-          <ul id="swotStrengthsList"></ul>
-        </div>
 
-        <div class="swot-card weakness">
-          <div class="swot-header">
-            <i data-lucide="alert-triangle" style="width: 18px; height: 18px; color: #ef4444;"></i>
-            <span data-i18n="swotWeaknesses">نقاط الضعف (Weaknesses)</span>
+          <div class="swot-card weakness" id="swotWeaknessesCard" hidden>
+            <div class="swot-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              <span data-i18n="swotWeaknesses">اللي محتاج يتظبط</span>
+            </div>
+            <ul id="swotWeaknessesList"></ul>
           </div>
-          <ul id="swotWeaknessesList"></ul>
-        </div>
 
-        <div class="swot-card opportunity">
-          <div class="swot-header">
-            <i data-lucide="sparkles" style="width: 18px; height: 18px; color: #3b82f6;"></i>
-            <span data-i18n="swotOpportunities">الفرص المتاحة (Opportunities)</span>
+          <div class="swot-card opportunity" id="swotOpportunitiesCard" hidden>
+            <div class="swot-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+              <span data-i18n="swotOpportunities">فرص تقدر تستغلها</span>
+            </div>
+            <ul id="swotOpportunitiesList"></ul>
           </div>
-          <ul id="swotOpportunitiesList"></ul>
-        </div>
 
-        <div class="swot-card threat">
-          <div class="swot-header">
-            <i data-lucide="shield-alert" style="width: 18px; height: 18px; color: #f97316;"></i>
-            <span data-i18n="swotThreats">التهديدات والمخاطر (Threats)</span>
+          <div class="swot-card threat" id="swotThreatsCard" hidden>
+            <div class="swot-header">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+              <span data-i18n="swotThreats">حاجات خد بالك منها</span>
+            </div>
+            <ul id="swotThreatsList"></ul>
           </div>
-          <ul id="swotThreatsList"></ul>
         </div>
-      </div>
+      </section>
 
-      <!-- Action Plan & Marketing -->
-      <div class="grid-2-col">
-        <!-- Action Roadmap -->
-        <div class="card">
+      <div class="grid-2-col" id="twoColRow">
+        <div class="card" id="roadmapCard" hidden>
           <div class="card-header">
-            <h2 class="card-title" data-i18n="actionPlan">خارطة الطريق التنفيذية (30 يوماً)</h2>
+            <h2 class="card-title" data-i18n="actionPlan">خطة أول 30 يوم</h2>
           </div>
           <div class="card-content">
             <div class="roadmap-timeline" id="actionPlanList"></div>
           </div>
         </div>
 
-        <!-- Marketing Ideas -->
-        <div class="card">
+        <div class="card" id="marketingCard" hidden>
           <div class="card-header">
-            <h2 class="card-title" data-i18n="marketingPlan">أفكار تسويق وجذب العملاء</h2>
+            <h2 class="card-title" data-i18n="marketingPlan">أفكار تجيب بيها عملاء</h2>
           </div>
           <div class="card-content">
             <ul class="marketing-list" id="marketingPlanList"></ul>
@@ -235,13 +222,22 @@
         </div>
       </div>
 
-      <!-- SEO Tips -->
-      <div class="card mt-6">
+      <div class="card mt-6" id="seoCard" hidden>
         <div class="card-header">
-          <h2 class="card-title" data-i18n="seoTips">توصيات تحسين محركات البحث والسرعة (SEO)</h2>
+          <h2 class="card-title" data-i18n="seoTips">عشان تظهر في جوجل</h2>
         </div>
         <div class="card-content">
           <ul class="marketing-list" id="seoTipsList"></ul>
+        </div>
+      </div>
+
+      <div class="card" id="nextStepCard" hidden>
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="nextStepTitle">الخطوة الجاية</h2>
+        </div>
+        <div class="card-content">
+          <p class="next-step-text" id="nextStepText"></p>
+          <a class="btn-primary" id="nextStepLink" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 22px;border-radius:100px;text-decoration:none;margin-top:14px" data-i18n="nextStepCta">كلّمنا على واتساب</a>
         </div>
       </div>
 
@@ -249,12 +245,14 @@
 
   </main>
 
-  <!-- Error Screen View (outside grid) -->
-  <div id="errorView" style="display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: 48px 24px; max-width: 500px; margin: 0 auto; gap: 20px;">
-    <i data-lucide="shield-alert" style="width: 64px; height: 64px; color: hsl(var(--destructive));"></i>
-    <h2 style="font-size: 26px; font-weight: 700; font-family: 'Cairo', sans-serif;" data-i18n="errOrderNotFound">الطلب غير متوفر</h2>
-    <p style="color: hsl(var(--muted-foreground)); font-size: 16px; line-height: 1.6;" data-i18n="errOrderNotFoundDesc">اللينك ده مش صالح أو الطلب اتحذف. لو محتاج تدخل طلبك تاني، اطلب لينك جديد من codo.</p>
-    <a href="/" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border-radius: 8px;" data-i18n="backToHomeText">الرجوع للرئيسية</a>
+  <div id="errorView" style="display: none; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; text-align: center; padding: 48px 24px; max-width: 520px; margin: 0 auto; gap: 18px;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="hsl(var(--destructive))" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+    <h2 id="errorTitle" style="font-size: 24px; font-weight: 700; line-height: 1.4;" data-i18n="errOrderNotFound">اللينك مش شغال</h2>
+    <p id="errorDesc" style="color: hsl(var(--muted-foreground)); font-size: 15.5px; line-height: 1.8;" data-i18n="errOrderNotFoundDesc"></p>
+    <div class="dash-notice-actions">
+      <button type="button" class="btn-primary" id="retryBtn" hidden style="height:44px;padding:0 24px;cursor:pointer" data-i18n="retry">جرّب تاني</button>
+      <a href="./index.html" class="btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px;" data-i18n="backToHomeText">الرئيسية</a>
+    </div>
   </div>
 
   <script src="dashboard.js"></script>
