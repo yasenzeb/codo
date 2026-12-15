@@ -1325,6 +1325,24 @@ def order_verify(order_id):
     return jsonify({"ok": True, "verified": True, "orders": bound})
 
 
+@app.route("/api/admin/verify-reset", methods=["POST"])
+def admin_verify_reset():
+    """Clear a confirmed email, for an address that was confirmed by mistake."""
+    if not auth_configured():
+        return jsonify({"ok": False, "error": "Dashboard login is not configured (ADMIN_PASSWORD)."}), 503
+    if not admin_key_ok():
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    data = request.get_json(silent=True) or {}
+    email = clean(data.get("email"), 120).strip().lower()
+    if not EMAIL_RE.match(email):
+        return jsonify({"ok": False, "error": "bad_email"}), 400
+    try:
+        Store.delete(_email_ok_key(email))
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not clear it"}), 500
+    return jsonify({"ok": True, "email": email, "verified": False})
+
+
 # --------------------------------------------------------------------------- voice note
 # The voice note is produced outside the site and pushed in by the order watcher through
 # /api/admin/orders/<id>/deliver. It is stored under its own key so the order payload the
