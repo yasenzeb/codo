@@ -10,7 +10,7 @@
   var PLANS = [
     {
       id: 1500,
-      label: "Wyvern",
+      label: "",
       featured: true,
       name: "موقع كامل باسمك",
       who: "لمحل أو براند عايز موقع باسمه هو، مش لينك مجاني.",
@@ -30,7 +30,7 @@
     },
     {
       id: 3000,
-      label: "Wyrm",
+      label: "",
       name: "متجر بلوحة تحكم",
       who: "لمتجر عنده منتجات كتير وعايز يضيف ويعدل بنفسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -48,7 +48,7 @@
     },
     {
       id: 4000,
-      label: "Dragon",
+      label: "",
       name: "مشروع مخصص",
       who: "لشركة أو مشروع عنده فريق ومحتاج نظام على مقاسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -65,7 +65,7 @@
     },
     {
       id: 800,
-      label: "Drake",
+      label: "",
       name: "صفحة على النت في 12 ساعة",
       who: "لمحل بيبيع بالواتساب أو من الفرع، ومش محتاج متجر أونلاين.",
       monthly: "مفيش اشتراك شهري",
@@ -136,6 +136,7 @@
     ".hero-folder-row .gf-sheet-head{flex-direction:column!important;align-items:flex-start!important;gap:4px!important;direction:rtl!important;text-align:right!important;white-space:normal!important;top:8px!important;left:10px!important;right:10px!important;width:auto!important;max-width:none!important;height:auto!important;overflow:visible!important}",
     ".hero-folder-row .gf-sheet-name{font-size:13px!important;line-height:1.4!important;white-space:normal!important;max-width:100%!important;overflow-wrap:anywhere!important;margin:0!important}",
     ".hero-folder-row .gf-sheet-meta{font-size:12px!important;line-height:1.4!important;white-space:normal!important;opacity:1!important;max-width:100%!important;overflow-wrap:anywhere!important;margin:0!important;font-weight:500!important}",
+    "@media(max-width:820px){#pricing .gf-sheet-meta{display:none!important}}",
     ".hero-folder-row .gf-label{direction:rtl!important;text-align:right!important}",
     "a.hero-projects-cta{direction:rtl!important;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important;font-size:13px!important}",
     ".codo-pf-open{direction:rtl!important;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important}",
@@ -152,7 +153,25 @@
     ".why-wait-time{overflow:visible!important;line-height:1.5!important;padding-bottom:.12em!important}",
     ".why-wait-question>span:first-child{margin-inline-end:.14em}",
     ".why-wait-time{letter-spacing:0!important}",
-    "@media(max-width:767px){.why-wait-question{font-size:clamp(26px,8vw,44px)!important;line-height:1.35!important}}"
+    "@media(max-width:767px){.why-wait-question{font-size:clamp(26px,8vw,44px)!important;line-height:1.35!important}}",
+
+    /* ---- the contact section is a normal column: question, statement, form, each in its
+       own space. Nothing is sticky, nothing is layered over anything else. ---- */
+    "#why-wait{position:relative!important;overflow:clip!important;height:auto!important;min-height:0!important}",
+    "main{overflow-x:clip!important}",
+    "#why-wait .why-wait-stage{position:relative!important;top:auto!important;height:auto!important;min-height:0!important;display:block!important;place-items:stretch!important;overflow:visible!important;padding:110px 5vw 80px!important;isolation:auto!important}",
+    "#why-wait .why-wait-question{position:relative!important;inset:auto!important;transform:none!important;opacity:1!important;width:100%!important;margin:0 auto!important;z-index:auto!important;pointer-events:none!important}",
+    "#why-wait .why-wait-statement{position:relative!important;inset:auto!important;opacity:1!important;display:block!important;min-height:0!important;height:auto!important;padding:56px 0 0!important;margin:0 auto!important;width:100%!important;pointer-events:auto!important;z-index:auto!important}",
+    "#why-wait .contact-panel{position:relative!important;inset:auto!important;visibility:visible!important;display:grid!important;min-height:0!important;height:auto!important;max-height:none!important;width:100%!important;overflow:visible!important;transform:none!important;margin:72px 0 0!important;padding:64px max(5vw,24px)!important;border-radius:28px!important}",
+    "#why-wait .contact-details,#why-wait .contact-form{transform:none!important}",
+    "#why-wait .contact-details>*,#why-wait .contact-form>*{transform:none!important;opacity:1!important}",
+    "#why-wait .why-wait-phone-object{transform:none!important;opacity:1!important}",
+    "#why-wait .why-wait-marks{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}",
+    "#why-wait .why-wait-stage>*{position:relative;z-index:1}",
+    "#why-wait [data-floating-brand]{z-index:0!important;pointer-events:none!important}",
+    "#why-wait .why-wait-statement h3,#why-wait .why-wait-call{position:relative!important;z-index:2!important}",
+    "@keyframes codoFlowIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}",
+    "#why-wait .codo-in{animation:codoFlowIn .7s cubic-bezier(.22,.61,.36,1) both}"
 
   ].join("");
 
@@ -238,12 +257,12 @@
     if (files) {
       files.innerHTML = "";
       files.removeAttribute("inert");
-      var sheet = el("span", "gf-sheet");
+      var sheet = el("span", "gf-sheet gf-sheet--art");
+      sheet.setAttribute("style", "--gf-slot:-0.43;--gf-depth:5;--gf-jx:0.1px;--gf-jr:0.93deg;z-index:3;width:290px;left:25px;transform:translate3d(0,-7px,0) rotate(-1deg)");
       var head = el("span", "gf-sheet-head");
       head.appendChild(el("span", "gf-sheet-name", "باقات كودو"));
-      head.appendChild(el("span", "gf-sheet-meta", "Drake / Wyvern / Wyrm / Dragon"));
+      head.appendChild(el("span", "gf-sheet-meta", "800 / 1500 / 3000 / 4000"));
       sheet.appendChild(head);
-      sheet.style.transform = "translate3d(0,-7px,0) rotate(-1deg)";
       files.appendChild(sheet);
     }
 
@@ -322,6 +341,46 @@
       panel.setAttribute("data-codo-watched", "1");
       new MutationObserver(free).observe(panel, { attributes: true, attributeFilter: ["inert"] });
     }
+  }
+
+  /* the panel's reveal is a scroll animation and it works: GSAP drives the panel's opacity
+     from 0 to 1 as the visitor scrolls into the section. A defensive rule added later forces
+     the panel visible from the first pixel, which is what covers the headline. The rule is
+     dropped here so the animation does what it was built to do. */
+  function restorePanelReveal() {
+    Array.prototype.forEach.call(document.querySelectorAll("style"), function (st) {
+      var text = st.textContent || "";
+      if (text.indexOf(".contact-panel{opacity:1") === -1) return;
+      st.textContent = text.replace(/\.contact-panel\{[^}]*\}/g, "");
+    });
+  }
+
+  /* the folder's sheets are sized inline by the page's own script; widening them here is
+     the only way to give the label room, and the rotation is left untouched. */
+  function widenSheets() {
+    Array.prototype.forEach.call(document.querySelectorAll(".hero-folder-row .gf-sheet"), function (sheet) {
+      if (sheet.getAttribute("data-codo-wide") === "1") return;
+      sheet.setAttribute("data-codo-wide", "1");
+      sheet.style.width = "290px";
+      sheet.style.left = "25px";
+    });
+  }
+
+  /* each block of the contact story fades up as it arrives, and is guaranteed visible after
+     two seconds whatever happens, so no text can ever stay hidden. */
+  function flowWhyWait() {
+    var nodes = document.querySelectorAll("#why-wait .why-wait-question, #why-wait .why-wait-statement, #why-wait .contact-panel");
+    if (!nodes.length) return;
+    var reveal = function (n) { n.classList.add("codo-in"); };
+    if (typeof IntersectionObserver === "function") {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { reveal(en.target); io.unobserve(en.target); }
+        });
+      }, { threshold: 0.12 });
+      Array.prototype.forEach.call(nodes, function (n) { if (!n.classList.contains("codo-in")) io.observe(n); });
+    }
+    setTimeout(function () { Array.prototype.forEach.call(nodes, reveal); }, 2000);
   }
 
   /* the page locks the scroll while its question plays; a lock that outlives the animation
@@ -442,6 +501,9 @@
     wireAnchors();
     projectLinksNewTab();
     dropDeadLanguageChip();
+    restorePanelReveal();
+    widenSheets();
+    flowWhyWait();
     tidyQuestion();
     tidyContactHeading();
     tidyEmail();
@@ -451,7 +513,11 @@
       build();
       projectLinksNewTab();
       dropDeadLanguageChip();
-      tidyQuestion();
+      restorePanelReveal();
+    widenSheets();
+    flowWhyWait();
+    flowWhyWait();
+    tidyQuestion();
     tidyContactHeading();
     tidyEmail();
       freeContactForm();
