@@ -152,7 +152,6 @@
   var PLANS = [
     {
       id: 1500,
-      label: "باسمك",
       featured: true,
       name: "موقع كامل باسمك",
       who: "لمحل أو براند عايز موقع باسمه هو، مش لينك مجاني.",
@@ -174,7 +173,6 @@
     },
     {
       id: 3000,
-      label: "المتجر",
       name: "متجر بلوحة تحكم",
       who: "لمتجر عنده منتجات كتير وعايز يضيف ويعدل بنفسه.",
       amount: "3000",
@@ -195,7 +193,6 @@
     },
     {
       id: 4000,
-      label: "على مقاسك",
       name: "مشروع مخصص",
       who: "لشركة أو مشروع عنده فريق ومحتاج نظام على مقاسه.",
       amount: "4000",
@@ -214,7 +211,6 @@
     },
     {
       id: 800,
-      label: "البداية",
       name: "صفحة على النت في 12 ساعة",
       who: "لمحل بيبيع بالواتساب أو من الفرع، ومش محتاج متجر أونلاين.",
       amount: "800",
@@ -242,7 +238,6 @@
 
     card.appendChild(el("h3", null, plan.name));
     card.appendChild(el("p", "codo-who", plan.who));
-    card.appendChild(el("p", "codo-plan-name", "باقة " + plan.label));
 
     var price = el("div", "codo-price");
     price.appendChild(el("span", "codo-amount", plan.amount));
@@ -302,8 +297,8 @@
         sheet.setAttribute("role", "listitem");
         sheet.style.setProperty("--sheet-i", String(i));
         var head = el("span", "gf-sheet-head");
-        head.appendChild(el("span", "gf-sheet-name", "باقة " + plan.label + " — " + plan.amount + " جنيه"));
-        head.appendChild(el("span", "gf-sheet-meta", plan.name + " · " + plan.monthly));
+        head.appendChild(el("span", "gf-sheet-name", plan.amount + " جنيه — " + plan.name));
+        head.appendChild(el("span", "gf-sheet-meta", plan.monthly));
         sheet.appendChild(head);
         files.appendChild(sheet);
       });
@@ -351,7 +346,7 @@
       var plan = PLANS.filter(function (p) { return p.id === planId; })[0];
       result.innerHTML = "";
       result.appendChild(document.createTextNode("الباقة المناسبة ليك: "));
-      var b = el("b", null, "باقة " + plan.label + " — " + plan.amount + " جنيه");
+      var b = el("b", null, plan.amount + " جنيه — " + plan.name);
       result.appendChild(b);
       var go = el("a", "codo-card-cta");
       go.href = "#plan-" + plan.id;
