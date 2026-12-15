@@ -103,6 +103,23 @@ const I18N = {
     chatFromCodo: "codo",
     chatSent: "Sent. We will reply here.",
     chatError: "Could not send right now. Try again.",
+    chatAttach: "Attach a photo or file",
+    chatPickPhoto: "Photos",
+    chatPickFile: "Files",
+    chatPickCamera: "Camera",
+    chatMicStart: "Record a voice message",
+    chatMicStop: "Stop recording",
+    chatUploading: "Sending...",
+    chatUploaded: "Sent.",
+    chatTooBig: "That file is over 4 MB. Try a smaller one.",
+    chatUnsupported: "That type is not supported. Send a photo, a PDF or a voice note.",
+    chatFull: "This chat has reached its limit for files. Message us on WhatsApp and we will take it from there.",
+    chatMicDenied: "The microphone is blocked in this browser. Allow it from the site settings and try again.",
+    chatMicUnsupported: "This browser cannot record audio. Send a file instead.",
+    chatMicShort: "That recording was too short. Give it a moment longer.",
+    chatFileError: "The file did not go through. Try again.",
+    chatVoiceNote: "Voice note",
+    chatPhotoAlt: "Photo from the chat",
     optNoWebsite: "No site",
     emptyDash: "—"
   },
@@ -206,6 +223,23 @@ const I18N = {
     chatFromCodo: "كودو",
     chatSent: "وصلت. هنرد عليك هنا.",
     chatError: "مش قادر أبعت دلوقتي. جرّب تاني.",
+    chatAttach: "إرفاق صورة أو ملف",
+    chatPickPhoto: "صور",
+    chatPickFile: "ملفات",
+    chatPickCamera: "كاميرا",
+    chatMicStart: "سجّل رسالة صوتية",
+    chatMicStop: "إيقاف التسجيل",
+    chatUploading: "بيتبعت...",
+    chatUploaded: "اتبعت.",
+    chatTooBig: "الملف أكبر من ٤ ميجا. جرّب ملف أصغر.",
+    chatUnsupported: "النوع ده مش مدعوم. ابعته صورة أو PDF أو رسالة صوتية.",
+    chatFull: "الشات وصل للحد الأقصى من الملفات. كلّمنا على واتساب ونكمّل من هناك.",
+    chatMicDenied: "الميكروفون مقفول في المتصفح. اسمح له من إعدادات الموقع وجرّب تاني.",
+    chatMicUnsupported: "المتصفح ده مش بيسجّل صوت. ابعت الملف بدل كده.",
+    chatMicShort: "التسجيل قصير أوي. استنى لحظة أطول وجرّب تاني.",
+    chatFileError: "الملف ما اتبعتش. جرّب تاني.",
+    chatVoiceNote: "رسالة صوتية",
+    chatPhotoAlt: "صورة من الشات",
     optNoWebsite: "مفيش موقع",
     emptyDash: "—"
   }
@@ -1031,10 +1065,23 @@ function populateList(elementId, itemsArray) {
 // ===== order chat =====
 // A small chat with codo, saved with the order and readable only through this order's
 // link. The page polls it while the panel is open, so a reply appears without a reload.
+// A message can be text, a photo, a file or a voice note: the bytes live under their own
+// per-order keys and are fetched only through this same link.
 const CHAT_POLL = 8000;
+const CHAT_MAX_FILE = 4 * 1024 * 1024;
+const CHAT_REC_MAX_MS = 180000;
+const CHAT_PHOTO_RE = /^image\/(jpeg|png|webp|gif|heic|heif)$/i;
+const CHAT_AUDIO_RE = /^audio\/(webm|ogg|mp4|mpeg|wav|x-wav|aac|3gpp|amr)$/i;
+const CHAT_DOC_RE = /\.(pdf|docx?|xlsx?|pptx?|txt|csv|zip)$/i;
+
 let chatMessages = [];
 let chatTimer = null;
 let chatSending = false;
+let chatRecorder = null;
+let chatStream = null;
+let chatChunks = [];
+let chatRecTimer = null;
+let chatRecStartedAt = 0;
 
 function chatQuery() {
   return accessToken ? `?t=${encodeURIComponent(accessToken)}` : "";
@@ -1053,6 +1100,56 @@ function chatClock(at) {
   }
 }
 
+function chatFileUrl(id) {
+  return `/api/order/${encodeURIComponent(orderId)}/chat/file/${encodeURIComponent(id)}${chatQuery()}`;
+}
+
+function chatSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  if (n >= 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${n} B`;
+}
+
+function chatFileNode(file, dict) {
+  const src = file.localUrl || (file.id ? chatFileUrl(file.id) : "");
+  if (file.kind === "image") {
+    const link = document.createElement("a");
+    link.className = "chat-thumb";
+    link.href = src;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = dict.chatPhotoAlt;
+    img.loading = "lazy";
+    link.appendChild(img);
+    return link;
+  }
+  if (file.kind === "audio") {
+    const audio = document.createElement("audio");
+    audio.className = "chat-audio";
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = src;
+    return audio;
+  }
+  const link = document.createElement("a");
+  link.className = "chat-file";
+  link.href = src;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  const name = document.createElement("span");
+  name.className = "chat-file-name";
+  name.textContent = file.name || "";
+  const size = document.createElement("span");
+  size.className = "chat-file-size";
+  size.textContent = chatSize(file.size);
+  link.appendChild(name);
+  link.appendChild(size);
+  return link;
+}
+
 function renderChat() {
   const list = $("chatList");
   if (!list) return;
@@ -1062,15 +1159,18 @@ function renderChat() {
     const mine = msg.from !== "codo";
     const wrap = document.createElement("div");
     wrap.className = "chat-msg " + (mine ? "mine" : "theirs") + (msg.pending ? " pending" : "");
-    const bubble = document.createElement("p");
-    bubble.className = "chat-bubble";
-    bubble.textContent = msg.text;
+    if (msg.file) wrap.appendChild(chatFileNode(msg.file, dict));
+    if (msg.text) {
+      const bubble = document.createElement("p");
+      bubble.className = "chat-bubble";
+      bubble.textContent = msg.text;
+      wrap.appendChild(bubble);
+    }
     const meta = document.createElement("span");
     meta.className = "chat-meta";
     const who = mine ? dict.chatFromYou : dict.chatFromCodo;
     const clock = chatClock(msg.at);
     meta.textContent = clock ? `${who} · ${clock}` : who;
-    wrap.appendChild(bubble);
     wrap.appendChild(meta);
     list.appendChild(wrap);
   });
@@ -1136,7 +1236,24 @@ function setChatOpen(open) {
     if (input) setTimeout(() => input.focus(), 80);
   } else {
     stopChatPolling();
+    closeChatAttachMenu();
   }
+}
+
+// --- sending text
+async function postChatMessage(body) {
+  const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/chat${chatQuery()}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  let data = null;
+  try { data = await res.json(); } catch (err) {}
+  if (!res.ok || !data || !data.ok || !data.message) {
+    throw new Error((data && data.error) || "failed");
+  }
+  return data.message;
 }
 
 async function sendChat() {
@@ -1153,17 +1270,9 @@ async function sendChat() {
   if (sendBtn) sendBtn.disabled = true;
   input.value = "";
   try {
-    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/chat${chatQuery()}`, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text })
-    });
-    let data = null;
-    try { data = await res.json(); } catch (err) {}
-    if (!res.ok || !data || !data.ok || !data.message) throw new Error("send failed");
+    const message = await postChatMessage({ message: text });
     chatMessages = chatMessages.filter(msg => msg.id !== local.id);
-    if (!chatMessages.some(msg => msg.id === data.message.id)) chatMessages.push(data.message);
+    if (!chatMessages.some(msg => msg.id === message.id)) chatMessages.push(message);
     renderChat();
     setChatStatus(I18N[currentLang].chatSent, false);
   } catch (err) {
@@ -1175,6 +1284,281 @@ async function sendChat() {
     chatSending = false;
     if (sendBtn) sendBtn.disabled = false;
   }
+}
+
+// --- sending files and voice notes
+function chatProblem(file) {
+  const dict = I18N[currentLang];
+  const size = Number(file.size) || 0;
+  if (size > CHAT_MAX_FILE) return dict.chatTooBig;
+  const type = String(file.type || "");
+  if (CHAT_PHOTO_RE.test(type) || CHAT_AUDIO_RE.test(type)) return "";
+  if (CHAT_DOC_RE.test(String(file.name || ""))) return "";
+  return dict.chatUnsupported;
+}
+
+async function uploadChatFile(file, name) {
+  const query = chatQuery();
+  const url = `/api/order/${encodeURIComponent(orderId)}/chat/file${query ? query + "&" : "?"}name=${encodeURIComponent(name)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+    body: file
+  });
+  let data = null;
+  try { data = await res.json(); } catch (err) {}
+  if (!res.ok || !data || !data.ok || !data.file) {
+    throw new Error((data && data.error) || "failed");
+  }
+  return data.file;
+}
+
+function chatUploadError(err) {
+  const dict = I18N[currentLang];
+  const code = err && err.message ? err.message : "";
+  if (code === "too_big") return dict.chatTooBig;
+  if (code === "unsupported") return dict.chatUnsupported;
+  if (code === "order_full") return dict.chatFull;
+  return dict.chatFileError;
+}
+
+async function sendFiles(fileList, caption) {
+  const files = Array.from(fileList || []);
+  if (!files.length || !orderId) return;
+  const dict = I18N[currentLang];
+  let captionLeft = String(caption || "").trim();
+  for (const file of files) {
+    const problem = chatProblem(file);
+    if (problem) { setChatStatus(problem, true); continue; }
+    const kind = CHAT_PHOTO_RE.test(file.type) ? "image" : (CHAT_AUDIO_RE.test(file.type) ? "audio" : "file");
+    const local = {
+      id: `local-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+      from: "customer",
+      text: "",
+      at: "",
+      pending: true,
+      file: {
+        id: "",
+        kind,
+        name: file.name || dict.chatVoiceNote,
+        size: file.size,
+        localUrl: kind === "image" ? URL.createObjectURL(file) : ""
+      }
+    };
+    chatMessages.push(local);
+    renderChat();
+    setChatStatus(dict.chatUploading, false);
+    try {
+      const meta = await uploadChatFile(file, local.file.name);
+      const message = await postChatMessage({ message: captionLeft, file_id: meta.id });
+      captionLeft = "";
+      chatMessages = chatMessages.filter(msg => msg.id !== local.id);
+      if (!chatMessages.some(msg => msg.id === message.id)) chatMessages.push(message);
+      renderChat();
+      setChatStatus(dict.chatUploaded, false);
+    } catch (err) {
+      chatMessages = chatMessages.filter(msg => msg.id !== local.id);
+      renderChat();
+      setChatStatus(chatUploadError(err), true);
+    } finally {
+      if (local.file.localUrl) URL.revokeObjectURL(local.file.localUrl);
+    }
+  }
+}
+
+// --- the attach button and its three pickers
+function closeChatAttachMenu() {
+  const menu = $("chatAttachMenu");
+  const btn = $("chatAttach");
+  if (menu) menu.hidden = true;
+  if (btn) btn.setAttribute("aria-expanded", "false");
+}
+
+function toggleChatAttachMenu() {
+  const menu = $("chatAttachMenu");
+  const btn = $("chatAttach");
+  if (!menu || !btn) return;
+  const open = menu.hidden;
+  menu.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function pickChatFile(kind) {
+  closeChatAttachMenu();
+  const input = kind === "camera" ? $("chatCameraInput") : (kind === "photo" ? $("chatPhotoInput") : $("chatFileInput"));
+  if (input) input.click();
+}
+
+// --- voice note: the same round mic as the brief box on the order page
+function chatRecMime() {
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+  for (const type of candidates) {
+    if (MediaRecorder.isTypeSupported(type)) return type;
+  }
+  return "";
+}
+
+function chatRecLabel(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  const mm = Math.floor(total / 60);
+  const ss = String(total % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+function setChatRecording(on) {
+  const composer = $("chatComposer");
+  const rec = $("chatRec");
+  const mic = $("chatMic");
+  const label = $("chatMicLabel");
+  const dict = I18N[currentLang];
+  if (composer) composer.classList.toggle("is-recording", on);
+  if (rec) rec.hidden = !on;
+  if (mic) {
+    mic.classList.toggle("is-recording", on);
+    mic.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  if (label) {
+    label.setAttribute("data-i18n", on ? "chatMicStop" : "chatMicStart");
+    label.textContent = on ? dict.chatMicStop : dict.chatMicStart;
+  }
+}
+
+function chatRecTracksOff() {
+  if (chatStream) {
+    chatStream.getTracks().forEach(track => { try { track.stop(); } catch (err) {} });
+    chatStream = null;
+  }
+  if (chatRecTimer) { clearInterval(chatRecTimer); chatRecTimer = null; }
+}
+
+function chatRecTick() {
+  const el = $("chatRecTime");
+  const seconds = (Date.now() - chatRecStartedAt) / 1000;
+  if (el) el.textContent = chatRecLabel(seconds);
+  if (seconds * 1000 >= CHAT_REC_MAX_MS && chatRecorder && chatRecorder.state === "recording") {
+    chatRecorder.stop();
+  }
+}
+
+async function startChatRecording() {
+  const dict = I18N[currentLang];
+  if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setChatStatus(dict.chatMicUnsupported, true);
+    return;
+  }
+  try {
+    chatStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    setChatStatus(dict.chatMicDenied, true);
+    return;
+  }
+  const mime = chatRecMime();
+  try {
+    chatRecorder = mime
+      ? new MediaRecorder(chatStream, { mimeType: mime, audioBitsPerSecond: 32000 })
+      : new MediaRecorder(chatStream);
+  } catch (err) {
+    chatRecTracksOff();
+    setChatStatus(dict.chatMicUnsupported, true);
+    return;
+  }
+  chatChunks = [];
+  chatRecorder.ondataavailable = event => { if (event.data && event.data.size) chatChunks.push(event.data); };
+  chatRecorder.onstop = () => finishChatRecording();
+  try {
+    chatRecorder.start();
+  } catch (err) {
+    chatRecTracksOff();
+    setChatStatus(dict.chatMicUnsupported, true);
+    return;
+  }
+  chatRecStartedAt = Date.now();
+  setChatRecording(true);
+  setChatStatus("", false);
+  chatRecTick();
+  chatRecTimer = setInterval(chatRecTick, 500);
+}
+
+function stopChatRecording() {
+  if (chatRecorder && chatRecorder.state === "recording") {
+    try { chatRecorder.stop(); } catch (err) {}
+  }
+  chatRecTracksOff();
+}
+
+function finishChatRecording() {
+  const dict = I18N[currentLang];
+  const type = (chatRecorder && chatRecorder.mimeType) ? chatRecorder.mimeType.split(";")[0] : "audio/webm";
+  const blob = new Blob(chatChunks, { type });
+  chatChunks = [];
+  setChatRecording(false);
+  chatRecTracksOff();
+  if (blob.size < 1200) {
+    setChatStatus(dict.chatMicShort, true);
+    return;
+  }
+  const ext = type.indexOf("mp4") !== -1 ? "m4a" : (type.indexOf("ogg") !== -1 ? "ogg" : "webm");
+  const name = `voice-${Date.now()}.${ext}`;
+  const file = new File([blob], name, { type });
+  sendFiles([file], $("chatInput") ? $("chatInput").value : "");
+  if ($("chatInput")) $("chatInput").value = "";
+}
+
+function toggleChatRecording() {
+  if (chatRecorder && chatRecorder.state === "recording") {
+    stopChatRecording();
+  } else {
+    startChatRecording();
+  }
+}
+
+function wireChat() {
+  const trigger = $("chatTrigger");
+  if (trigger) trigger.addEventListener("click", () => setChatOpen($("chatPanel").hidden));
+
+  const form = $("chatForm");
+  if (form) form.addEventListener("submit", event => { event.preventDefault(); sendChat(); });
+
+  const input = $("chatInput");
+  if (input) input.addEventListener("keydown", event => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); }
+  });
+
+  const attach = $("chatAttach");
+  if (attach) attach.addEventListener("click", event => { event.stopPropagation(); toggleChatAttachMenu(); });
+
+  const menu = $("chatAttachMenu");
+  if (menu) menu.addEventListener("click", event => {
+    const item = event.target.closest("[data-pick]");
+    if (item) { event.stopPropagation(); pickChatFile(item.getAttribute("data-pick")); }
+  });
+  document.addEventListener("click", event => {
+    const wrap = document.querySelector(".chat-attach-wrap");
+    if (wrap && !wrap.contains(event.target)) closeChatAttachMenu();
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") closeChatAttachMenu(); });
+
+  ["chatPhotoInput", "chatFileInput", "chatCameraInput"].forEach(id => {
+    const picker = $(id);
+    if (!picker) return;
+    picker.addEventListener("change", () => {
+      const files = picker.files;
+      const caption = $("chatInput") ? $("chatInput").value : "";
+      if ($("chatInput")) $("chatInput").value = "";
+      picker.value = "";
+      if (files && files.length) sendFiles(files, caption);
+    });
+  });
+
+  const mic = $("chatMic");
+  if (mic) mic.addEventListener("click", toggleChatRecording);
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !stopped) fetchOrder();
+    if (!document.hidden && chatTimer) fetchChat();
+  });
 }
 
 // ===== init =====
@@ -1204,21 +1588,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const voicePlay = $("voicePlay");
   if (voicePlay) voicePlay.addEventListener("click", speakScript);
 
-  const chatTrigger = $("chatTrigger");
-  if (chatTrigger) chatTrigger.addEventListener("click", () => setChatOpen($("chatPanel").hidden));
-
-  const chatForm = $("chatForm");
-  if (chatForm) chatForm.addEventListener("submit", (event) => { event.preventDefault(); sendChat(); });
-
-  const chatInput = $("chatInput");
-  if (chatInput) chatInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); }
-  });
-
-  document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && !stopped) fetchOrder();
-    if (!document.hidden && chatTimer) fetchChat();
-  });
+  wireChat();
 
   if (!orderId) { showInvalidLink(); return; }
 

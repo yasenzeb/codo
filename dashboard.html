@@ -155,9 +155,43 @@
               <div class="chat-list" id="chatList" role="log" aria-live="polite"></div>
               <p class="chat-empty" id="chatEmpty" data-i18n="chatEmpty">لسه مفيش كلام. اكتب سؤالك وهنرد عليك في أقرب وقت. المحادثة محفوظة مع طلبك، فتقدر ترجع تكملها في أي وقت.</p>
               <form class="chat-form" id="chatForm" autocomplete="off">
-                <label class="visually-hidden" for="chatInput" data-i18n="chatInputLabel">رسالتك</label>
-                <textarea id="chatInput" class="chat-input" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." data-i18n-placeholder="chatPlaceholder"></textarea>
-                <button type="submit" class="btn btn-primary chat-send" id="chatSend" data-i18n="chatSend">إرسال</button>
+                <div class="chat-composer" id="chatComposer">
+                  <div class="chat-attach-wrap">
+                    <button type="button" class="chat-icon-btn" id="chatAttach" aria-expanded="false" aria-controls="chatAttachMenu">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                      <span class="visually-hidden" data-i18n="chatAttach">إرفاق صورة أو ملف</span>
+                    </button>
+                    <div class="chat-attach-menu" id="chatAttachMenu" hidden role="menu" aria-labelledby="chatAttach">
+                      <button type="button" class="chat-attach-item" role="menuitem" data-pick="photo">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                        <span data-i18n="chatPickPhoto">صور</span>
+                      </button>
+                      <button type="button" class="chat-attach-item" role="menuitem" data-pick="file">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+                        <span data-i18n="chatPickFile">ملفات</span>
+                      </button>
+                      <button type="button" class="chat-attach-item" role="menuitem" data-pick="camera">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                        <span data-i18n="chatPickCamera">كاميرا</span>
+                      </button>
+                    </div>
+                  </div>
+                  <label class="visually-hidden" for="chatInput" data-i18n="chatInputLabel">رسالتك</label>
+                  <textarea id="chatInput" class="chat-input" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." data-i18n-placeholder="chatPlaceholder"></textarea>
+                  <span class="chat-rec" id="chatRec" hidden>
+                    <span class="chat-rec-dot" aria-hidden="true"></span>
+                    <bdi class="chat-rec-time" id="chatRecTime" dir="ltr">0:00</bdi>
+                  </span>
+                  <button type="button" class="chat-mic" id="chatMic" aria-pressed="false">
+                    <svg class="chat-mic-icon" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    <svg class="chat-stop-icon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+                    <span class="visually-hidden" id="chatMicLabel" data-i18n="chatMicStart">سجّل رسالة صوتية</span>
+                  </button>
+                  <button type="submit" class="btn btn-primary chat-send" id="chatSend" data-i18n="chatSend">إرسال</button>
+                </div>
+                <input type="file" id="chatPhotoInput" accept="image/*" multiple hidden>
+                <input type="file" id="chatFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,image/*,audio/*" multiple hidden>
+                <input type="file" id="chatCameraInput" accept="image/*" capture="environment" hidden>
               </form>
               <p class="chat-status" id="chatStatus" role="status" aria-live="polite"></p>
             </div>

@@ -95,3 +95,13 @@ body{background:var(--dash-bg);color:var(--dash-fg);font-family:var(--dash-font)
 .dash-chat-form textarea{flex:1 1 auto;min-width:0;padding:11px 14px;border-radius:14px;border:1px solid var(--dash-line);background:#fbfcfb;font:inherit;font-size:14px;line-height:1.7;resize:vertical;outline:none}
 .dash-chat-form textarea:focus{border-color:var(--dash-accent);background:#fff}
 .dash-chat-form .dash-btn{flex:0 0 auto}
+
+/* what a chat message carries */
+.dash-chat-thumb{display:block;max-width:230px;border-radius:14px;overflow:hidden;border:1px solid var(--dash-line);line-height:0}
+.dash-chat-thumb img{display:block;width:100%;max-height:230px;object-fit:cover}
+.dash-chat-audio{display:block;width:min(100%,280px);height:40px}
+.dash-chat-file{
+  display:inline-block;max-width:100%;padding:10px 14px;border-radius:14px;
+  border:1px solid var(--dash-line);background:#fafbfa;color:var(--dash-fg);
+  font-size:13px;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}

@@ -721,7 +721,8 @@ html[lang="ar"] .info-brief{line-height:2}
   text-align:center;
 }
 
-.chat-form{display:flex;gap:8px;align-items:flex-end}
+.chat-form{margin:0}
+.chat-composer{display:flex;gap:8px;align-items:flex-end}
 .chat-input{
   flex:1 1 auto;min-width:0;min-height:44px;max-height:132px;
   padding:11px 16px;border-radius:22px;
@@ -733,6 +734,78 @@ html[lang="ar"] .info-brief{line-height:2}
 .chat-input:focus{outline:none;border-color:rgb(var(--sage) / .55);box-shadow:0 0 0 3px var(--ring)}
 .chat-send{flex:0 0 auto;height:44px;padding-inline:18px}
 .chat-send[disabled]{opacity:.55;cursor:default}
+
+/* attach: a pin beside the input, and its three choices */
+.chat-attach-wrap{position:relative;flex:0 0 auto}
+.chat-icon-btn{
+  width:44px;height:44px;padding:0;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--border-strong);background:transparent;
+  color:rgb(var(--foreground));cursor:pointer;
+  transition:background .16s,border-color .16s,transform .14s;
+}
+.chat-icon-btn:hover{background:var(--secondary)}
+.chat-icon-btn:active{transform:scale(.95)}
+.chat-icon-btn[aria-expanded="true"]{background:var(--secondary);border-color:rgb(var(--sage) / .5)}
+.chat-attach-menu{
+  position:absolute;inset-block-end:calc(100% + 8px);inset-inline-start:0;z-index:5;
+  min-width:168px;padding:6px;
+  display:flex;flex-direction:column;gap:2px;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--surface-raised);
+  box-shadow:var(--shadow-md);
+}
+.chat-attach-item{
+  display:flex;align-items:center;gap:10px;
+  width:100%;padding:10px 12px;
+  border:0;border-radius:calc(var(--radius) - 4px);background:transparent;
+  color:rgb(var(--foreground));font-family:inherit;font-size:13.5px;font-weight:500;
+  text-align:start;cursor:pointer;
+}
+.chat-attach-item:hover{background:var(--secondary)}
+.chat-attach-item svg{flex:0 0 auto;opacity:.8}
+
+/* voice note: the round mic from the brief box, in this page's palette */
+.chat-mic{
+  flex:0 0 auto;width:44px;height:44px;padding:0;border:0;border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:rgb(var(--primary));color:rgb(var(--primary-foreground));cursor:pointer;
+  box-shadow:0 4px 12px rgba(0,0,0,.22), 0 0 0 3px rgb(var(--sage) / .18);
+  transition:transform .14s ease,box-shadow .16s,background .16s;
+}
+.chat-mic:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.26), 0 0 0 4px rgb(var(--sage) / .26)}
+.chat-mic:active{transform:scale(.94)}
+.chat-mic:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(var(--background)),0 0 0 6px rgb(var(--sage) / .6)}
+.chat-mic .chat-stop-icon{display:none}
+.chat-mic.is-recording{background:rgb(var(--danger));color:#fff;box-shadow:0 4px 12px rgb(var(--danger) / .35),0 0 0 4px rgb(var(--danger) / .18)}
+.chat-mic.is-recording .chat-mic-icon{display:none}
+.chat-mic.is-recording .chat-stop-icon{display:block}
+.chat-rec{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+  height:44px;padding:0 13px;border-radius:999px;
+  border:1px solid rgb(var(--danger) / .35);background:rgb(var(--danger) / .10);
+}
+.chat-rec-dot{width:8px;height:8px;border-radius:50%;background:rgb(var(--danger));animation:chatpulse 1.2s ease-in-out infinite}
+@keyframes chatpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+.chat-rec-time{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:rgb(var(--danger))}
+.chat-composer.is-recording .chat-input,
+.chat-composer.is-recording .chat-attach-wrap{display:none}
+
+/* what a message carries */
+.chat-thumb{
+  display:block;max-width:230px;border-radius:var(--radius);overflow:hidden;
+  border:1px solid var(--border);line-height:0;
+}
+.chat-thumb img{display:block;width:100%;max-height:230px;object-fit:cover}
+.chat-audio{display:block;width:min(100%,280px);height:40px}
+.chat-file{
+  display:inline-flex;align-items:center;gap:10px;
+  max-width:100%;padding:10px 14px;border-radius:var(--radius);
+  border:1px solid var(--border);background:var(--secondary);
+  color:rgb(var(--foreground));text-decoration:none;font-size:13.5px;
+}
+.chat-file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px}
+.chat-file-size{font-size:11.5px;color:rgb(var(--muted-foreground));white-space:nowrap}
 
 .chat-status{margin:0;min-height:1.1em;font-size:12.5px;line-height:1.7;color:rgb(var(--muted-foreground))}
 .chat-status.is-error{color:rgb(var(--danger))}

@@ -32,7 +32,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-order-chat"
+APP_VERSION = "2026-12-15-chat-attachments"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -1304,6 +1304,13 @@ def delete_order_api(order_id):
             Store.delete(key)
         except Exception:
             pass
+    # Every file the chat carried, attached or not, and the index that counted them.
+    try:
+        for item in chat_file_index(order_id):
+            Store.delete(_chat_file_key(order_id, item.get("id")))
+        Store.delete(_chat_files_key(order_id))
+    except Exception:
+        pass
     return jsonify({"ok": True, "message": "Order deleted"})
 
 
@@ -1313,13 +1320,146 @@ def delete_order_api(order_id):
 # token link or the admin session. Every client message also leaves as one mail to the
 # owner so it is seen fast; that mail is best effort and can never break the chat.
 CHAT_KEY_PREFIX = "chat:"
+CHAT_FILES_KEY_PREFIX = "chatfiles:"
+CHAT_FILE_KEY_PREFIX = "chatfile:"
 CHAT_MAX_MESSAGES = 200
 CHAT_MAX_LEN = 1000
 CHAT_MAIL_SUBJECT = "CODO ORDER MESSAGE"
 
+# What one order's chat may carry. A phone photo is a few megabytes, so the per-file
+# ceiling is the request body Vercel accepts; the order ceiling is what keeps a single
+# order from filling the store.
+CHAT_MAX_FILE_BYTES = 4 * 1024 * 1024
+CHAT_MAX_ORDER_BYTES = 25 * 1024 * 1024
+CHAT_MAX_FILES = 30
+
+# Type -> (kind, canonical extension). The kind decides how the thread shows it.
+CHAT_FILE_TYPES = {
+    "image/jpeg": ("image", ".jpg"),
+    "image/png": ("image", ".png"),
+    "image/webp": ("image", ".webp"),
+    "image/gif": ("image", ".gif"),
+    "image/heic": ("image", ".heic"),
+    "image/heif": ("image", ".heif"),
+    "audio/webm": ("audio", ".webm"),
+    "audio/ogg": ("audio", ".ogg"),
+    "audio/mp4": ("audio", ".m4a"),
+    "audio/mpeg": ("audio", ".mp3"),
+    "audio/wav": ("audio", ".wav"),
+    "audio/x-wav": ("audio", ".wav"),
+    "audio/aac": ("audio", ".aac"),
+    "audio/3gpp": ("audio", ".3gp"),
+    "audio/amr": ("audio", ".amr"),
+    "application/pdf": ("file", ".pdf"),
+    "application/msword": ("file", ".doc"),
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ("file", ".docx"),
+    "application/vnd.ms-excel": ("file", ".xls"),
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": ("file", ".xlsx"),
+    "application/vnd.ms-powerpoint": ("file", ".ppt"),
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": ("file", ".pptx"),
+    "text/plain": ("file", ".txt"),
+    "text/csv": ("file", ".csv"),
+    "application/zip": ("file", ".zip"),
+}
+
+# A browser sometimes sends a generic type for a known extension. Map those back so a
+# phone photo of an unusual format still lands instead of being refused.
+CHAT_EXT_TYPES = {
+    ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
+    ".gif": "image/gif", ".heic": "image/heic", ".heif": "image/heif",
+    ".webm": "audio/webm", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".m4a": "audio/mp4",
+    ".mp3": "audio/mpeg", ".wav": "audio/wav", ".aac": "audio/aac", ".3gp": "audio/3gpp",
+    ".amr": "audio/amr",
+    ".pdf": "application/pdf", ".doc": "application/msword",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".xls": "application/vnd.ms-excel",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".ppt": "application/vnd.ms-powerpoint",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".txt": "text/plain", ".csv": "text/csv", ".zip": "application/zip",
+}
+
+IMAGE_MAGIC = (
+    (b"\xff\xd8\xff", "image/jpeg"),
+    (b"\x89PNG\r\n\x1a\n", "image/png"),
+    (b"GIF87a", "image/gif"),
+    (b"GIF89a", "image/gif"),
+)
+
 
 def _chat_key(order_id):
     return "%s%s" % (CHAT_KEY_PREFIX, order_id)
+
+
+def _chat_files_key(order_id):
+    return "%s%s" % (CHAT_FILES_KEY_PREFIX, order_id)
+
+
+def _chat_file_key(order_id, file_id):
+    return "%s%s:%s" % (CHAT_FILE_KEY_PREFIX, order_id, file_id)
+
+
+def chat_file_index(order_id):
+    """Every file uploaded for this order, attached or not, so nothing is orphaned."""
+    try:
+        stored = Store.get(_chat_files_key(order_id))
+    except StoreNotConfigured:
+        return []
+    if isinstance(stored, dict):
+        stored = stored.get("files")
+    if not isinstance(stored, list):
+        return []
+    return [f for f in stored if isinstance(f, dict) and f.get("id")]
+
+
+def save_chat_file_index(order_id, files):
+    Store.set(_chat_files_key(order_id), {"files": files})
+
+
+def chat_file_meta(entry):
+    """The public shape of one file: enough to render it, never the bytes."""
+    return {
+        "id": str(entry.get("id") or ""),
+        "kind": str(entry.get("kind") or "file"),
+        "name": str(entry.get("name") or ""),
+        "mime": str(entry.get("mime") or "application/octet-stream"),
+        "size": int(entry.get("size") or 0),
+    }
+
+
+def chat_file_mime(filename, declared):
+    """Settle on a type we accept, from what the browser said and the file's extension."""
+    declared = (declared or "").split(";")[0].strip().lower()
+    ext = os.path.splitext(filename or "")[1].lower()
+    if declared in CHAT_FILE_TYPES:
+        return declared
+    if ext in CHAT_EXT_TYPES:
+        return CHAT_EXT_TYPES[ext]
+    return ""
+
+
+def chat_file_looks_right(mime, raw):
+    """Cheap sanity check on an image: a file claiming to be one must start like one."""
+    kind = CHAT_FILE_TYPES.get(mime, ("file", ""))[0]
+    if kind != "image":
+        return True
+    for magic, magic_mime in IMAGE_MAGIC:
+        if raw.startswith(magic):
+            return magic_mime == mime or mime in ("image/jpg",)
+    if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        return mime == "image/webp"
+    if raw[4:8] == b"ftyp":
+        return mime in ("image/heic", "image/heif")
+    return False
+
+
+def clean_file_name(name):
+    """A display name: no paths, no control characters, short enough to read."""
+    name = os.path.basename(str(name or "").replace("\\", "/"))
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name).strip()
+    if not name:
+        name = "file"
+    return name[:120]
 
 
 def load_chat(order_id):
@@ -1332,7 +1472,7 @@ def load_chat(order_id):
         stored = stored.get("messages")
     if not isinstance(stored, list):
         return []
-    return [m for m in stored if isinstance(m, dict) and m.get("text")]
+    return [m for m in stored if isinstance(m, dict) and (m.get("text") or m.get("file"))]
 
 
 def save_chat(order_id, messages):
@@ -1340,16 +1480,18 @@ def save_chat(order_id, messages):
 
 
 def chat_view(messages):
-    """What a reader gets: who said what and when, and nothing else."""
-    return [
-        {
+    """What a reader gets: who said what and when, and the file it came with."""
+    out = []
+    for m in messages:
+        file_meta = m.get("file")
+        out.append({
             "id": str(m.get("id") or ""),
             "from": "codo" if m.get("from") == "codo" else "customer",
             "text": str(m.get("text") or ""),
             "at": str(m.get("at") or ""),
-        }
-        for m in messages
-    ]
+            "file": chat_file_meta(file_meta) if isinstance(file_meta, dict) else None,
+        })
+    return out
 
 
 def chat_text(data):
@@ -1362,7 +1504,7 @@ def chat_text(data):
     return clean(raw, CHAT_MAX_LEN + 1)
 
 
-def append_chat(order_id, sender, text):
+def append_chat(order_id, sender, text, file_meta=None):
     """Add one message to the order's chat and return it."""
     messages = load_chat(order_id)
     message = {
@@ -1371,26 +1513,72 @@ def append_chat(order_id, sender, text):
         "text": text,
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
+    if file_meta:
+        message["file"] = chat_file_meta(file_meta)
     messages.append(message)
     save_chat(order_id, messages)
     return message
 
 
+def claim_chat_file(order_id, file_id):
+    """The index entry for a file just uploaded, if it is this order's and still unused."""
+    if not file_id or not re.match(r"^[A-Za-z0-9_\-]{4,60}$", file_id):
+        return None
+    files = chat_file_index(order_id)
+    for entry in files:
+        if entry.get("id") == file_id:
+            return None if entry.get("used") else entry
+    return None
+
+
+def mark_chat_file_used(order_id, file_id):
+    files = chat_file_index(order_id)
+    for entry in files:
+        if entry.get("id") == file_id:
+            entry["used"] = True
+    try:
+        save_chat_file_index(order_id, files)
+    except Exception:
+        pass
+
+
+def chat_size_text(size):
+    size = int(size or 0)
+    if size >= 1024 * 1024:
+        return "%.1f MB" % (size / (1024.0 * 1024.0))
+    if size >= 1024:
+        return "%d KB" % max(1, round(size / 1024.0))
+    return "%d B" % size
+
+
 def chat_mail_body(order, message):
     base = (os.environ.get("PUBLIC_BASE_URL") or "https://codo1.vercel.app").rstrip("/")
-    return "\n".join([
+    file_meta = message.get("file") if isinstance(message.get("file"), dict) else None
+    lines = [
         "order id: %s" % order.get("id", ""),
         "customer name: %s" % order.get("customer_name", ""),
         "business name: %s" % order.get("business_name", ""),
         "time: %s" % message.get("at", ""),
+    ]
+    if file_meta:
+        lines += [
+            "",
+            "attached: %s (%s, %s)" % (
+                file_meta.get("name", ""), file_meta.get("kind", ""),
+                chat_size_text(file_meta.get("size", 0))),
+            "open it: %s/api/admin/orders/%s/chat/file/%s" % (
+                base, order.get("id", ""), file_meta.get("id", "")),
+        ]
+    lines += [
         "",
         "message:",
-        message.get("text", ""),
+        message.get("text", "") or "(no text)",
         "",
         "reply: POST %s/api/admin/orders/%s/chat with {\"message\": \"...\"}" % (base, order.get("id", "")),
         "dashboard: %s/dashboard.html?order=%s&t=%s" % (
             base, order.get("id", ""), order.get("access_token", "")),
-    ])
+    ]
+    return "\n".join(lines)
 
 
 def send_chat_email(order, message):
@@ -1432,8 +1620,15 @@ def order_chat(order_id):
         return jsonify({"ok": False, "error": "Storage is not configured"}), 503
     if not rate_limit("chat", client_ip(), 15, 600):
         return jsonify({"ok": False, "error": "Too many messages. Try again in a few minutes."}), 429
-    text = chat_text(request.get_json(silent=True))
-    if not text:
+    data = request.get_json(silent=True) or {}
+    text = chat_text(data)
+    file_entry = None
+    file_id = str(data.get("file_id") or "").strip() if isinstance(data, dict) else ""
+    if file_id:
+        file_entry = claim_chat_file(order_id, file_id)
+        if not file_entry:
+            return jsonify({"ok": False, "error": "File not found for this order"}), 400
+    if not text and not file_entry:
         return jsonify({"ok": False, "error": "Write a message first"}), 400
     if len(text) > CHAT_MAX_LEN:
         return jsonify({"ok": False, "error": "Message is too long"}), 400
@@ -1441,9 +1636,11 @@ def order_chat(order_id):
     # is also signed in as admin. codo answers through the admin route, which is the
     # only place that can speak as codo.
     try:
-        message = append_chat(order_id, "customer", text)
+        message = append_chat(order_id, "customer", text, file_entry)
     except Exception:
         return jsonify({"ok": False, "error": "Could not save the message"}), 500
+    if file_entry:
+        mark_chat_file_used(order_id, file_entry.get("id"))
     mailed = send_chat_email(order, message)
     return jsonify({"ok": True, "message": chat_view([message])[0], "mailed": mailed})
 
@@ -1470,16 +1667,125 @@ def admin_order_chat(order_id):
 
     if not Store.configured():
         return jsonify({"ok": False, "error": "Storage is not configured"}), 503
-    text = chat_text(request.get_json(silent=True))
-    if not text:
+    data = request.get_json(silent=True) or {}
+    text = chat_text(data)
+    file_entry = None
+    file_id = str(data.get("file_id") or "").strip() if isinstance(data, dict) else ""
+    if file_id:
+        file_entry = claim_chat_file(order_id, file_id)
+        if not file_entry:
+            return jsonify({"ok": False, "error": "File not found for this order"}), 400
+    if not text and not file_entry:
         return jsonify({"ok": False, "error": "Write a message first"}), 400
     if len(text) > CHAT_MAX_LEN:
         return jsonify({"ok": False, "error": "Message is too long"}), 400
     try:
-        message = append_chat(order_id, "codo", text)
+        message = append_chat(order_id, "codo", text, file_entry)
     except Exception:
         return jsonify({"ok": False, "error": "Could not save the message"}), 500
+    if file_entry:
+        mark_chat_file_used(order_id, file_entry.get("id"))
     return jsonify({"ok": True, "order_id": order_id, "message": chat_view([message])[0]})
+
+
+@app.route("/api/order/<order_id>/chat/file", methods=["POST"])
+def order_chat_upload(order_id):
+    """One file for this order's chat, posted raw with its name in ?name=.
+
+    Same privacy model as the voice note: the order's own token, or an admin. The bytes
+    live under their own key, the index keeps the count and the total, and the message
+    that carries the file is a second, ordinary chat post.
+    """
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not order_for_reader(order_id):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    if not rate_limit("chatfile", client_ip(), 40, 600):
+        return jsonify({"ok": False, "error": "Too many uploads. Try again in a few minutes."}), 429
+
+    raw = request.get_data(cache=False)
+    if not raw:
+        return jsonify({"ok": False, "error": "The file is empty"}), 400
+    if len(raw) > CHAT_MAX_FILE_BYTES:
+        return jsonify({"ok": False, "error": "too_big"}), 413
+
+    name = clean_file_name(request.args.get("name") or "")
+    mime = chat_file_mime(name, request.headers.get("Content-Type"))
+    if not mime:
+        return jsonify({"ok": False, "error": "unsupported"}), 415
+    if not chat_file_looks_right(mime, raw):
+        return jsonify({"ok": False, "error": "unsupported"}), 415
+    kind = CHAT_FILE_TYPES[mime][0]
+
+    files = chat_file_index(order_id)
+    if len(files) >= CHAT_MAX_FILES:
+        return jsonify({"ok": False, "error": "order_full"}), 409
+    held = sum(int(f.get("size") or 0) for f in files)
+    if held + len(raw) > CHAT_MAX_ORDER_BYTES:
+        return jsonify({"ok": False, "error": "order_full"}), 409
+
+    file_id = secrets.token_urlsafe(9)
+    entry = {
+        "id": file_id,
+        "kind": kind,
+        "name": name,
+        "mime": mime,
+        "size": len(raw),
+        "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "used": False,
+    }
+    try:
+        Store.set(_chat_file_key(order_id, file_id), {
+            "mime": mime,
+            "data": base64.b64encode(raw).decode("ascii"),
+        })
+        files.append(entry)
+        save_chat_file_index(order_id, files)
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not save the file"}), 500
+
+    return jsonify({"ok": True, "file": chat_file_meta(entry)})
+
+
+@app.route("/api/order/<order_id>/chat/file/<file_id>", methods=["GET"])
+def order_chat_file(order_id, file_id):
+    """The bytes themselves: the order's own token, an admin session, or the admin key."""
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not (order_for_reader(order_id) or admin_key_ok()):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not re.match(r"^[A-Za-z0-9_\-]{4,60}$", file_id or ""):
+        return jsonify({"ok": False, "error": "File not found"}), 404
+
+    entry = None
+    for item in chat_file_index(order_id):
+        if item.get("id") == file_id:
+            entry = item
+            break
+    if not entry:
+        return jsonify({"ok": False, "error": "File not found"}), 404
+    try:
+        stored = Store.get(_chat_file_key(order_id, file_id)) or {}
+        data = base64.b64decode(stored.get("data") or "")
+    except Exception:
+        return jsonify({"ok": False, "error": "File not found"}), 404
+    if not data:
+        return jsonify({"ok": False, "error": "File not found"}), 404
+
+    mime = entry.get("mime") or "application/octet-stream"
+    if entry.get("kind") == "audio":
+        return _audio_response(data, mime, order_id)
+    resp = make_response(data, 200)
+    resp.headers["Content-Type"] = mime
+    resp.headers["Content-Length"] = str(len(data))
+    resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+    resp.headers["X-Robots-Tag"] = "noindex"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    if entry.get("kind") != "image":
+        resp.headers["Content-Disposition"] = "inline; filename*=UTF-8''%s" % quote(entry.get("name") or "file")
+    return resp
 
 
 # --------------------------------------------------------------------------- telegram webhook

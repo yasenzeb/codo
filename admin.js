@@ -318,20 +318,66 @@ function chatClock(at) {
   }
 }
 
-function renderAdminChat(messages) {
+function adminFileUrl(orderId, fileId) {
+  return "/api/order/" + encodeURIComponent(orderId) + "/chat/file/" + encodeURIComponent(fileId);
+}
+
+function adminFileNode(orderId, file) {
+  const src = adminFileUrl(orderId, file.id);
+  if (file.kind === "image") {
+    const link = document.createElement("a");
+    link.className = "dash-chat-thumb";
+    link.href = src;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = "صورة من العميل";
+    img.loading = "lazy";
+    link.appendChild(img);
+    return link;
+  }
+  if (file.kind === "audio") {
+    const audio = document.createElement("audio");
+    audio.className = "dash-chat-audio";
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = src;
+    return audio;
+  }
+  const link = document.createElement("a");
+  link.className = "dash-chat-file";
+  link.href = src;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = (file.name || "ملف") + " · " + chatSize(file.size);
+  return link;
+}
+
+function chatSize(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+  if (n >= 1024) return Math.max(1, Math.round(n / 1024)) + " KB";
+  return n + " B";
+}
+
+function renderAdminChat(messages, orderId) {
   const list = $("dChatList");
   if (!list) return;
   list.innerHTML = "";
   messages.forEach((msg) => {
     const wrap = document.createElement("div");
     wrap.className = "dash-chat-msg " + (msg.from === "codo" ? "from-codo" : "from-customer");
-    const text = document.createElement("p");
-    text.textContent = msg.text;
+    if (msg.file) wrap.appendChild(adminFileNode(orderId, msg.file));
+    if (msg.text) {
+      const text = document.createElement("p");
+      text.textContent = msg.text;
+      wrap.appendChild(text);
+    }
     const meta = document.createElement("span");
     const who = msg.from === "codo" ? "كودو" : "العميل";
     const clock = chatClock(msg.at);
     meta.textContent = clock ? who + " · " + clock : who;
-    wrap.appendChild(text);
     wrap.appendChild(meta);
     list.appendChild(wrap);
   });
@@ -353,7 +399,7 @@ async function loadAdminChat(id) {
     if (status) { status.style.color = "#a72d25"; status.textContent = "مش قادر أجيب الشات."; }
     return;
   }
-  renderAdminChat(r.body.messages || []);
+  renderAdminChat(r.body.messages || [], id);
 }
 
 (function wireChatForm() {
