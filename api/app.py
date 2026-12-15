@@ -33,7 +33,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-verify-fix"
+APP_VERSION = "2026-12-15-contact"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -3953,6 +3953,107 @@ def admin_track_exclude():
     resp.set_cookie(TRACK_COOKIE, "1", max_age=400 * 86400, httponly=True, secure=True,
                     samesite="Lax", path="/")
     return resp
+
+
+
+# --------------------------------------------------------------------------- contact
+# The site's own contact form: a message from a visitor goes to the owner's inbox. It is
+# posted in the body, never carried in the page's URL, and the page never waits on the mail.
+CONTACT_SUBJECT = "CODO CONTACT"
+
+
+def send_contact_email(name, email, message):
+    cfg = load_config()
+    if not (cfg["smtp_user"] and cfg["smtp_password"]):
+        return False
+    mail = EmailMessage()
+    mail["Subject"] = CONTACT_SUBJECT
+    mail["From"] = cfg["smtp_user"]
+    mail["To"] = cfg["notify_to"]
+    mail["Reply-To"] = email
+    mail.set_content("\n".join([
+        "رسالة جديدة من فورم التواصل على الموقع.",
+        "",
+        "الاسم: %s" % name,
+        "الإيميل: %s" % email,
+        "",
+        "الرسالة:",
+        message,
+        "",
+        "— codo",
+    ]))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=8) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(mail)
+        return True
+    except Exception as exc:
+        app.logger.warning("contact mail failed: %s", type(exc).__name__)
+        return False
+
+
+@app.route("/api/contact", methods=["POST"])
+def contact_message():
+    """A visitor's message: validated, kept, and mailed to the owner. Body, never URL."""
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "الخدمة مش جاهزة دلوقتي. كلّمنا على واتساب."}), 503
+    if not rate_limit("contact", client_ip(), 4, 3600):
+        return jsonify({"ok": False, "error": "بعتنالك رسايل كتير. جرّب بعد شوية."}), 429
+    data = request.get_json(silent=True) or {}
+    name = clean(data.get("name"), 100)
+    email = clean(data.get("email"), 254).strip()
+    message = clean(data.get("message"), 4000)
+    if len(name) < 2:
+        return jsonify({"ok": False, "error": "اكتب اسمك."}), 400
+    if not EMAIL_RE.match(email):
+        return jsonify({"ok": False, "error": "اكتب إيميل صحيح."}), 400
+    if len(message) < 5:
+        return jsonify({"ok": False, "error": "اكتب رسالتك."}), 400
+    entry_id = secrets.token_urlsafe(9)
+    entry = {
+        "id": entry_id,
+        "name": name,
+        "email": email,
+        "message": message,
+        "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "notified": False,
+    }
+    try:
+        ids = Store.get("contact_ids") or []
+        if not isinstance(ids, list):
+            ids = []
+        ids.insert(0, entry_id)
+        Store.set("contact_ids", ids[:500])
+        Store.set("contact:%s" % entry_id, entry)
+    except Exception:
+        pass
+    entry["notified"] = send_contact_email(name, email, message)
+    try:
+        Store.set("contact:%s" % entry_id, entry)
+    except Exception:
+        pass
+    if not entry["notified"]:
+        # The message is safe in the store; the owner will see it in the admin panel.
+        return jsonify({"ok": True, "stored": True, "mailed": False, "id": entry_id})
+    return jsonify({"ok": True, "mailed": True, "id": entry_id})
+
+
+@app.route("/api/admin/contact", methods=["GET"])
+def admin_contact_messages():
+    """Every message the site's form took, newest first."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    try:
+        ids = Store.get("contact_ids") or []
+    except Exception:
+        ids = []
+    rows = []
+    for entry_id in (ids if isinstance(ids, list) else [])[:200]:
+        row = Store.get("contact:%s" % entry_id)
+        if isinstance(row, dict):
+            rows.append(row)
+    return jsonify({"ok": True, "messages": rows, "count": len(rows)})
 
 
 
