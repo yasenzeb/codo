@@ -1485,7 +1485,13 @@ function applyPlan(){
   state.answers[1] = PLANS[state.plan].band;
   const note = document.getElementById("planNote");
   if (note && !state.quick) {
-    note.textContent = I18N[state.lang].planChosen.replace("{{plan}}", PLANS[state.plan].label);
+    // A Latin package name inside an Arabic line throws the number in front of it
+    // unless the whole label is isolated.
+    note.textContent = "";
+    const chip = document.createElement("bdi");
+    chip.setAttribute("dir", "rtl");
+    chip.textContent = PLANS[state.plan].label;
+    note.appendChild(chip);
     note.hidden = false;
   }
 }
