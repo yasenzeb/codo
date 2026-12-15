@@ -121,6 +121,8 @@
     ".codo-pf-wa:hover{background:#29cd73}",
     ".codo-pf-wa svg{width:19px;height:19px;fill:#04160c}",
     ".codo-pf-note{margin:10px 0 0;font-size:14px;color:rgba(236,236,234,.5);text-align:center}",
+    ".why-wait-question{pointer-events:none!important}",
+    ".contact-panel{position:relative;z-index:3}",
     "@media(max-width:820px){.codo-pf-cards{grid-template-columns:minmax(0,1fr)}}"
   ].join("");
 
@@ -276,14 +278,111 @@
     return true;
   }
 
+  /* the contact panel is set inert by the reveal animation and never released, so a visitor
+     reaching the end of the page cannot type in it. It is cleared here and kept clear. */
+  function freeContactForm() {
+    var panel = document.querySelector(".contact-panel");
+    if (!panel) return;
+    function free() {
+      if (panel.inert) panel.inert = false;
+      if (panel.hasAttribute("inert")) panel.removeAttribute("inert");
+    }
+    free();
+    if (window.MutationObserver && !panel.getAttribute("data-codo-watched")) {
+      panel.setAttribute("data-codo-watched", "1");
+      new MutationObserver(free).observe(panel, { attributes: true, attributeFilter: ["inert"] });
+    }
+  }
+
+  /* the page locks the scroll while its question plays; a lock that outlives the animation
+     leaves the visitor stuck, so every lock gets a deadline. */
+  function capScrollLock() {
+    if (document.documentElement.getAttribute("data-codo-lock") === "1") return;
+    document.documentElement.setAttribute("data-codo-lock", "1");
+    var timer = 0;
+    function release() {
+      clearTimeout(timer);
+      timer = 0;
+      try { window.dispatchEvent(new CustomEvent("codo:scroll-lock", { detail: false })); } catch (e) {}
+      if (document.documentElement.style.overflowY === "hidden") document.documentElement.style.overflowY = "";
+    }
+    window.addEventListener("codo:scroll-lock", function (event) {
+      clearTimeout(timer);
+      if (event && event.detail) timer = setTimeout(release, 900);
+    });
+    document.addEventListener("visibilitychange", release);
+    window.addEventListener("pagehide", release);
+    window.addEventListener("pageshow", release);
+    ["wheel", "touchstart", "keydown"].forEach(function (type) {
+      window.addEventListener(type, function () {
+        if (document.documentElement.style.overflowY === "hidden") setTimeout(release, 60);
+      }, { passive: true });
+    });
+  }
+
+  /* links from the other pages land on index.html#pricing; the folder is added after load,
+     so the anchor is honoured by hand, on arrival and on every later hash change. */
+  function jumpToPricing() {
+    if (location.hash !== "#pricing") return;
+    var slot = document.getElementById("pricing");
+    if (!slot) return;
+    var folder = slot.querySelector(".codo-pf");
+    var openBtn = slot.querySelector(".codo-pf-open");
+    if (folder && !slot.hasAttribute("data-open") && openBtn) openBtn.click();
+    var top = slot.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top: top < 0 ? 0 : top, behavior: "auto" });
+  }
+
+  function wireAnchors() {
+    if (document.documentElement.getAttribute("data-codo-anchors") === "1") return;
+    document.documentElement.setAttribute("data-codo-anchors", "1");
+    window.addEventListener("hashchange", function () { setTimeout(jumpToPricing, 60); });
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest ? e.target.closest('a[href*="#pricing"]') : null;
+      if (!a) return;
+      var href = a.getAttribute("href") || "";
+      if (href.indexOf("index.html") !== -1) return;
+      e.preventDefault();
+      if (location.hash !== "#pricing") location.hash = "#pricing";
+      jumpToPricing();
+    }, true);
+  }
+
+  /* the work folder's project links open in a new tab, the same way projects.html does */
+  function projectLinksNewTab() {
+    var row = document.querySelector(".hero-folder-row");
+    if (!row) return;
+    Array.prototype.forEach.call(row.querySelectorAll(".hero-folder-slot--projects a[href]"), function (a) {
+      if (a.target === "_blank") return;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    });
+  }
+
+  /* the English chip pointed at a route this export does not have */
+  function dropDeadLanguageChip() {
+    Array.prototype.forEach.call(document.querySelectorAll('a.notch-language, a[hreflang="en"][href="/en"]'), function (a) {
+      if (a.parentNode) a.parentNode.removeChild(a);
+    });
+  }
+
   /* the framework hydrates a moment later and re-renders its own row, which drops the folder;
      so it is re-attached until the page settles, then checked slowly for the rest of the visit. */
   function start() {
     build();
+    freeContactForm();
+    capScrollLock();
+    wireAnchors();
+    projectLinksNewTab();
+    dropDeadLanguageChip();
     var n = 0;
     var timer = setInterval(function () {
       n += 1;
       build();
+      projectLinksNewTab();
+      dropDeadLanguageChip();
+      freeContactForm();
+      if (n === 6) jumpToPricing();
       if (n > 40) {
         clearInterval(timer);
         setInterval(build, 3000);
