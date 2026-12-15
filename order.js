@@ -30,8 +30,9 @@ const I18N = {
     lblBizPhone: "Phone Number",
     errPhone: "Please enter a valid Egyptian phone number (e.g. 01012345678)",
     lblBizEmail: "Email",
-    hintEmail: "We send a small confirmation code to it, and it is your key to your orders later.",
-    errEmail: "Write a valid email: we need it to send your code and to find your order again.",
+    hintEmail: "Not required. If you write it, we send a small confirmation code and it becomes a second key to your orders.",
+    errEmail: "That email does not look right. Write it like name@domain.com, or leave it empty.",
+    errEmailForAudio: "You recorded your brief, so we need an email to keep the recording. Add it, or type the brief instead.",
     verifyTitle: "One last step: confirm your email",
     verifyIntro: "We sent a 6-digit code to {{email}}. Type it here so we know the email is yours.",
     verifyPlaceholder: "6 digits",
@@ -89,7 +90,9 @@ const I18N = {
     recTooLong: "We stopped at two minutes. That is plenty.",
     errBrief: "Write or record your project brief first; everything is built from it.",
     errName: "Add your name and the business name so we know who we are replying to.",
-    submitNote: "Nothing to pay now. We review your order and reply on WhatsApp.",
+    submitNote: "Nothing to pay now. We reach you on WhatsApp on the number you wrote, and we review your order before that.",
+    waContact: "Message us on WhatsApp",
+    planChosen: "Package: {{plan}}",
     optionalTitle: "Optional details",
     optionalSub: "Budget, colours, socials, competitors… they help us, but none of them is required.",
     uploadingBrief: "Uploading your recording...",
@@ -120,11 +123,12 @@ const I18N = {
     lblBizPhone: "رقم الموبايل",
     errPhone: "اكتب رقم موبايل مصري صح، زي 01012345678",
     lblBizEmail: "الإيميل",
-    hintEmail: "هنبعت عليه كود تأكيد صغير، وبيبقى ده مفتاحك لطلباتك بعدين.",
-    errEmail: "اكتب إيميل صح، محتاجينه عشان نبعتلك كود التأكيد ونرجّعلك طلبك في أي وقت.",
+    hintEmail: "مش شرط. لو كتبته، هنبعتلك عليه كود تأكيد صغير ويبقى مفتاح تاني لطلباتك.",
+    errEmail: "الإيميل شكله مش مظبوط. اكتبه زي name@domain.com، أو سيبه فاضي.",
+    errEmailForAudio: "سجلت بريفك بصوتك، فمحتاجين إيميل عشان نحفظ التسجيل. اكتب إيميلك، أو اكتب البريف بدالها.",
     verifyTitle: "فاضل خطوة: أكّد إيميلك",
-    verifyIntro: "بعتنالك كود ٦ أرقام على {{email}}. اكتبه هنا عشان نتأكد إن الإيميل بتاعك.",
-    verifyPlaceholder: "٦ أرقام",
+    verifyIntro: "بعتنالك كود 6 أرقام على {{email}}. اكتبه هنا عشان نتأكد إن الإيميل بتاعك.",
+    verifyPlaceholder: "6 أرقام",
     verifyConfirm: "تأكيد",
     verifyChecking: "بيتأكد...",
     verifyOk: "اتأكد. الإيميل بقى موثّق وطلباتك مربوطة بالجهاز ده.",
@@ -140,7 +144,7 @@ const I18N = {
     verifyMailFailed: "الكود ما اتبعتش. جرّب الزرار تاني.",
     verifyWait: "استنى {{s}} ثانية قبل ما تطلب كود تاني.",
     verifyLimit: "طلبت أكواد كتير على الإيميل ده. جرّب تاني بعد ساعة.",
-    verifyBadCode: "اكتب الـ٦ أرقام اللي في الإيميل.",
+    verifyBadCode: "اكتب الـ6 أرقام اللي في الإيميل.",
     lblSocials: "حساباتك على السوشيال",
     submitForm: "ابعت الطلب",
     trackOrder: "تابع طلبي الحالي",
@@ -179,7 +183,9 @@ const I18N = {
     recTooLong: "وقفناه عند دقيقتين، وده كفاية.",
     errBrief: "اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.",
     errName: "اكتب اسمك واسم نشاطك عشان نعرف نرد عليك.",
-    submitNote: "مفيش أي دفع دلوقتي. بنراجع طلبك وبنرد عليك على واتساب.",
+    submitNote: "مفيش أي دفع دلوقتي. هنتواصل معاك على واتساب على الرقم اللي كتبته، وبنراجع طلبك قبلها.",
+    waContact: "كلّمنا واتساب",
+    planChosen: "الباقة: {{plan}}",
     optionalTitle: "تفاصيل اختيارية",
     optionalSub: "ميزانية، ألوان، سوشيال، منافسين… بتساعدنا بس مش شرط.",
     uploadingBrief: "بنرفع تسجيلك الصوتي...",
@@ -193,6 +199,8 @@ const QUESTIONS = {
   en: [
     { title: "What type of business are you?", desc: "This helps us show you the most relevant case studies.",
       options: ["Restaurant","Fashion","Clinic","Corporate","Startup","Other"] },
+    { title: "What budget are you working with?", desc: "Pick the range that fits. It only helps us suggest the right package.",
+      options: ["Less than 800 EGP","800 to 1,500 EGP","1,500 to 3,000 EGP","More than 3,000 EGP"] },
     { title: "Where do your customers come from?", desc: "Select all that apply.",
       options: ["Instagram","Facebook","TikTok","WhatsApp","Google","Offline"], multi: true },
     { title: "What is your biggest challenge?", desc: "Be honest — we will tailor the solution to your needs.",
@@ -205,6 +213,8 @@ const QUESTIONS = {
   ar: [
     { title: "نشاطك إيه؟", desc: "عشان نوريك شغل شبه شغلك.",
       options: ["مطعم","ملابس وأزياء","عيادة","شركة","مشروع جديد","حاجة تانية"] },
+    { title: "ميزانيتك في حدود كام؟", desc: "اختار النطاق اللي يناسبك، ده بس بيساعدنا نقترح الباقة الصح.",
+      options: ["أقل من 800 جنيه","من 800 لـ 1500","من 1500 لـ 3000","أكتر من 3000"] },
     { title: "عملاءك بيجوك منين؟", desc: "اختار كل اللي ينفع، ممكن أكتر من واحد.",
       options: ["انستجرام","فيسبوك","تيك توك","واتساب","جوجل","من غير نت"], multi: true },
     { title: "أكبر مشكلة عندك إيه؟", desc: "قولها زي ما هي، هنظّبط الحل على مقاسك.",
@@ -214,6 +224,15 @@ const QUESTIONS = {
     { title: "إنت واقف فين دلوقتي؟", desc: "عشان نعرف نبدأ معاك منين.",
       options: ["لسه بدور","جاهز أبدأ قريب","محتاج عرض سعر النهاردة"] },
   ]
+};
+
+// The package a card on the site carries in: ?plan=800 opens the same flow with the
+// budget question already answered, and ?plan=800&quick=1 opens the one-screen buy.
+const PLANS = {
+  "800":  { band: 1, label: "باقة 800 جنيه" },
+  "1500": { band: 2, label: "باقة 1500 جنيه" },
+  "3000": { band: 3, label: "باقة 3000 جنيه" },
+  "4000": { band: 3, label: "باقة 4000 جنيه" },
 };
 
 const LOAD_STEPS = {
@@ -227,7 +246,9 @@ const state = {
   step: 0,
   answers: {},
   other: {},
-  total: 5,
+  total: QUESTIONS.ar.length,
+  plan: null,
+  quick: false,
 };
 
 // The flow is five questions plus the details form: the percentage counts both, so it
@@ -236,7 +257,7 @@ const TOTAL_STEPS = state.total + 1;
 
 // ===== draft: answers survive leaving the page and coming back =====
 const DRAFT_KEY = "codo_order_draft";
-const DRAFT_FIELDS = ["bizName","custName","bizPhone","bizEmail","projectDescription","budgetRange","preferredColors","targetAudience","competitors","existingWebsiteUrl","bizInstagram","bizTiktok","bizFacebook"];
+const DRAFT_FIELDS = ["bizName","custName","bizPhone","bizEmail","projectDescription","preferredColors","targetAudience","competitors","existingWebsiteUrl","bizInstagram","bizTiktok","bizFacebook"];
 
 function saveDraft(){
   try{
@@ -292,13 +313,13 @@ function setLang(lang){
   const custNameInp = document.getElementById("custName");
   
   if (lang === "ar") {
-    if (nameInp) nameInp.placeholder = "مثال: مطعمي المتميز";
-    if (phoneInp) phoneInp.placeholder = "مثال: 01012345678";
-    if (emailInp) emailInp.placeholder = "مثال: name@domain.com";
+    if (nameInp) nameInp.placeholder = "مثال: مطعم الكردي";
+    if (phoneInp) phoneInp.placeholder = "01012345678";
+    if (emailInp) emailInp.placeholder = "name@domain.com";
     if (instaInp) instaInp.placeholder = "اسم المستخدم أو الرابط";
     if (tiktokInp) tiktokInp.placeholder = "اسم المستخدم أو الرابط";
     if (fbInp) fbInp.placeholder = "اسم المستخدم أو رابط الصفحة";
-    const arPh = {custName:"مثال: أحمد", projectDescription:"مثال: عندي مطعم صغير في الكردي، المشكلة إن الناس بتسألني على المنيو في الواتساب طول اليوم ومش عارف أرد على الكل، وعايز موقع يعرض المنيو والأسعار ويستقبل الطلبات", budgetRange:"مثال: 5000 جنيه", preferredColors:"مثال: أزرق وأبيض", targetAudience:"مثال: شباب، أصحاب أعمال", competitors:"مثال: منافس أ، منافس ب", existingWebsiteUrl:"مثال: https://mybrand.com"};
+    const arPh = {custName:"مثال: أحمد", projectDescription:"مثال: عندي مطعم صغير في الكردي، المشكلة إن الناس بتسألني على المنيو في الواتساب طول اليوم ومش عارف أرد على الكل، وعايز موقع يعرض المنيو والأسعار ويستقبل الطلبات", preferredColors:"مثال: أزرق وأبيض", targetAudience:"مثال: شباب، أصحاب أعمال", competitors:"مثال: منافس أ، منافس ب", existingWebsiteUrl:"https://mybrand.com"};
     Object.keys(arPh).forEach(id=>{ const el=document.getElementById(id); if(el) el.placeholder = arPh[id]; });
   } else {
     if (nameInp) nameInp.placeholder = "e.g. My Awesome Brand";
@@ -369,10 +390,14 @@ const continueBtn = document.getElementById("continueBtn");
 const backBtn = document.getElementById("backBtn");
 
 function renderQuestion(){
+  // A package link answers the budget question for the customer: never ask it again.
+  if (state.plan && state.step === 1) state.step = 2;
   const q = QUESTIONS[state.lang][state.step];
   qTitle.textContent = q.title;
   qDesc.textContent = q.desc;
   qNow.textContent = state.step + 1;
+  const qTotalEl = document.getElementById("qTotal");
+  if (qTotalEl) qTotalEl.textContent = String(state.total);
   const pct = Math.min(100, Math.round(((state.step + 1) / TOTAL_STEPS) * 100));
   qPct.textContent = pct;
   progressBar.style.width = pct + "%";
@@ -424,7 +449,7 @@ function renderQuestion(){
     input.maxLength = 120;
     input.value = state.other[state.step] || "";
     input.placeholder = state.lang === "ar" ? "مثال: مغسلة سيارات" : "e.g. car wash";
-    input.style.cssText = "width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-family:inherit;font-size:15px;text-align:right";
+    input.style.cssText = "width:100%;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--fg);font-family:inherit;font-size:16px;text-align:right";
     input.addEventListener("input", () => {
       state.other[state.step] = input.value;
       saveDraft();
@@ -465,6 +490,8 @@ function renderQuestion(){
     skipBtn.textContent = I18N[state.lang].skip;
   }
 
+  renderWorkGallery();
+
   // Say why متابعة cannot be pressed yet instead of leaving a dead grey pill.
   const hint = document.getElementById("continueHint");
   if (hint) {
@@ -485,6 +512,42 @@ function renderQuestion(){
   }
 }
 
+// Real work, right under the business-type question: the first step promises "we will show
+// you work like yours", so it shows it. These four are live client sites, not demos.
+const REAL_WORK = [
+  { name: "VEXIS", note: "متجر ملابس رياضية", img: "./projects/vexis/desktop-home.webp", href: "https://vexis1.store" },
+  { name: "كادري ستور", note: "متجر إلكتروني", img: "./projects/kadry/desktop-home.webp", href: "https://kadry1.com" },
+  { name: "SciNexa", note: "منصة علوم ثلاثية الأبعاد", img: "./projects/scinexa/desktop-home.webp", href: "https://scinexa.vercel.app" },
+];
+
+function renderWorkGallery(){
+  const box = document.getElementById("workGallery");
+  const grid = document.getElementById("workGalleryGrid");
+  if (!box || !grid) return;
+  if (state.step !== 0) { box.hidden = true; return; }
+  if (!grid.childElementCount) {
+    REAL_WORK.forEach((w) => {
+      const a = document.createElement("a");
+      a.className = "work-shot";
+      a.href = w.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      const img = document.createElement("img");
+      img.src = w.img;
+      img.alt = "موقع " + w.name + " — " + w.note;
+      img.loading = "lazy";
+      img.width = 320;
+      img.height = 200;
+      const span = document.createElement("span");
+      span.textContent = w.name;
+      a.appendChild(img);
+      a.appendChild(span);
+      grid.appendChild(a);
+    });
+  }
+  box.hidden = false;
+}
+
 const startBtn = document.getElementById("startQuiz");
 if (startBtn) startBtn.addEventListener("click",()=>{
   state.step = 0; 
@@ -495,7 +558,7 @@ if (startBtn) startBtn.addEventListener("click",()=>{
 
 backBtn.addEventListener("click",()=>{ 
   if(state.step > 0){
-    state.step--;
+    state.step = (state.plan && state.step - 1 === 1) ? 0 : state.step - 1;
     renderQuestion();
     window.scrollTo(0, 0);
     saveDraft();
@@ -508,7 +571,7 @@ if (skipBtnEl) skipBtnEl.addEventListener("click", () => {
   delete state.answers[state.step];
   delete state.other[state.step];
   if (state.step < state.total - 1) {
-    state.step++;
+    state.step = (state.plan && state.step + 1 === 1) ? 2 : state.step + 1;
     renderQuestion();
     window.scrollTo(0, 0);
     saveDraft();
@@ -519,7 +582,7 @@ if (skipBtnEl) skipBtnEl.addEventListener("click", () => {
 
 continueBtn.addEventListener("click",()=>{
   if (state.step < state.total - 1){ 
-    state.step++; 
+    state.step = (state.plan && state.step + 1 === 1) ? 2 : state.step + 1;
     renderQuestion(); 
     window.scrollTo(0, 0);
     saveDraft();
@@ -564,7 +627,7 @@ function showFormView() {
   }
 }
 
-const OPTIONAL_FIELDS = ["budgetRange", "preferredColors", "targetAudience", "competitors", "existingWebsiteUrl", "bizInstagram", "bizTiktok", "bizFacebook"];
+const OPTIONAL_FIELDS = ["preferredColors", "targetAudience", "competitors", "existingWebsiteUrl", "bizInstagram", "bizTiktok", "bizFacebook"];
 
 formBackBtn.addEventListener("click", () => {
   state.step = state.total - 1;
@@ -799,13 +862,20 @@ businessForm.addEventListener("submit", async (e) => {
 
   if (phoneError) phoneError.hidden = true;
 
-  // The email is required now: it carries the code and it is how the order is found again.
+  // The phone and WhatsApp are enough to reach him, so the email is optional now. It is
+  // still the only key that can hold a recording on the server, so a spoken brief asks
+  // for it once, in Arabic, instead of failing later.
   const emailEl = document.getElementById("bizEmail");
   const emailVal = String((emailEl && emailEl.value) || "").trim();
   const emailErr = document.getElementById("emailError");
-  const emailOk = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailVal);
-  if (!emailOk) {
-    if (emailErr) emailErr.hidden = false;
+  const emailLooksOk = !emailVal || /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailVal);
+  if (!emailLooksOk) {
+    if (emailErr) { emailErr.textContent = I18N[state.lang].errEmail; emailErr.hidden = false; }
+    if (emailEl) emailEl.focus();
+    return;
+  }
+  if (!emailVal && brief.blob) {
+    if (emailErr) { emailErr.textContent = I18N[state.lang].errEmailForAudio; emailErr.hidden = false; }
     if (emailEl) emailEl.focus();
     return;
   }
@@ -836,7 +906,7 @@ businessForm.addEventListener("submit", async (e) => {
     project_description: document.getElementById("projectDescription").value.trim(),
     // Tells the API the brief is coming as audio, so a spoken-only order is valid.
     brief_audio_planned: Boolean(brief.blob),
-    budget_range: document.getElementById("budgetRange").value.trim(),
+    budget_range: budgetAnswerText(),
     preferred_colors: document.getElementById("preferredColors").value.trim(),
     target_audience: document.getElementById("targetAudience").value.trim(),
     competitors: document.getElementById("competitors").value.trim(),
@@ -847,7 +917,9 @@ businessForm.addEventListener("submit", async (e) => {
       const otherText = String(state.other[idx] || "").trim();
       let val;
       if (q.multi) {
-        val = Array.isArray(a) ? a.map(i => q.options[i]) : [];
+        // A list reads as "['WhatsApp', 'TikTok']" wherever it lands; one line of text
+        // reads as an answer.
+        val = Array.isArray(a) ? a.map(i => q.options[i]).join("، ") : "";
       } else {
         val = (a !== undefined && a !== null) ? q.options[a] : "";
         if (otherText && /^Other$/i.test(String(val))) val = val + ": " + otherText;
@@ -871,6 +943,16 @@ var AR_DIGIT_MAP = { "\u0660": "0", "\u0661": "1", "\u0662": "2", "\u0663": "3",
   "\u0665": "5", "\u0666": "6", "\u0667": "7", "\u0668": "8", "\u0669": "9",
   "\u06F0": "0", "\u06F1": "1", "\u06F2": "2", "\u06F3": "3", "\u06F4": "4",
   "\u06F5": "5", "\u06F6": "6", "\u06F7": "7", "\u06F8": "8", "\u06F9": "9" };
+// The budget is one of four bands now, so it is a choice, never a free number that can
+// promise more than the top package.
+function budgetAnswerText() {
+  if (state.plan && PLANS[state.plan]) return PLANS[state.plan].label;
+  const picked = state.answers[1];
+  const q = QUESTIONS[state.lang][1];
+  if (picked === undefined || picked === null || !q) return "";
+  return q.options[picked] || "";
+}
+
 function normalizeDigits(value) {
   return String(value == null ? "" : value)
     .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return AR_DIGIT_MAP[d] || ""; })
@@ -927,9 +1009,11 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
   }
   wrap.appendChild(codes);
 
-  // ---- confirm the email with the 6-digit code
-  const emailShown = String(email || (document.getElementById("bizEmail") || {}).value || "").trim();
-  const verifyBox = make("div", "confirm-verify");
+  // ---- confirm the email with the 6-digit code (only when he gave an email)
+  const emailShown = String(email || "").trim();
+  let verifyBox = null;
+  if (emailShown) {
+  verifyBox = make("div", "confirm-verify");
   const verifyTitle = make("p", "confirm-verify-title", I18N[state.lang].verifyTitle);
   verifyBox.appendChild(verifyTitle);
   const verifyIntro = make("p", "confirm-verify-intro",
@@ -1079,6 +1163,12 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
     resendBtn.disabled = false;
   }
   wrap.appendChild(verifyBox);
+  }
+
+  if (!emailShown) {
+    wrap.appendChild(make("p", "confirm-note",
+      "مفيش إيميل، فمفيش كود تأكيد. طلبك محفوظ ومربوط بالجهاز ده، ولو عايز نربطه بإيميل كلّمنا على واتساب " + CODO_WHATSAPP_DISPLAY + "."));
+  }
 
   wrap.appendChild(make("p", "confirm-note", "هنراجع طلبك ونجهّز التحليل. أول ما يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + "."));
 
@@ -1222,6 +1312,7 @@ function checkExistingOrder() {
 // Initialize
 document.addEventListener("DOMContentLoaded", () => {
   setLang("ar"); // Default to Arabic as requested by user
+  readPlanFromUrl();
   checkExistingOrder();
 
   // Coming back after a header link: keep the answers he already gave.
@@ -1250,11 +1341,16 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   businessForm.addEventListener("input", saveDraft);
-
-  if (state.step > 0) {
-    show("view-quiz");
-    renderQuestion();
+  applyPlan();
+  if (state.quick) {
+    startQuickBuy();
+    return;
   }
+
+  // The first question has to be on the page when the page opens: it used to wait for a
+  // click that never came, leaving an empty white card.
+  show("view-quiz");
+  renderQuestion();
 
   // The header floats over the page: a field being typed in must never sit under it.
   const HEADER_CLEAR = 96;
@@ -1280,4 +1376,175 @@ document.addEventListener("DOMContentLoaded", () => {
   const paint = () => { out.textContent = String(area.value.length); };
   area.addEventListener("input", paint);
   paint();
+})();
+
+
+// ===== package links =====
+// A card on the site links to ?plan=800 (or 1500/3000/4000). The package answers the
+// budget question, and with &quick=1 the whole quiz is replaced by one screen.
+function readPlanFromUrl(){
+  try {
+    const p = new URLSearchParams(location.search);
+    const plan = String(p.get("plan") || "").trim();
+    if (Object.prototype.hasOwnProperty.call(PLANS, plan)) {
+      state.plan = plan;
+      state.answers[1] = PLANS[plan].band;
+    }
+    state.quick = p.get("quick") === "1" && !!state.plan;
+  } catch (err) { state.plan = null; state.quick = false; }
+}
+
+function applyPlan(){
+  if (!state.plan || !PLANS[state.plan]) return;
+  state.answers[1] = PLANS[state.plan].band;
+  const note = document.getElementById("planNote");
+  if (note && !state.quick) {
+    note.textContent = I18N[state.lang].planChosen.replace("{{plan}}", PLANS[state.plan].label);
+    note.hidden = false;
+  }
+}
+
+function startQuickBuy(){
+  const plan = PLANS[state.plan];
+  if (!plan) return;
+  const price = document.getElementById("quickPlanPrice");
+  if (price) price.textContent = plan.label;
+  const intro = document.querySelector(".order-intro");
+  if (intro) intro.hidden = true;
+  show("view-quick");
+
+  const draft = loadDraft();
+  const nameEl = document.getElementById("quickName");
+  const phoneEl = document.getElementById("quickPhone");
+  if (draft && draft.fields) {
+    if (nameEl && !nameEl.value && draft.fields.custName) nameEl.value = draft.fields.custName;
+    if (phoneEl && !phoneEl.value && draft.fields.bizPhone) phoneEl.value = draft.fields.bizPhone;
+  }
+  const wa = document.getElementById("quickWa");
+  if (wa) wa.href = "https://wa.me/" + CODO_WHATSAPP + "?text=" + encodeURIComponent("أهلاً codo، عايز أشتري " + plan.label + ".");
+  if (nameEl) window.setTimeout(() => { try { nameEl.focus({ preventScroll: true }); } catch (err) {} }, 240);
+}
+
+function showQuickDone(data, info){
+  const view = document.getElementById("view-quick");
+  const form = document.getElementById("quickForm");
+  const done = document.getElementById("quickDone");
+  if (!view || !done) return;
+  if (form) form.hidden = true;
+  const card = document.querySelector(".plan-card");
+  if (card) card.hidden = true;
+  done.innerHTML = "";
+
+  const h = document.createElement("h2");
+  h.textContent = "وصلنا طلبك";
+  done.appendChild(h);
+
+  const p = document.createElement("p");
+  p.textContent = "هنتواصل معاك على واتساب على " + info.phone + " نأكد " + info.plan.label + " ونبدأ. رقم طلبك:";
+  done.appendChild(p);
+
+  const idCard = document.createElement("div");
+  idCard.className = "confirm-code";
+  const idLabel = document.createElement("span");
+  idLabel.className = "confirm-code-label";
+  idLabel.textContent = "رقم الطلب";
+  const idValue = document.createElement("bdi");
+  idValue.setAttribute("dir", "ltr");
+  idValue.textContent = String(data.order_id || "");
+  idCard.appendChild(idLabel);
+  idCard.appendChild(idValue);
+  done.appendChild(idCard);
+
+  const waText = "أنا " + info.name + "، طلبت " + info.plan.label + " من موقع codo. رقم طلبي: " + String(data.order_id || "");
+  const wa = document.createElement("a");
+  wa.className = "btn btn-wa";
+  wa.href = "https://wa.me/" + CODO_WHATSAPP + "?text=" + encodeURIComponent(waText);
+  wa.target = "_blank";
+  wa.rel = "noopener";
+  wa.textContent = "كلّمنا واتساب دلوقتي";
+  done.appendChild(wa);
+
+  const mine = document.createElement("a");
+  mine.className = "btn btn-outline";
+  mine.href = "./myorders.html";
+  mine.textContent = "شوف طلباتي";
+  done.appendChild(mine);
+
+  const note = document.createElement("p");
+  note.textContent = "مفيش أي دفع أونلاين: بنأكد الطلب والسعر معاك على واتساب الأول.";
+  done.appendChild(note);
+
+  done.hidden = false;
+  try {
+    if (data.order_id) localStorage.setItem("current_order_id", data.order_id);
+    if (data.dashboard_url) localStorage.setItem("codo_order_url", data.dashboard_url);
+  } catch (err) {}
+}
+
+(function wireQuickForm(){
+  const form = document.getElementById("quickForm");
+  if (!form) return;
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const nameEl = document.getElementById("quickName");
+    const phoneEl = document.getElementById("quickPhone");
+    const nameErr = document.getElementById("quickNameError");
+    const phoneErr = document.getElementById("quickPhoneError");
+    const err = document.getElementById("quickError");
+    const btn = document.getElementById("quickSubmit");
+    const name = String((nameEl && nameEl.value) || "").trim();
+    const phone = normalizeDigits(String((phoneEl && phoneEl.value) || "").replace(/\s+/g, ""));
+    const isEgypt = /^(\+?2?01[0125]\d{8})$|^(\+?2?1[0125]\d{8})$/.test(phone);
+    if (name.length < 2) { if (nameErr) nameErr.hidden = false; if (nameEl) nameEl.focus(); return; }
+    if (nameErr) nameErr.hidden = true;
+    if (!isEgypt) { if (phoneErr) phoneErr.hidden = false; if (phoneEl) phoneEl.focus(); return; }
+    if (phoneErr) phoneErr.hidden = true;
+    if (err) err.hidden = true;
+
+    const plan = PLANS[state.plan];
+    if (!plan) { window.location.href = "./order.html"; return; }
+
+    const payload = {
+      lang: "ar",
+      business_name: name,
+      customer_name: name,
+      business_type: "Quick purchase",
+      business_type_ar: "شراء سريع — " + plan.label,
+      phone: phone,
+      email: "",
+      socials: {},
+      project_description: "طلب سريع من الموقع: العميل اختار " + plan.label + " وطلب إننا نكلمه على واتساب. مفيش تفاصيل إضافية.",
+      brief_audio_planned: false,
+      budget_range: plan.label,
+      preferred_colors: "",
+      target_audience: "",
+      competitors: "",
+      has_existing_website: false,
+      existing_website_url: "",
+      plan: String(state.plan),
+      answers: [{ question: "الباقة", answer: plan.label }],
+    };
+
+    if (btn) { btn.disabled = true; btn.textContent = "بنبعت..."; }
+    let data = null;
+    try {
+      const res = await fetch(CODO_API_BASE + "/api/submit-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      data = await res.json();
+    } catch (e) {
+      data = { ok: false, error: String(e && e.message || "") };
+    }
+    if (!data || !data.ok) {
+      if (btn) { btn.disabled = false; btn.textContent = "اشتري"; }
+      if (err) {
+        err.textContent = "الطلب ما اتبعتش. جرّب تاني، أو كلّمنا على واتساب " + CODO_WHATSAPP_DISPLAY + ".";
+        err.hidden = false;
+      }
+      return;
+    }
+    showQuickDone(data, { name: name, phone: phone, plan: plan });
+  });
 })();
