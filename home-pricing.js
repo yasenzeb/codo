@@ -25,7 +25,7 @@
       covers: "الـ500 بتغطي: الاستضافة، تجديد الدومين، النسخ الاحتياطي، التعديلات البسيطة (صور، أسعار، كلام)، ودعم على واتساب.",
       stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
       delivery: "التسليم: 5–7 أيام من استلام المحتوى",
-      example: { label: "كادري اتعمل بالباقة دي فعلاً:", text: "kadry1.com", href: "https://kadry1.com" }
+      example: { label: "كادري و Monsters11 اتعملوا بالباقة دي فعلاً:", links: [{ text: "kadry1.com", href: "https://kadry1.com" }, { text: "monsters11.com", href: "https://monsters11.com" }] }
     },
     {
       id: 3000,
@@ -43,7 +43,6 @@
       covers: "الـ500 بتغطي: كل اللي في 1500 + نسخ احتياطي يومي ومتابعة الأعطال.",
       stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
       delivery: "التسليم: 10–14 يوم من استلام المحتوى",
-      example: { label: "مثال من شغلنا:", text: "vexis1.store", href: "https://vexis1.store" }
     },
     {
       id: 4000,
@@ -59,7 +58,7 @@
       covers: "الـ500 بتغطي: كل اللي في 3000 + متابعة الأعطال والتعديلات.",
       stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
       delivery: "التسليم: بنحدده بعد ما نتكلم",
-      example: { label: "مثال من شغلنا:", text: "monsters11.com", href: "https://monsters11.com" }
+      example: { label: "SciNexa اتعملت بالباقة دي فعلاً:", links: [{ text: "scinexa.vercel.app", href: "https://scinexa.vercel.app" }] }
     },
     {
       id: 800,
@@ -73,7 +72,8 @@
         "زرار واتساب — العميل يدوس ويكلمك على طول",
         "مفيش لوحة تحكم ولا دفع أونلاين ولا قاعدة بيانات. الطلبات بتيجي على واتساب"
       ],
-      delivery: "التسليم: 12 ساعة من استلام المحتوى كامل"
+      delivery: "التسليم: 12 ساعة من استلام المحتوى كامل",
+      example: { label: "Vexis اتعمل بالباقة دي فعلاً:", links: [{ text: "vexistore.com", href: "https://vexis1.store" }] }
     }
   ];
 
@@ -151,14 +151,17 @@
     if (plan.stop) c.appendChild(el("p", "codo-pf-line", plan.stop));
     c.appendChild(el("p", "codo-pf-out", "مش داخل: تصوير المنتجات، كتابة المحتوى، الإعلانات."));
 
-    if (plan.example) {
+    if (plan.example && plan.example.links) {
       var ex = el("p", "codo-pf-ex");
       ex.appendChild(document.createTextNode(plan.example.label + " "));
-      var a = el("a", null, plan.example.text);
-      a.href = plan.example.href;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      ex.appendChild(a);
+      plan.example.links.forEach(function (link, i) {
+        if (i) ex.appendChild(document.createTextNode(" و "));
+        var a = el("a", null, link.text);
+        a.href = link.href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        ex.appendChild(a);
+      });
       c.appendChild(ex);
     }
 
