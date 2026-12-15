@@ -1321,6 +1321,8 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   window.codoOpenOrder = openOrder;
 })();
 </script>
+<style>/* The contact form must never depend on an animation to be usable: the panel's reveal is a nicety, and when the script that runs it failed the whole panel stayed at opacity 0. */
+.contact-panel{opacity:1 !important;visibility:visible !important}</style>
 <script src="./track.js" defer></script>
 <script src="./contact.js" defer></script>
 </body></html>
