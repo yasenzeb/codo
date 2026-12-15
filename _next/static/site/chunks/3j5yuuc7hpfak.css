@@ -111,3 +111,6 @@ html .brand-questions-panel{direction:ltr}
 }
 
 .site-copyright .site-copyright-owner{display:block}
+
+/* no English version exists: the language switch is not shown anywhere */
+a.notch-language{display:none !important}
