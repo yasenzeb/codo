@@ -597,11 +597,13 @@ def send_code_email(email, code, order):
         return False
 
 
-def issue_verification_code(order, client_id):
+def issue_verification_code(order, client_id, reuse=True):
     """Mail a fresh code for this order's email to this device.
 
     Returns (sent, retry_after_seconds, reason). A new code replaces the old one, so a
-    code that was mailed earlier can never be used after a resend.
+    code that was mailed earlier can never be used after a resend. When the same device
+    places a second order with the same address, the code already in that inbox is still
+    the right one, so it is reused instead of mailing a twin.
     """
     email = (order.get("email") or "").strip().lower()
     if not email:
@@ -612,9 +614,14 @@ def issue_verification_code(order, client_id):
         record = Store.get(_verify_key(client_id)) or {}
     except StoreNotConfigured:
         return False, 0, "no_store"
-    wait = int(VERIFY_RESEND_SECONDS - (time.time() - float(record.get("sent_at") or 0)))
-    if wait > 0:
-        return False, wait, "wait"
+    same_email = record.get("email") == email
+    if reuse and same_email and int(record.get("exp") or 0) > time.time():
+        wait = int(VERIFY_RESEND_SECONDS - (time.time() - float(record.get("sent_at") or 0)))
+        return True, max(0, wait), "reused"
+    if same_email:
+        wait = int(VERIFY_RESEND_SECONDS - (time.time() - float(record.get("sent_at") or 0)))
+        if wait > 0:
+            return False, wait, "wait"
     if not rate_limit("code-mail", email, 3, 3600):
         return False, 600, "email_limit"
     if not rate_limit("code-ip", client_ip(), 10, 3600):
@@ -1262,7 +1269,7 @@ def order_verify_send(order_id):
     client_id = current_client_id()
     if not client_id:
         return jsonify({"ok": False, "error": "no_device"}), 400
-    sent, retry_after, reason = issue_verification_code(order, client_id)
+    sent, retry_after, reason = issue_verification_code(order, client_id, reuse=False)
     if reason in ("wait", "email_limit", "ip_limit"):
         return jsonify({"ok": False, "error": reason, "retry_after": retry_after}), 429
     if not sent:
