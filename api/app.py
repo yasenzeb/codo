@@ -33,7 +33,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-visits"
+APP_VERSION = "2026-12-15-verify-fix"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -523,8 +523,43 @@ def read_recovery_token(token):
         return ""
 
 
+ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+
+
+def digits_only(value, limit=6):
+    """The six digits, whatever keyboard sent them (Arabic-Indic included)."""
+    return re.sub(r"\D", "", str(value or "").translate(ARABIC_DIGITS))[:limit]
+
+
+def ensure_client_id():
+    """The device id for this request: the cookie when it is there, a fresh one when not.
+
+    A link opened from WhatsApp lands in an in-app browser with no cookie of its own. It
+    must still be able to confirm the code, so it gets a device of its own on the spot.
+    """
+    existing = current_client_id()
+    if existing:
+        return existing, False
+    return secrets.token_urlsafe(24), True
+
+
+def finish_client(response, client_id, fresh_device, status=None):
+    """Send the answer, and hand a cookieless browser the device it just earned."""
+    if status:
+        response.status_code = status
+    if fresh_device:
+        set_client_cookie(response, client_id)
+    return response
+
+
 def _verify_key(client_id):
     return "verify:%s" % client_id
+
+
+def _verify_email_key(email):
+    """The same code, reachable by the address it was mailed to, so another browser
+    (an in-app browser with no cookie, a second phone) can still confirm it."""
+    return "verify_email:%s" % (email or "").strip().lower()
 
 
 def _email_ok_key(email):
@@ -629,15 +664,17 @@ def issue_verification_code(order, client_id, reuse=True):
         return False, 600, "ip_limit"
 
     code = new_verification_code()
+    record = {
+        "email": email,
+        "hash": _code_hash(code, email),
+        "exp": int(time.time()) + VERIFY_TTL,
+        "attempts": 0,
+        "sent_at": time.time(),
+        "order_id": order.get("id", ""),
+    }
     try:
-        Store.set(_verify_key(client_id), {
-            "email": email,
-            "hash": _code_hash(code, email),
-            "exp": int(time.time()) + VERIFY_TTL,
-            "attempts": 0,
-            "sent_at": time.time(),
-            "order_id": order.get("id", ""),
-        }, ttl=VERIFY_TTL + 600)
+        Store.set(_verify_key(client_id), record, ttl=VERIFY_TTL + 600)
+        Store.set(_verify_email_key(email), record, ttl=VERIFY_TTL + 600)
     except Exception:
         return False, 0, "no_store"
     sent = send_code_email(email, code, order)
@@ -1086,6 +1123,11 @@ def order_for_reader(order_id):
     if not order:
         return None
     token = request.args.get("t", "")
+    if not token:
+        # A POST (confirming the code) carries the link's token in its body, not the URL.
+        body = request.get_json(silent=True)
+        if isinstance(body, dict):
+            token = str(body.get("t") or "")[:200]
     if token and hmac.compare_digest(token, str(order.get("access_token", ""))):
         return order
     client_id = current_client_id()
@@ -1102,6 +1144,22 @@ CUSTOMER_FIELDS = (
     "voice", "brief_audio",
 )
 UNQUOTED_COST = "لم تحدد بعد"
+
+
+def verify_wait_seconds(order):
+    """How long this device must wait before another code is mailed (0 when it may ask now)."""
+    try:
+        client_id = current_client_id()
+        if not client_id:
+            return 0
+        record = Store.get(_verify_key(client_id)) or {}
+        if not isinstance(record, dict):
+            return 0
+        if record.get("email") != (order.get("email") or "").strip().lower():
+            return 0
+        return max(0, int(VERIFY_RESEND_SECONDS - (time.time() - float(record.get("sent_at") or 0))))
+    except Exception:
+        return 0
 
 
 def customer_order_view(order):
@@ -1147,6 +1205,8 @@ def get_order(order_id):
             "created_at": order.get("created_at", ""),
             "status": order.get("status", ""),
             "email_verified": False,
+            # so the code screen opens with its resend button already counting down
+            "verify_retry_after": verify_wait_seconds(order),
         }})
     return jsonify({"ok": True, "order": customer_order_view(order), "viewer": "customer"})
 
@@ -1274,15 +1334,15 @@ def order_verify_send(order_id):
     if email_is_verified(order.get("email")):
         return jsonify({"ok": True, "verified": True, "sent": False})
 
-    client_id = current_client_id()
-    if not client_id:
-        return jsonify({"ok": False, "error": "no_device"}), 400
+    client_id, fresh_device = ensure_client_id()
     sent, retry_after, reason = issue_verification_code(order, client_id, reuse=False)
     if reason in ("wait", "email_limit", "ip_limit"):
-        return jsonify({"ok": False, "error": reason, "retry_after": retry_after}), 429
+        return finish_client(jsonify({"ok": False, "error": reason, "retry_after": retry_after}),
+                             client_id, fresh_device, 429)
     if not sent:
-        return jsonify({"ok": False, "error": reason}), 502
-    return jsonify({"ok": True, "sent": True, "retry_after": VERIFY_RESEND_SECONDS})
+        return finish_client(jsonify({"ok": False, "error": reason}), client_id, fresh_device, 502)
+    return finish_client(jsonify({"ok": True, "sent": True, "retry_after": VERIFY_RESEND_SECONDS}),
+                         client_id, fresh_device)
 
 
 @app.route("/api/order/<order_id>/verify", methods=["POST"])
@@ -1299,34 +1359,42 @@ def order_verify(order_id):
     if email_is_verified(email):
         return jsonify({"ok": True, "verified": True, "already": True})
 
-    client_id = current_client_id()
-    if not client_id:
-        return jsonify({"ok": False, "error": "no_device"}), 400
+    client_id, fresh_device = ensure_client_id()
     data = request.get_json(silent=True) or {}
-    code = re.sub(r"\D", "", str(data.get("code") or ""))[:6]
+    code = digits_only(data.get("code"))
     if len(code) != 6:
-        return jsonify({"ok": False, "error": "bad_code"}), 400
+        return finish_client(jsonify({"ok": False, "error": "bad_code"}), client_id, fresh_device, 400)
 
     record = Store.get(_verify_key(client_id)) or {}
+    if not isinstance(record, dict) or not record.get("hash") or record.get("email") != email:
+        # The code may have been mailed to this address on another device: the code itself
+        # is the proof, and it still has to belong to this exact email.
+        other = Store.get(_verify_email_key(email))
+        if isinstance(other, dict) and other.get("hash"):
+            record = other
     if not record:
-        return jsonify({"ok": False, "error": "no_code"}), 400
+        return finish_client(jsonify({"ok": False, "error": "no_code"}), client_id, fresh_device, 400)
     # A code only ever proves the email it was mailed for.
     if record.get("email") != email:
         return jsonify({"ok": False, "error": "wrong_email"}), 400
     if int(record.get("exp") or 0) < time.time():
         Store.delete(_verify_key(client_id))
-        return jsonify({"ok": False, "error": "expired"}), 400
+        Store.delete(_verify_email_key(email))
+        return finish_client(jsonify({"ok": False, "error": "expired"}), client_id, fresh_device, 400)
     if int(record.get("attempts") or 0) >= VERIFY_ATTEMPTS:
         Store.delete(_verify_key(client_id))
-        return jsonify({"ok": False, "error": "too_many"}), 400
+        Store.delete(_verify_email_key(email))
+        return finish_client(jsonify({"ok": False, "error": "too_many"}), client_id, fresh_device, 400)
     if not hmac.compare_digest(_code_hash(code, email), str(record.get("hash") or "")):
         record["attempts"] = int(record.get("attempts") or 0) + 1
         left = max(0, VERIFY_ATTEMPTS - record["attempts"])
         try:
             Store.set(_verify_key(client_id), record, ttl=VERIFY_TTL + 600)
+            Store.set(_verify_email_key(email), record, ttl=VERIFY_TTL + 600)
         except Exception:
             pass
-        return jsonify({"ok": False, "error": "wrong", "attempts_left": left}), 400
+        return finish_client(jsonify({"ok": False, "error": "wrong", "attempts_left": left}),
+                             client_id, fresh_device, 400)
 
     Store.set(_email_ok_key(email), {
         "at": time.strftime("%Y-%m-%d %H:%M:%S"),
@@ -1334,10 +1402,14 @@ def order_verify(order_id):
         "order_id": order.get("id", ""),
     })
     Store.delete(_verify_key(client_id))
+    try:
+        Store.delete(_verify_email_key(email))
+    except Exception:
+        pass
     # Verified: this device gets every order placed with that email, and "my orders"
     # opens them from now on with no link.
     bound = bind_email_orders_to_client(email, client_id)
-    return jsonify({"ok": True, "verified": True, "orders": bound})
+    return finish_client(jsonify({"ok": True, "verified": True, "orders": bound}), client_id, fresh_device)
 
 
 @app.route("/api/admin/verify-reset", methods=["POST"])

@@ -25,6 +25,8 @@ const I18N = {
     verifyResendIn: "Another code in {{s}}s",
     verifyResent: "A new code is on its way.",
     verifyMailFailed: "The code did not go out. Try the button again.",
+    verifyWait: "Wait {{s}}s before asking for another code.",
+    verifyLimit: "Too many codes asked for on this email. Try again in an hour.",
     metricScoreOf: "{{n}} out of 100",
     metricGrowthOf: "{{n}}%",
     stepWherePending: "You are here: we have your order and it is in the queue. Next we prepare the analysis and send it to you on WhatsApp; there is nothing you need to do.",
@@ -162,6 +164,8 @@ const I18N = {
     verifyResendIn: "كود تاني بعد {{s}} ثانية",
     verifyResent: "الكود الجديد في السكة.",
     verifyMailFailed: "الكود ما اتبعتش. جرّب الزرار تاني.",
+    verifyWait: "استنى {{s}} ثانية قبل ما تطلب كود تاني.",
+    verifyLimit: "طلبت أكواد كتير على الإيميل ده. جرّب تاني بعد ساعة.",
     metricScoreOf: "{{n}} من ١٠٠",
     metricGrowthOf: "{{n}}٪",
     stepWherePending: "إنت هنا: طلبك وصل وبندرجه. الخطوة الجاية إننا نجهّز التحليل ونبعته لك على واتساب، ومش محتاج تعمل حاجة.",
@@ -1619,6 +1623,18 @@ function vgStatus(text, isError) {
   el.classList.toggle("is-error", Boolean(isError));
 }
 
+
+// A phone keyboard in Arabic sends ٠١٢٣٤٥٦٧٨٩ for the same digits. The code is the same code.
+var AR_DIGIT_MAP = { "\u0660": "0", "\u0661": "1", "\u0662": "2", "\u0663": "3", "\u0664": "4",
+  "\u0665": "5", "\u0666": "6", "\u0667": "7", "\u0668": "8", "\u0669": "9",
+  "\u06F0": "0", "\u06F1": "1", "\u06F2": "2", "\u06F3": "3", "\u06F4": "4",
+  "\u06F5": "5", "\u06F6": "6", "\u06F7": "7", "\u06F8": "8", "\u06F9": "9" };
+function normalizeDigits(value) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return AR_DIGIT_MAP[d] || ""; })
+    .replace(/\D/g, "");
+}
+
 function showVerifyGate(order) {
   const dict = I18N[currentLang];
   const gate = $("verifyGate");
@@ -1637,7 +1653,7 @@ function showVerifyGate(order) {
     gate.dataset.wired = "1";
     const input = $("vgCode");
     if (input) input.addEventListener("input", () => {
-      input.value = input.value.replace(/\D/g, "").slice(0, 6);
+      input.value = normalizeDigits(input.value).slice(0, 6);
     });
     const confirm = $("vgConfirm");
     if (confirm) confirm.addEventListener("click", confirmEmailCode);
@@ -1647,7 +1663,7 @@ function showVerifyGate(order) {
       if (event.key === "Enter") { event.preventDefault(); confirmEmailCode(); }
     });
   }
-  startVgClock(0);
+  startVgClock((order && order.verify_retry_after) || 60);
 }
 
 function startVgClock(seconds) {
@@ -1673,11 +1689,13 @@ function startVgClock(seconds) {
 }
 
 async function verifyCall(path, body) {
+  const payload = Object.assign({}, body || {});
+  if (accessToken) payload.t = accessToken;
   const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/${path}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body || {})
+    body: JSON.stringify(payload)
   });
   let data = null;
   try { data = await res.json(); } catch (err) {}
@@ -1688,7 +1706,7 @@ async function confirmEmailCode() {
   const dict = I18N[currentLang];
   const input = $("vgCode");
   const btn = $("vgConfirm");
-  const code = input ? input.value.replace(/\D/g, "") : "";
+  const code = input ? normalizeDigits(input.value) : "";
   if (code.length !== 6) {
     vgStatus(dict.verifyBadCode, true);
     if (input) input.focus();
@@ -1730,8 +1748,14 @@ async function resendEmailCode() {
     return;
   }
   if (out.status === 429) {
-    vgStatus(dict.verifyResent, false);
-    startVgClock((out.data && out.data.retry_after) || 60);
+    const wait = (out.data && out.data.retry_after) || 60;
+    const why = (out.data && out.data.error) || "";
+    if (why === "wait") {
+      vgStatus(dict.verifyWait.replace("{{s}}", String(wait)), false);
+      startVgClock(wait);
+    } else {
+      vgStatus(dict.verifyLimit, true);
+    }
     return;
   }
   if (btn) btn.disabled = false;

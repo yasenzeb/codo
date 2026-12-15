@@ -46,6 +46,8 @@ const I18N = {
     verifyResendIn: "Another code in {{s}}s",
     verifyResent: "A new code is on its way.",
     verifyMailFailed: "The code did not go out. Try the button again.",
+    verifyWait: "Wait {{s}}s before asking for another code.",
+    verifyLimit: "Too many codes asked for on this email. Try again in an hour.",
     verifyBadCode: "Type the 6 digits from the email.",
     lblSocials: "Your social accounts",
     submitForm: "Send my request",
@@ -132,6 +134,8 @@ const I18N = {
     verifyResendIn: "كود تاني بعد {{s}} ثانية",
     verifyResent: "الكود الجديد في السكة.",
     verifyMailFailed: "الكود ما اتبعتش. جرّب الزرار تاني.",
+    verifyWait: "استنى {{s}} ثانية قبل ما تطلب كود تاني.",
+    verifyLimit: "طلبت أكواد كتير على الإيميل ده. جرّب تاني بعد ساعة.",
     verifyBadCode: "اكتب الـ٦ أرقام اللي في الإيميل.",
     lblSocials: "حساباتك على السوشيال",
     submitForm: "ابعت الطلب",
@@ -848,6 +852,18 @@ businessForm.addEventListener("submit", async (e) => {
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
 // Confirmation screen: good news first, then what each code is for, then how we come back
 // to him. The link is the only way back to the order, so it stays on the page.
+
+// A phone keyboard in Arabic sends ٠١٢٣٤٥٦٧٨٩ for the same digits. The code is the same code.
+var AR_DIGIT_MAP = { "\u0660": "0", "\u0661": "1", "\u0662": "2", "\u0663": "3", "\u0664": "4",
+  "\u0665": "5", "\u0666": "6", "\u0667": "7", "\u0668": "8", "\u0669": "9",
+  "\u06F0": "0", "\u06F1": "1", "\u06F2": "2", "\u06F3": "3", "\u06F4": "4",
+  "\u06F5": "5", "\u06F6": "6", "\u06F7": "7", "\u06F8": "8", "\u06F9": "9" };
+function normalizeDigits(value) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (d) { return AR_DIGIT_MAP[d] || ""; })
+    .replace(/\D/g, "");
+}
+
 function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
   const absolute = new URL(url, window.location.origin).href;
   const formView = document.getElementById("view-form");
@@ -917,7 +933,7 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
   codeInput.placeholder = I18N[state.lang].verifyPlaceholder;
   codeInput.setAttribute("aria-label", I18N[state.lang].verifyPlaceholder);
   codeInput.addEventListener("input", () => {
-    codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+    codeInput.value = normalizeDigits(codeInput.value).slice(0, 6);
   });
   verifyRow.appendChild(codeInput);
 
@@ -967,7 +983,7 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
 
   confirmBtn.addEventListener("click", async () => {
     const dict = I18N[state.lang];
-    const code = codeInput.value.replace(/\D/g, "");
+    const code = normalizeDigits(codeInput.value);
     if (code.length !== 6) {
       verifyMsg.textContent = dict.verifyBadCode;
       verifyMsg.classList.add("is-error");
@@ -1010,8 +1026,16 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
       return;
     }
     if (out.status === 429) {
-      startResendClock((out.data && out.data.retry_after) || 60);
-      verifyMsg.textContent = dict.verifyResent;
+      const wait = (out.data && out.data.retry_after) || 60;
+      const why = (out.data && out.data.error) || "";
+      startResendClock(wait);
+      if (why === "wait") {
+        verifyMsg.textContent = dict.verifyWait.replace("{{s}}", String(wait));
+      } else {
+        resendBtn.disabled = true;
+        verifyMsg.classList.add("is-error");
+        verifyMsg.textContent = dict.verifyLimit;
+      }
       return;
     }
     resendBtn.disabled = false;
