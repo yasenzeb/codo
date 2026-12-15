@@ -848,7 +848,7 @@ businessForm.addEventListener("submit", async (e) => {
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
 // Confirmation screen: good news first, then what each code is for, then how we come back
 // to him. The link is the only way back to the order, so it stays on the page.
-function showOrderSaved(orderId, url, pickupCode, briefOk, verify) {
+function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
   const absolute = new URL(url, window.location.origin).href;
   const formView = document.getElementById("view-form");
   const inner = formView ? (formView.querySelector(".quiz-inner") || formView) : null;
@@ -898,7 +898,7 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify) {
   wrap.appendChild(codes);
 
   // ---- confirm the email with the 6-digit code
-  const emailShown = String((document.getElementById("bizEmail") || {}).value || "").trim();
+  const emailShown = String(email || (document.getElementById("bizEmail") || {}).value || "").trim();
   const verifyBox = make("div", "confirm-verify");
   const verifyTitle = make("p", "confirm-verify-title", I18N[state.lang].verifyTitle);
   verifyBox.appendChild(verifyTitle);
@@ -1143,7 +1143,7 @@ function runLoadingSteps(payload){
           localStorage.setItem("codo_order_url", url);
           localStorage.setItem("current_order_id", data.order_id);
           clearDraft();
-          showOrderSaved(data.order_id, url, data.pickup_code, briefOk, data.verify || null);
+          showOrderSaved(data.order_id, url, data.pickup_code, briefOk, data.verify || null, payload.email || "");
         } else {
           showOrderFallback(payload, data.error || "");
         }
