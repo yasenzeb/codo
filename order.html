@@ -4,8 +4,17 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#faf9f6" />
-<meta name="robots" content="noindex" />
-<title>ابدأ مشروعك — codo</title>
+<title>اطلب موقعك — تصميم مواقع ومتاجر إلكترونية للمحلات والبراندات الصغيرة | codo</title>
+<meta name="description" content="اطلب موقع أو متجر إلكتروني لنشاطك في مصر: خمس أسئلة سريعة، عرض سعر واضح، وتسليم سريع. كودو بيعمل مواقع ومتاجر للمحلات والبراندات الصغيرة، من 800 جنيه." />
+<link rel="canonical" href="https://codo1.vercel.app/order.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="codo" />
+<meta property="og:locale" content="ar_EG" />
+<meta property="og:title" content="اطلب موقعك — codo" />
+<meta property="og:description" content="موقع أو متجر إلكتروني لنشاطك، بخمس أسئلة سريعة وعرض سعر واضح." />
+<meta property="og:url" content="https://codo1.vercel.app/order.html" />
+<meta property="og:image" content="https://codo1.vercel.app/projects/vexis/desktop-home.webp" />
+<meta name="twitter:card" content="summary_large_image" />
 <script>(()=>{let t;try{t=localStorage.getItem('wahbrix-theme')}catch{}document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()</script>
 <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
 <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
@@ -20,7 +29,7 @@
   <header class="order-bar">
     <div class="order-bar-inner">
       <a class="order-brand" href="./index.html" aria-label="codo — الرئيسية">
-        <img class="order-brand-mark" src="./brand/dragon-mark.webp" alt="" width="512" height="512" decoding="async">
+        <img class="order-brand-mark" src="./brand/dragon-mark.webp" alt="شعار codo" width="512" height="512" decoding="async">
         <span class="order-brand-word">codo</span>
       </a>
       <span class="order-bar-divider" aria-hidden="true"></span>
@@ -36,6 +45,13 @@
         <p class="order-eyebrow"><span class="order-dot" aria-hidden="true"></span>أقل من دقيقتين</p>
         <h1 class="order-title">خلّينا نعرف نشاطك ونبني لك اللي يستاهله.</h1>
         <p class="order-lead">خمس أسئلة سريعة، وبعدها بريف مشروعك: تكتبه أو تسجّله بصوتك. كل حاجة اختيارية إلا اللي إحنا محتاجينه فعلاً عشان نرد عليك.</p>
+        <div class="intro-actions">
+          <a class="btn btn-wa" id="introWa" href="https://wa.me/201061927815" target="_blank" rel="noopener">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.9 4.44-9.9 9.9 0 1.75.46 3.45 1.32 4.95L2 22l5.3-1.39c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.9-4.44 9.9-9.9S17.5 2 12.04 2Zm0 18.02c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.36c0-4.54 3.7-8.23 8.25-8.23 4.54 0 8.23 3.69 8.23 8.23 0 4.55-3.69 8.22-8.23 8.22Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.8-.23-.09-.4-.13-.56.12-.17.25-.64.8-.79.96-.14.17-.29.19-.54.07-.25-.13-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.39.11-.51.11-.11.25-.29.37-.44.13-.14.17-.25.25-.41.08-.17.04-.31-.02-.44-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43h-.48c-.16 0-.42.06-.64.31-.22.25-.84.82-.84 2 0 1.18.86 2.32.98 2.48.12.17 1.7 2.6 4.11 3.64.57.25 1.02.4 1.37.51.58.18 1.1.16 1.52.1.46-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.23-.16-.48-.28Z"/></svg>
+            كلّمنا واتساب
+          </a>
+          <a class="btn btn-outline" href="./projects.html">شوف شغلنا الأول</a>
+        </div>
       </header>
 
       <!-- ============ QUIZ ============ -->
@@ -47,10 +63,16 @@
           </div>
           <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
 
+          <p class="plan-note" id="planNote" hidden></p>
           <h2 class="q-title" id="qTitle"></h2>
           <p class="q-desc" id="qDesc"></p>
 
           <div class="options" id="options"></div>
+
+          <div class="work-gallery" id="workGallery" hidden>
+            <p class="work-gallery-title">من شغلنا الحقيقي — مواقع شغّالة لناس زيك.</p>
+            <div class="work-gallery-grid" id="workGalleryGrid"></div>
+          </div>
 
           <div class="quiz-actions">
             <button class="btn btn-primary" id="continueBtn" data-i18n="continue">متابعة</button>
@@ -58,6 +80,42 @@
             <button class="btn btn-skip" id="skipBtn" type="button" data-i18n="skip">تخطي السؤال</button>
           </div>
           <p class="continue-hint" id="continueHint" hidden></p>
+        </div>
+      </section>
+
+      <!-- ============ QUICK BUY (opened from a package card) ============ -->
+      <section class="view quick" id="view-quick" aria-labelledby="quickTitle">
+        <div class="quiz-inner">
+          <div class="form-head">
+            <p class="order-eyebrow"><span class="order-dot" aria-hidden="true"></span>شراء سريع</p>
+            <h2 class="q-title" id="quickTitle">اشتري الباقة في خطوتين.</h2>
+            <p class="q-desc">اكتب اسمك ورقمك، وإحنا بنكلمك على واتساب نأكد الباقة وبنبدأ على طول.</p>
+          </div>
+          <div class="plan-card">
+            <span class="plan-card-label">الباقة اللي اخترتها</span>
+            <strong class="plan-card-price" id="quickPlanPrice">—</strong>
+            <span class="plan-card-note">السعر النهائي بيتأكد معاك على واتساب قبل أي شغل.</span>
+          </div>
+          <form id="quickForm" class="order-form" novalidate>
+            <div class="field">
+              <label class="field-label" for="quickName">اسمك<span class="req" aria-hidden="true">*</span></label>
+              <input class="input" type="text" id="quickName" autocomplete="name" placeholder="مثال: أحمد" maxlength="60" />
+              <p class="error-msg" id="quickNameError" hidden>اكتب اسمك عشان نعرف نناديك باسمك.</p>
+            </div>
+            <div class="field">
+              <label class="field-label" for="quickPhone">رقم الموبايل (واتساب)<span class="req" aria-hidden="true">*</span></label>
+              <input class="input" type="tel" id="quickPhone" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01012345678" />
+              <p class="error-msg" id="quickPhoneError" hidden>اكتب رقم موبايل مصري صح، زي 01012345678</p>
+              <p class="field-hint">هنتواصل معاك على واتساب على الرقم ده.</p>
+            </div>
+            <p class="error-msg" id="quickError" hidden></p>
+            <div class="submit-bar">
+              <button type="submit" class="btn btn-primary btn-submit" id="quickSubmit">اشتري</button>
+              <a class="btn btn-wa" id="quickWa" href="https://wa.me/201061927815" target="_blank" rel="noopener">أو كلّمنا واتساب</a>
+              <p class="submit-note">مفيش دفع أونلاين دلوقتي: بنأكد الطلب معاك على واتساب الأول.</p>
+            </div>
+          </form>
+          <div class="quick-done" id="quickDone" hidden></div>
         </div>
       </section>
 
@@ -99,9 +157,9 @@
               </div>
 
               <div class="field">
-                <label class="field-label" for="bizEmail"><span data-i18n="lblBizEmail">الإيميل</span><span class="req" aria-hidden="true">*</span></label>
-                <input class="input" type="email" id="bizEmail" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" required />
-                <p class="field-hint" data-i18n="hintEmail">هنبعت عليه كود تأكيد صغير، وبيبقى ده مفتاحك لطلباتك بعدين.</p>
+                <label class="field-label" for="bizEmail"><span data-i18n="lblBizEmail">الإيميل</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                <input class="input" type="email" id="bizEmail" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" />
+                <p class="field-hint" data-i18n="hintEmail">مش شرط. لو كتبته، هنبعتلك عليه كود تأكيد صغير ويبقى مفتاح تاني لطلباتك.</p>
                 <p class="error-msg" id="emailError" hidden data-i18n="errEmail">اكتب إيميل صح، محتاجينه عشان نبعتلك كود التأكيد ونرجّعلك طلبك في أي وقت.</p>
               </div>
             </fieldset>
@@ -166,24 +224,18 @@
               <div class="optional-body">
                 <div class="field-row">
                   <div class="field">
-                    <label class="field-label" for="budgetRange"><span data-i18n="lblBudgetRange">الميزانية</span><span class="opt" data-i18n="optional">اختياري</span></label>
-                    <input class="input" type="text" id="budgetRange" placeholder="مثال: 5000 جنيه" />
-                  </div>
-                  <div class="field">
                     <label class="field-label" for="preferredColors"><span data-i18n="lblPreferredColors">ألوان تحبها</span><span class="opt" data-i18n="optional">اختياري</span></label>
                     <input class="input" type="text" id="preferredColors" placeholder="مثال: أزرق وأبيض" />
                   </div>
-                </div>
-
-                <div class="field-row">
                   <div class="field">
                     <label class="field-label" for="targetAudience"><span data-i18n="lblTargetAudience">بتكلّم مين؟</span><span class="opt" data-i18n="optional">اختياري</span></label>
                     <input class="input" type="text" id="targetAudience" placeholder="مثال: شباب، أصحاب أعمال" />
                   </div>
-                  <div class="field">
-                    <label class="field-label" for="competitors"><span data-i18n="lblCompetitors">منافسينك</span><span class="opt" data-i18n="optional">اختياري</span></label>
-                    <input class="input" type="text" id="competitors" placeholder="مثال: منافس أ، منافس ب" />
-                  </div>
+                </div>
+
+                <div class="field">
+                  <label class="field-label" for="competitors"><span data-i18n="lblCompetitors">منافسينك</span><span class="opt" data-i18n="optional">اختياري</span></label>
+                  <input class="input" type="text" id="competitors" placeholder="مثال: منافس أ، منافس ب" />
                 </div>
 
                 <div class="field">
@@ -219,8 +271,9 @@
 
             <div class="submit-bar">
               <button type="submit" class="btn btn-primary btn-submit" id="formSubmitBtn" data-i18n="submitForm">ابعت الطلب</button>
+              <a class="btn btn-wa" id="formWa" href="https://wa.me/201061927815" target="_blank" rel="noopener" data-i18n="waContact">كلّمنا واتساب</a>
               <button type="button" class="btn btn-ghost" id="formBackBtn" data-i18n="back">رجوع</button>
-              <p class="submit-note" data-i18n="submitNote">مفيش أي دفع دلوقتي. بنراجع طلبك وبنرد عليك على واتساب.</p>
+              <p class="submit-note" data-i18n="submitNote">مفيش أي دفع دلوقتي. هنتواصل معاك على واتساب على الرقم اللي كتبته، وبنراجع طلبك قبلها.</p>
             </div>
           </form>
         </div>
@@ -239,7 +292,10 @@
     </div>
   </main>
 
-  <footer class="site-copyright" aria-label="حقوق النشر"><p class="site-copyright-owner"><bdi>© 2026 codo</bdi> — جميع الحقوق محفوظة.</p><p class="site-credit">فكرة البورتفوليو مستوحاة من <a href="https://linktr.ee/aiwahba44" target="_blank" rel="noopener noreferrer">Mohamed Wahba</a>.</p></footer>
+  <footer class="site-copyright" aria-label="حقوق النشر">
+    <p class="site-copyright-owner"><bdi>© 2026 codo</bdi> — جميع الحقوق محفوظة.</p>
+    <p class="site-footer-links"><a href="./index.html">الرئيسية</a> · <a href="./projects.html">شغلنا</a> · <a href="./order.html">اطلب موقعك</a> · <a href="./myorders.html">طلباتي</a> · <a href="https://wa.me/201061927815" target="_blank" rel="noopener">واتساب</a></p>
+  </footer>
   <script src="order.js"></script>
   <script src="./track.js" defer></script>
 </body>
