@@ -1485,13 +1485,21 @@ function applyPlan(){
   state.answers[1] = PLANS[state.plan].band;
   const note = document.getElementById("planNote");
   if (note && !state.quick) {
-    // A Latin package name inside an Arabic line throws the number in front of it
-    // unless the whole label is isolated.
+    // A Latin name next to an Arabic word pulls the number in front of it. Each Latin
+    // piece is isolated on its own, so the line reads باقة <name> — <price> جنيه.
+    const plan = PLANS[state.plan];
     note.textContent = "";
-    const chip = document.createElement("bdi");
-    chip.setAttribute("dir", "rtl");
-    chip.textContent = PLANS[state.plan].label;
-    note.appendChild(chip);
+    const latin = (text) => {
+      const b = document.createElement("bdi");
+      b.setAttribute("dir", "ltr");
+      b.textContent = text;
+      return b;
+    };
+    note.appendChild(document.createTextNode("باقة "));
+    note.appendChild(latin(plan.name));
+    note.appendChild(document.createTextNode(" — "));
+    note.appendChild(latin(plan.price));
+    note.appendChild(document.createTextNode(" جنيه"));
     note.hidden = false;
   }
 }
