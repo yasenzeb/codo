@@ -319,7 +319,7 @@ function chatClock(at) {
 }
 
 function adminFileUrl(orderId, fileId) {
-  return "/api/order/" + encodeURIComponent(orderId) + "/chat/file/" + encodeURIComponent(fileId);
+  return "/api/admin/orders/" + encodeURIComponent(orderId) + "/chat/file/" + encodeURIComponent(fileId);
 }
 
 function adminFileNode(orderId, file) {

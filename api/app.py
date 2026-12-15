@@ -1566,8 +1566,9 @@ def chat_mail_body(order, message):
             "attached: %s (%s, %s)" % (
                 file_meta.get("name", ""), file_meta.get("kind", ""),
                 chat_size_text(file_meta.get("size", 0))),
-            "open it: %s/api/admin/orders/%s/chat/file/%s" % (
-                base, order.get("id", ""), file_meta.get("id", "")),
+            "open it: %s/api/admin/orders/%s/chat/file/%s?t=%s" % (
+                base, order.get("id", ""), file_meta.get("id", ""),
+                order.get("access_token", "")),
         ]
     lines += [
         "",
@@ -1749,13 +1750,8 @@ def order_chat_upload(order_id):
     return jsonify({"ok": True, "file": chat_file_meta(entry)})
 
 
-@app.route("/api/order/<order_id>/chat/file/<file_id>", methods=["GET"])
-def order_chat_file(order_id, file_id):
-    """The bytes themselves: the order's own token, an admin session, or the admin key."""
-    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
-        return jsonify({"ok": False, "error": "Order not found"}), 404
-    if not (order_for_reader(order_id) or admin_key_ok()):
-        return jsonify({"ok": False, "error": "Order not found"}), 404
+def chat_file_response(order_id, file_id):
+    """The bytes of one chat file, for a reader whose access was already established."""
     if not re.match(r"^[A-Za-z0-9_\-]{4,60}$", file_id or ""):
         return jsonify({"ok": False, "error": "File not found"}), 404
 
@@ -1786,6 +1782,29 @@ def order_chat_file(order_id, file_id):
     if entry.get("kind") != "image":
         resp.headers["Content-Disposition"] = "inline; filename*=UTF-8''%s" % quote(entry.get("name") or "file")
     return resp
+
+
+@app.route("/api/order/<order_id>/chat/file/<file_id>", methods=["GET"])
+def order_chat_file(order_id, file_id):
+    """The bytes themselves: the order's own token, an admin session, or the admin key."""
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not (order_for_reader(order_id) or admin_key_ok()):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    return chat_file_response(order_id, file_id)
+
+
+@app.route("/api/admin/orders/<order_id>/chat/file/<file_id>", methods=["GET"])
+def admin_order_chat_file(order_id, file_id):
+    """The link the notification mail carries: admin session or key, and the order's own
+    token as a fallback so opening the mail on a device that is not signed in still works."""
+    if not auth_configured():
+        return jsonify({"ok": False, "error": "Dashboard login is not configured (ADMIN_PASSWORD)."}), 503
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not (admin_key_ok() or order_for_reader(order_id)):
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    return chat_file_response(order_id, file_id)
 
 
 # --------------------------------------------------------------------------- telegram webhook
