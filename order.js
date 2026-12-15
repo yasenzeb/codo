@@ -92,7 +92,7 @@ const I18N = {
     errName: "Add your name and the business name so we know who we are replying to.",
     submitNote: "Nothing to pay now. We reach you on WhatsApp on the number you wrote, and we review your order before that.",
     waContact: "Message us on WhatsApp",
-    planChosen: "Package: {{plan}}",
+    planChosen: "{{plan}}",
     optionalTitle: "Optional details",
     optionalSub: "Budget, colours, socials, competitors… they help us, but none of them is required.",
     uploadingBrief: "Uploading your recording...",
@@ -185,7 +185,7 @@ const I18N = {
     errName: "اكتب اسمك واسم نشاطك عشان نعرف نرد عليك.",
     submitNote: "مفيش أي دفع دلوقتي. هنتواصل معاك على واتساب على الرقم اللي كتبته، وبنراجع طلبك قبلها.",
     waContact: "كلّمنا واتساب",
-    planChosen: "الباقة: {{plan}}",
+    planChosen: "{{plan}}",
     optionalTitle: "تفاصيل اختيارية",
     optionalSub: "ميزانية، ألوان، سوشيال، منافسين… بتساعدنا بس مش شرط.",
     uploadingBrief: "بنرفع تسجيلك الصوتي...",
@@ -229,10 +229,10 @@ const QUESTIONS = {
 // The package a card on the site carries in: ?plan=800 opens the same flow with the
 // budget question already answered, and ?plan=800&quick=1 opens the one-screen buy.
 const PLANS = {
-  "800":  { band: 1, label: "باقة 800 جنيه" },
-  "1500": { band: 2, label: "باقة 1500 جنيه" },
-  "3000": { band: 3, label: "باقة 3000 جنيه" },
-  "4000": { band: 3, label: "باقة 4000 جنيه" },
+  "800":  { band: 1, name: "Drake",  price: "800",  label: "باقة Drake — 800 جنيه" },
+  "1500": { band: 2, name: "Wyvern", price: "1500", label: "باقة Wyvern — 1500 جنيه" },
+  "3000": { band: 3, name: "Wyrm",   price: "3000", label: "باقة Wyrm — 3000 جنيه" },
+  "4000": { band: 3, name: "Dragon", price: "4000", label: "باقة Dragon — 4000 جنيه" },
 };
 
 const LOAD_STEPS = {
@@ -1409,6 +1409,8 @@ function startQuickBuy(){
   if (!plan) return;
   const price = document.getElementById("quickPlanPrice");
   if (price) price.textContent = plan.label;
+  const heading = document.getElementById("quickTitle");
+  if (heading) heading.textContent = "اشتري باقة " + plan.name + " في خطوتين.";
   const intro = document.querySelector(".order-intro");
   if (intro) intro.hidden = true;
   show("view-quick");
