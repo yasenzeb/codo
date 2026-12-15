@@ -884,3 +884,12 @@ footer.site-copyright {
     margin-bottom: -84px;
   }
 }
+
+.codo-plan-name {
+  margin: -6px 0 0;
+  font-family: thmanyahDisplay, var(--font-thmanyah-display), Georgia, serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #b6c6bc;
+  letter-spacing: 0;
+}
