@@ -10,6 +10,7 @@
   var PLANS = [
     {
       id: 1500,
+      label: "Wyvern",
       featured: true,
       name: "موقع كامل باسمك",
       who: "لمحل أو براند عايز موقع باسمه هو، مش لينك مجاني.",
@@ -29,6 +30,7 @@
     },
     {
       id: 3000,
+      label: "Wyrm",
       name: "متجر بلوحة تحكم",
       who: "لمتجر عنده منتجات كتير وعايز يضيف ويعدل بنفسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -46,6 +48,7 @@
     },
     {
       id: 4000,
+      label: "Dragon",
       name: "مشروع مخصص",
       who: "لشركة أو مشروع عنده فريق ومحتاج نظام على مقاسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -62,6 +65,7 @@
     },
     {
       id: 800,
+      label: "Drake",
       name: "صفحة على النت في 12 ساعة",
       who: "لمحل بيبيع بالواتساب أو من الفرع، ومش محتاج متجر أونلاين.",
       monthly: "مفيش اشتراك شهري",
@@ -93,6 +97,8 @@
     ".codo-pf-badge{position:absolute;top:-11px;inset-inline-start:20px;padding:5px 12px;border-radius:999px;background:#0a0f0c;color:#f4f3f1;font-size:12px;font-weight:700}",
     ".codo-pf-card h3{margin:0;font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:22px;font-weight:700;line-height:1.35}",
     ".codo-pf-who{margin:0;font-size:15px;line-height:1.6;color:rgba(20,20,22,.62)}",
+    ".codo-pf-name{margin:-4px 0 0;font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:22px;font-weight:700;color:#1d4a2e;letter-spacing:0}"
+    ,".codo-pf-name bdi{font-family:thmanyahDisplay,Georgia,serif;font-size:26px;letter-spacing:.01em}",
     ".codo-pf-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
     ".codo-pf-amount{font-size:clamp(32px,4vw,40px);font-weight:700;line-height:1;letter-spacing:-.01em;color:#111}",
     ".codo-pf-currency{font-size:17px;font-weight:700;color:rgba(20,20,22,.78)}",
@@ -133,6 +139,7 @@
 
     c.appendChild(el("h3", null, plan.name));
     c.appendChild(el("p", "codo-pf-who", plan.who));
+    c.appendChild(el("p", "codo-pf-name")).innerHTML = "باقة <bdi>" + plan.label + "</bdi>";
 
     var price = el("div", "codo-pf-price");
     price.appendChild(el("span", "codo-pf-amount", String(plan.id)));
@@ -202,7 +209,7 @@
       var sheet = el("span", "gf-sheet");
       var head = el("span", "gf-sheet-head");
       head.appendChild(el("span", "gf-sheet-name", "باقات كودو"));
-      head.appendChild(el("span", "gf-sheet-meta", "4 باقات — من 800 لـ 4000"));
+      head.appendChild(el("span", "gf-sheet-meta", "Drake / Wyvern / Wyrm / Dragon"));
       sheet.appendChild(head);
       sheet.style.transform = "translate3d(0,-7px,0) rotate(-1deg)";
       files.appendChild(sheet);
