@@ -250,6 +250,62 @@ function renderVoiceAdmin(o) {
   if (detail) detail.appendChild(block);
 }
 
+// The client's own recording of the brief: playable, and removable on request. Removing
+// it deletes the audio only; the analysis it produced stays.
+function renderBriefAdmin(o) {
+  const old = $("adminBriefBlock");
+  if (old) old.remove();
+  const brief = o.brief_audio && o.brief_audio.status === "ready" ? o.brief_audio : null;
+  if (!brief) return;
+  const block = document.createElement("div");
+  block.id = "adminBriefBlock";
+  block.style.cssText = "margin:18px 0 0; padding:14px; border:1px solid rgba(0,0,0,.14); border-radius:12px; text-align:start;";
+  const title = document.createElement("p");
+  title.textContent = "تسجيل العميل الصوتي (البريف)";
+  title.style.cssText = "margin:0 0 10px; font-weight:700; font-size:14px;";
+  block.appendChild(title);
+
+  const audio = document.createElement("audio");
+  audio.controls = true;
+  audio.preload = "metadata";
+  audio.src = "/api/order/" + encodeURIComponent(o.id) + "/brief-audio";
+  audio.style.cssText = "width:100%; height:40px; display:block;";
+  block.appendChild(audio);
+
+  const meta = document.createElement("p");
+  meta.textContent = [brief.mime, chatSize(brief.size), (brief.seconds ? brief.seconds + " ثانية" : "")].filter(Boolean).join(" · ");
+  meta.style.cssText = "margin:8px 0 0; font-size:12px; opacity:.75;";
+  block.appendChild(meta);
+
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "امسح التسجيل";
+  del.style.cssText = "margin-top:12px; padding:8px 16px; border-radius:10px; border:1px solid #a72d25; background:transparent; color:#a72d25; font-family:inherit; font-size:13px; cursor:pointer;";
+  del.addEventListener("click", async () => {
+    const ok = window.confirm("تمسح تسجيل العميل في طلب \"" + (o.business_name || o.id) + "\"؟ الصوت نفسه بيتشال من السيرفر، والتحليل زي ما هو.");
+    if (!ok) return;
+    del.disabled = true;
+    del.textContent = "بيتحذف...";
+    const res = await api("/api/admin/orders/" + encodeURIComponent(o.id) + "/brief-audio", { method: "DELETE" });
+    if (!res.ok || !res.body.ok) {
+      del.disabled = false;
+      del.textContent = "امسح التسجيل";
+      return;
+    }
+    audio.remove();
+    meta.remove();
+    del.remove();
+    const done = document.createElement("p");
+    done.textContent = "التسجيل اتمسح خلاص. مبقاش على السيرفر، والتحليل زي ما هو.";
+    done.style.cssText = "margin:0; font-size:13px; line-height:1.8; color:#1f6f3f;";
+    block.appendChild(done);
+  });
+  block.appendChild(del);
+
+  const detail = $("detailView");
+  if (detail) detail.appendChild(block);
+}
+
 // ===== deliver an analysis + voice to the customer =====
 function fillDeliverForm(o) {
   const form = $("deliverForm");
@@ -362,14 +418,45 @@ function chatSize(bytes) {
   return n + " B";
 }
 
-function renderAdminChat(messages, orderId) {
+// One attachment with the button that removes it for good: the bytes, its place in the
+// order's file list, and the link the message carries to it.
+function chatFileRow(orderId, file) {
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex; align-items:center; gap:10px; flex-wrap:wrap;";
+  row.appendChild(adminFileNode(orderId, file));
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "امسح";
+  del.style.cssText = "padding:4px 12px; border-radius:8px; border:1px solid #a72d25; background:transparent; color:#a72d25; font-family:inherit; font-size:12px; cursor:pointer;";
+  del.addEventListener("click", async () => {
+    const ok = window.confirm("تمسح الملف \"" + (file.name || file.id) + "\" نهائيًا؟ مش هينفع ترجع فيه، ومش هيظهر للعميل تاني.");
+    if (!ok) return;
+    del.disabled = true;
+    del.textContent = "بيتحذف...";
+    const res = await api("/api/admin/orders/" + encodeURIComponent(orderId) + "/chat/file/" + encodeURIComponent(file.id), { method: "DELETE" });
+    if (!res.ok || !res.body.ok) {
+      del.disabled = false;
+      del.textContent = "امسح";
+      const status = $("dChatStatus");
+      if (status) { status.style.color = "#a72d25"; status.textContent = "مش قادر أمسح الملف. جرّب تاني."; }
+      return;
+    }
+    const status = $("dChatStatus");
+    if (status) { status.style.color = "#1f6f3f"; status.textContent = "الملف اتشال من الطلب، ومش هيظهر للعميل تاني."; }
+    loadAdminChat(orderId);
+  });
+  row.appendChild(del);
+  return row;
+}
+
+function renderAdminChat(messages, orderId, unattached) {
   const list = $("dChatList");
   if (!list) return;
   list.innerHTML = "";
   messages.forEach((msg) => {
     const wrap = document.createElement("div");
     wrap.className = "dash-chat-msg " + (msg.from === "codo" ? "from-codo" : "from-customer");
-    if (msg.file) wrap.appendChild(adminFileNode(orderId, msg.file));
+    if (msg.file) wrap.appendChild(chatFileRow(orderId, msg.file));
     if (msg.text) {
       const text = document.createElement("p");
       text.textContent = msg.text;
@@ -382,7 +469,20 @@ function renderAdminChat(messages, orderId) {
     wrap.appendChild(meta);
     list.appendChild(wrap);
   });
-  $("dChatEmpty").hidden = messages.length > 0;
+  // Files that were uploaded but never made it into a message: they take space in the
+  // order's quota and appear nowhere in the thread, so they are listed here to be removed.
+  const orphans = Array.isArray(unattached) ? unattached : [];
+  if (orphans.length) {
+    const box = document.createElement("div");
+    box.className = "dash-chat-msg from-codo";
+    const title = document.createElement("p");
+    title.textContent = "ملفات اترفعت ومش مربوطة برسالة (" + orphans.length + ")";
+    title.style.cssText = "margin:0 0 8px; font-weight:700; font-size:13px;";
+    box.appendChild(title);
+    orphans.forEach((file) => box.appendChild(chatFileRow(orderId, file)));
+    list.appendChild(box);
+  }
+  $("dChatEmpty").hidden = messages.length > 0 || orphans.length > 0;
   list.scrollTop = list.scrollHeight;
 }
 
@@ -400,7 +500,7 @@ async function loadAdminChat(id) {
     if (status) { status.style.color = "#a72d25"; status.textContent = "مش قادر أجيب الشات."; }
     return;
   }
-  renderAdminChat(r.body.messages || [], id);
+  renderAdminChat(r.body.messages || [], id, r.body.files || []);
 }
 
 (function wireChatForm() {
@@ -463,6 +563,7 @@ async function openOrder(id) {
 
   renderAnalysis(o);
   renderVoiceAdmin(o);
+  renderBriefAdmin(o);
   fillDeliverForm(o);
   loadAdminChat(o.id);
 
