@@ -3844,6 +3844,26 @@ def admin_visits():
     })
 
 
+@app.route("/api/admin/visits/reset", methods=["POST"])
+def admin_visits_reset():
+    """Clear the counter (a fresh start, or after test visits)."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    try:
+        doc = visits_doc()
+        for day in list(doc.keys()):
+            try:
+                Store.delete("vu:%s" % day)
+            except Exception:
+                pass
+        Store.delete("vdays")
+        Store.delete("vtotal")
+    except Exception:
+        return jsonify({"ok": False, "error": "store"}), 503
+    return jsonify({"ok": True, "cleared": True})
+
+
 @app.route("/api/admin/track-exclude", methods=["POST"])
 def admin_track_exclude():
     """Mark this device as not-to-be-counted, so the owner's own visits stay out."""
