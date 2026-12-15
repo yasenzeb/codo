@@ -923,6 +923,7 @@ async function openOrder(id) {
   fact(facts, "تيك توك", o.socials && o.socials.tiktok);
   fact(facts, "فيسبوك", o.socials && o.socials.facebook);
   fact(facts, "الميزانية", o.budget_range);
+  fact(facts, "القالب", o.template);
   fact(facts, "الجمهور", o.target_audience);
   fact(facts, "المنافسين", o.competitors);
   fact(facts, "الألوان", o.preferred_colors);
