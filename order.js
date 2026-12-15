@@ -252,6 +252,7 @@ const state = {
   other: {},
   total: QUESTIONS.ar.length,
   plan: null,
+  template: null,
   quick: false,
 };
 
@@ -980,6 +981,7 @@ businessForm.addEventListener("submit", async (e) => {
     // Tells the API the brief is coming as audio, so a spoken-only order is valid.
     brief_audio_planned: Boolean(brief.blob),
     budget_range: budgetAnswerText(),
+    template: state.template || "",
     preferred_colors: document.getElementById("preferredColors").value.trim(),
     target_audience: document.getElementById("targetAudience").value.trim(),
     competitors: document.getElementById("competitors").value.trim(),
@@ -1476,6 +1478,9 @@ function readPlanFromUrl(){
       state.plan = plan;
       state.answers[1] = PLANS[plan].band;
     }
+    // A template card carries which template he liked: /order.html?plan=800&template=kadry
+    const template = String(p.get("template") || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
+    state.template = template || null;
     state.quick = p.get("quick") === "1" && !!state.plan;
   } catch (err) { state.plan = null; state.quick = false; }
 }
@@ -1500,6 +1505,10 @@ function applyPlan(){
     note.appendChild(document.createTextNode(" — "));
     note.appendChild(latin(plan.price));
     note.appendChild(document.createTextNode(" جنيه"));
+    if (state.template) {
+      note.appendChild(document.createTextNode(" · القالب: "));
+      note.appendChild(latin(state.template));
+    }
     note.hidden = false;
   }
 }
@@ -1625,6 +1634,7 @@ function showQuickDone(data, info){
       has_existing_website: false,
       existing_website_url: "",
       plan: String(state.plan),
+      template: state.template || "",
       answers: [{ question: "الباقة", answer: plan.label }],
     };
 
