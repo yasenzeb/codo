@@ -1,8 +1,12 @@
 /* ==========================================================================
    codo — client order dashboard
-   Design system: shadcn/ui (https://ui.shadcn.com) — its token names, component
-   anatomy and spacing conventions — re-skinned with the codo palette so the page
-   belongs to the same product as the main site:
+   Design system: "Dashboard Design System (Community)" on Figma — the SnowUI
+   dashboard kit Yassin picked (https://www.figma.com/design/xGOSFYPcOb3HJLeOiNKbXv).
+   Its structure is applied here: surface-on-surface cards instead of borders,
+   16px card radius, pastel KPI cards, the muted-label / 30px-value / thin-meter
+   stat card, hairline list and table rows, feed rows with dots on a hairline,
+   and its type scale. Everything is re-skinned with the codo palette and
+   thmanyahSans, so the page still belongs to the main site:
      ink #050608 · cream #faf9f6 · sage #b6c6bc · muted #929e96
    Mobile first. Everything below is logical-property based, so AR (rtl) and
    EN (ltr) share one stylesheet.
@@ -18,9 +22,16 @@
   --font-body:'thmanyahSans','Segoe UI',Tahoma,system-ui,-apple-system,sans-serif;
   --font-display:'thmanyahSans','Segoe UI',Tahoma,system-ui,sans-serif;
 
-  --radius: 0.875rem;          /* shadcn --radius */
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.5rem;
+  --radius: 0.625rem;          /* inner rows, buttons, inputs — 10px */
+  --radius-lg: 0.875rem;       /* small panels — 14px */
+  --radius-xl: 1rem;           /* cards — 16px, the system's card radius */
+
+  /* the system's type scale, in codo's typeface */
+  --fs-meta: 12px;
+  --fs-label: 13px;
+  --fs-body: 14.5px;
+  --fs-title: 16px;
+  --fs-value: 30px;
 
   --sage: 182 198 188;         /* #b6c6bc */
   --ink: 5 6 8;                /* #050608 */
@@ -46,6 +57,11 @@ html, html.dark{
   --card: 255 255 255;         /* used with low alpha */
   --card-alpha: .045;
   --card-solid: 13 15 17;
+  --surface: #0d1011;
+  --surface-raised: #141819;
+  --surface-tint: #16211c;
+  --surface-tint-2: #1a1713;
+  --hairline: rgb(255 255 255 / .07);
   --muted: 146 158 150;
   --muted-foreground: 172 184 176;
   --border: rgb(var(--sage) / .14);
@@ -68,6 +84,11 @@ html:not(.dark){
   --card: 255 255 255;
   --card-alpha: 1;
   --card-solid: 255 255 255;
+  --surface: #ffffff;
+  --surface-raised: #faf9f6;
+  --surface-tint: #eef3ee;
+  --surface-tint-2: #f7f2e8;
+  --hairline: rgb(18 20 24 / .07);
   --muted: 95 107 100;
   --muted-foreground: 78 90 84;
   --border: rgba(18, 20, 24, .10);
@@ -132,7 +153,7 @@ bdi{unicode-bidi:isolate}
 /* ---------------------------------------------------------------- app bar */
 .app-bar{
   position:sticky;top:0;z-index:40;
-  border-bottom:1px solid var(--border);
+  border-bottom:1px solid var(--hairline);
   background:color-mix(in srgb, rgb(var(--background)) 82%, transparent);
   -webkit-backdrop-filter:saturate(140%) blur(18px);
   backdrop-filter:saturate(140%) blur(18px);
@@ -140,7 +161,7 @@ bdi{unicode-bidi:isolate}
 .app-bar-inner{
   max-width:1180px;margin-inline:auto;
   display:flex;align-items:center;gap:12px;
-  padding:10px 16px;
+  min-height:58px;padding:10px 16px;
 }
 .app-brand{display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
 .app-brand-mark{width:26px;height:26px;object-fit:contain;filter:drop-shadow(0 4px 12px rgb(var(--blue) / .35))}
@@ -203,14 +224,11 @@ html.dark .theme-toggle .moon{display:none}
 
 /* ---------------------------------------------------------------- hero */
 .hero{
-  display:grid;gap:16px;
-  padding:22px 18px;
-  border:1px solid var(--border);
+  display:grid;gap:20px;
+  padding:20px;
+  border:1px solid var(--hairline);
   border-radius:var(--radius-xl);
-  background:
-    linear-gradient(180deg, rgb(var(--card) / calc(var(--card-alpha) + .02)), rgb(var(--card) / var(--card-alpha))),
-    radial-gradient(140% 120% at 90% -20%, rgb(var(--sage) / .10), transparent 60%);
-  box-shadow:var(--shadow-md);
+  background:var(--surface);
 }
 .hero-copy{min-width:0;display:flex;flex-direction:column;gap:14px}
 .hero-eyebrow{
@@ -236,7 +254,7 @@ html.dark .theme-toggle .moon{display:none}
 
 .hero-title{
   font-family:var(--font-display);
-  font-size:clamp(26px,6.6vw,40px);
+  font-size:clamp(24px,5.6vw,34px);
   line-height:1.45;
   letter-spacing:normal;
   font-weight:700;
@@ -292,14 +310,14 @@ html.dark .theme-toggle .moon{display:none}
 /* status panel */
 .status-panel{
   display:flex;flex-direction:column;gap:12px;
-  padding:16px;
-  border:1px solid var(--border);
-  border-radius:var(--radius-lg);
-  background:rgb(var(--card) / var(--card-alpha));
+  padding:20px;
+  border:1px solid var(--hairline);
+  border-radius:var(--radius-xl);
+  background:var(--surface-raised);
 }
 .status-panel-title{
-  font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
-  color:rgb(var(--muted-foreground));
+  font-size:var(--fs-title);font-weight:600;letter-spacing:normal;text-transform:none;
+  color:rgb(var(--foreground));
 }
 .status-badge{
   display:inline-flex;align-items:center;gap:8px;
@@ -320,12 +338,14 @@ html.dark .theme-toggle .moon{display:none}
 .status-description{font-size:14px;line-height:1.85;color:rgb(var(--muted-foreground))}
 .status-meta{
   display:flex;flex-direction:column;gap:0;
-  border-top:1px solid var(--border);margin-top:2px;padding-top:10px;
+  border-top:1px solid var(--hairline);margin-top:4px;padding-top:0;
 }
 .status-meta-row{
-  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
-  padding:6px 0;font-size:13.5px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:44px;padding:8px 0;font-size:var(--fs-label);
+  border-top:1px solid var(--hairline);
 }
+.status-meta-row:first-child{border-top:0}
 .status-meta-row dt{color:rgb(var(--muted-foreground))}
 .status-meta-row dd{font-weight:600;color:rgb(var(--foreground));text-align:end}
 .status-meta-row dd bdi{word-break:break-all}
@@ -333,8 +353,8 @@ html.dark .theme-toggle .moon{display:none}
 /* ---------------------------------------------------------------- buttons */
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  height:44px;padding:0 20px;
-  border-radius:999px;border:1px solid transparent;
+  height:44px;padding:0 18px;
+  border-radius:var(--radius);border:1px solid transparent;
   font-family:inherit;font-size:14px;font-weight:600;line-height:1;
   cursor:pointer;transition:transform .16s ease,background .18s,color .18s,border-color .18s,opacity .18s;
   white-space:nowrap;
@@ -348,54 +368,56 @@ html.dark .theme-toggle .moon{display:none}
 .btn-ghost:hover{color:rgb(var(--foreground));background:var(--secondary)}
 
 /* ---------------------------------------------------------------- metrics */
-.metrics-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.metrics-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .metric-card{
-  padding:16px 18px;
-  border:1px solid var(--border);border-radius:var(--radius-lg);
-  background:rgb(var(--card) / var(--card-alpha));
-  box-shadow:var(--shadow-sm);
+  padding:16px 18px 18px;
+  border:1px solid var(--hairline);border-radius:var(--radius-xl);
+  background:var(--surface);
 }
+/* the two numbers the client looks for first get the system's pastel KPI cards,
+   tinted in codo's own sage and sand instead of its blues and lavenders */
+#scoreCard{background:var(--surface-tint);border-color:rgb(var(--sage) / .16)}
+#growthCard{background:var(--surface-tint-2);border-color:rgb(var(--sage) / .12)}
 .metric-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.metric-title{font-size:14px;font-weight:500;color:rgb(var(--muted-foreground))}
+.metric-title{font-size:var(--fs-label);font-weight:500;color:rgb(var(--muted-foreground))}
 .metric-hint{font-size:11.5px;color:rgb(var(--muted-foreground));opacity:.75}
 .metric-value{
   font-family:var(--font-display);
-  font-size:24px;line-height:1.5;margin-top:8px;
+  font-size:clamp(26px,7vw,var(--fs-value));line-height:1.25;margin-top:10px;
   font-weight:700;letter-spacing:normal;
   font-variant-numeric:tabular-nums;
 }
 .metric-track{
-  margin-top:12px;height:4px;border-radius:999px;overflow:hidden;
-  background:var(--secondary);
+  margin-top:14px;height:3px;border-radius:999px;overflow:hidden;
+  background:rgb(var(--foreground) / .12);
 }
 .metric-bar{
   height:100%;border-radius:999px;
-  background:linear-gradient(90deg,rgb(var(--foreground) / .55),rgb(var(--foreground)));
+  background:rgb(var(--foreground));
   transition:width .7s cubic-bezier(.22,.61,.36,1);
 }
-.metric-bar.is-growth{background:linear-gradient(90deg,rgb(var(--foreground) / .55),rgb(var(--foreground)))}
+.metric-bar.is-growth{background:rgb(var(--foreground))}
 
 /* ---------------------------------------------------------------- cards */
 .dash-grid{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
 .dash-main,.dash-side,.dash-wide{display:flex;flex-direction:column;gap:16px;min-width:0}
 
 .card{
-  border:1px solid var(--border);
-  border-radius:var(--radius-lg);
-  background:rgb(var(--card) / var(--card-alpha));
-  box-shadow:var(--shadow-sm);
+  border:1px solid var(--hairline);
+  border-radius:var(--radius-xl);
+  background:var(--surface);
   overflow:hidden;
 }
 .card-header{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:16px 18px 0;
+  padding:20px 20px 0;
 }
-.card-title{font-size:15.5px;font-weight:700;line-height:1.5}
+.card-title{font-size:var(--fs-title);font-weight:600;line-height:1.5}
 .card-title-large{
   font-family:var(--font-display);
   font-size:clamp(19px,4.4vw,26px);line-height:1.5;font-weight:700;
 }
-.card-content{padding:14px 18px 18px}
+.card-content{padding:14px 20px 20px}
 .header-with-badge{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 .badge{
@@ -412,7 +434,7 @@ html.dark .theme-toggle .moon{display:none}
 .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .section-title{
   font-family:var(--font-display);
-  font-size:clamp(18px,4.2vw,26px);line-height:1.5;font-weight:700;
+  font-size:clamp(17px,3.8vw,20px);line-height:1.5;font-weight:600;
 }
 .section-subtitle{font-size:13.5px;font-weight:600;color:rgb(var(--foreground));margin-top:18px}
 .saved-hint{margin-top:10px;font-size:13px;line-height:1.75;color:rgb(var(--muted-foreground))}
@@ -461,9 +483,9 @@ html.dark .theme-toggle .moon{display:none}
 /* swot */
 .swot-grid{display:grid;grid-template-columns:1fr;gap:12px}
 .swot-card{
-  padding:14px 16px;
-  border:1px solid var(--border);border-radius:var(--radius-lg);
-  background:rgb(var(--card) / var(--card-alpha));
+  padding:16px;
+  border:1px solid var(--hairline);border-radius:var(--radius-lg);
+  background:var(--surface-raised);
 }
 .swot-header{
   display:flex;align-items:center;gap:8px;
@@ -492,7 +514,7 @@ html.dark .theme-toggle .moon{display:none}
 .roadmap-item:last-child{padding-bottom:0}
 .roadmap-item::before{
   content:"";position:absolute;inset-inline-start:4px;top:14px;bottom:0;
-  width:1px;background:var(--border-strong);
+  width:1px;background:var(--hairline);
 }
 .roadmap-item:last-child::before{display:none}
 .roadmap-dot{
@@ -515,7 +537,7 @@ html.dark .theme-toggle .moon{display:none}
 }
 
 /* next step */
-.next-step-card{border-color:rgb(var(--sage) / .28);background:linear-gradient(180deg,rgb(var(--sage) / .10),rgb(var(--card) / var(--card-alpha)))}
+.next-step-card{border-color:rgb(var(--sage) / .22);background:var(--surface-tint)}
 .next-step-text{font-size:13.5px;line-height:1.85;color:rgb(var(--foreground))}
 .next-step-card .btn{margin-top:14px}
 
@@ -538,11 +560,11 @@ html.dark .theme-toggle .moon{display:none}
 .info-item{
   display:flex;flex-direction:column;gap:3px;
   padding:11px 0;
-  border-top:1px solid var(--border);
+  border-top:1px solid var(--hairline);
 }
 .info-item:first-child{border-top:0;padding-top:0}
-.info-label{font-size:13px;letter-spacing:normal;color:rgb(var(--muted-foreground))}
-.info-val{font-size:14.5px;font-weight:500;line-height:1.75;word-break:break-word}
+.info-label{font-size:var(--fs-label);letter-spacing:normal;color:rgb(var(--muted-foreground))}
+.info-val{font-size:var(--fs-body);font-weight:500;line-height:1.75;word-break:break-word}
 .info-brief{font-weight:400;white-space:pre-wrap;font-size:14px;line-height:1.9;color:rgb(var(--foreground))}
 .info-social-links{display:flex;flex-wrap:wrap;gap:6px}
 .social-badge{
@@ -608,9 +630,9 @@ html.dark .theme-toggle .moon{display:none}
 }
 @media (min-width:720px){
   .dash-container{padding:24px 24px 64px;gap:18px}
-  .hero{padding:28px 26px;gap:20px}
-  .card-header{padding:18px 22px 0}
-  .card-content{padding:16px 22px 22px}
+  .hero{padding:24px;gap:20px}
+  .card-header{padding:20px 20px 0}
+  .card-content{padding:16px 20px 20px}
   .swot-grid{grid-template-columns:1fr 1fr}
   .app-bar-inner{padding:12px 24px;gap:14px}
   .app-bar-home{display:inline-flex}
@@ -624,12 +646,12 @@ html.dark .theme-toggle .moon{display:none}
 @media (min-width:1024px){
   .dash-grid{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:18px}
   .dash-side{position:sticky;top:84px;align-self:start}
-  .hero{padding:34px 32px}
-  .metric-value{font-size:28px}
+  .hero{padding:28px 26px}
+  .metric-value{font-size:32px}
   .sticky-rail{position:sticky;top:84px}
 }
 @media (min-width:1200px){
-  .hero-title{font-size:44px}
+  .hero-title{font-size:36px}
 }
 
 /* shadcn/ui RTL setup: dir="rtl" on <html>, logical properties everywhere, and the
