@@ -853,3 +853,4 @@ html[lang="ar"] .info-brief{line-height:2}
   .my-order{grid-template-columns:minmax(0,1fr) auto auto}
   .my-order-open{grid-column:auto}
 }
+.my-loading{font-size:13.5px;color:rgb(var(--muted-foreground));padding:8px 2px}

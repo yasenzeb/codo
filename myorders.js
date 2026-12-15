@@ -36,6 +36,8 @@ const I18N = {
     status_approved: "Confirmed",
     status_rejected: "Closed",
     status_suspended: "On hold",
+    myLoading: "Loading your orders...",
+    myLoading: "بنجيب طلباتك...",
     myEmptyDash: "—"
   },
   ar: {
@@ -184,6 +186,7 @@ function renderOrders() {
 
 function renderState(recovered) {
   const dict = I18N[currentLang];
+  show("myLoading", false);
   const sub = $("mySub");
   if (sub) {
     sub.setAttribute("data-i18n", orders.length ? (recovered ? "mySubRecovered" : "mySubDefault") : "mySubEmpty");
@@ -203,6 +206,7 @@ async function loadOrders() {
   try {
     res = await fetch(url, { credentials: "same-origin", cache: "no-store" });
   } catch (err) {
+    show("myLoading", false);
     show("myError", true);
     return;
   }
@@ -212,10 +216,12 @@ async function loadOrders() {
   }
   let data = null;
   try { data = await res.json(); } catch (err) {
+    show("myLoading", false);
     show("myError", true);
     return;
   }
   if (!data || !data.ok) {
+    show("myLoading", false);
     show("myError", true);
     return;
   }
