@@ -10,7 +10,7 @@
   var PLANS = [
     {
       id: 1500,
-      label: "",
+      label: "Wyrm",
       featured: true,
       name: "موقع كامل باسمك",
       who: "لمحل أو براند عايز موقع باسمه هو، مش لينك مجاني.",
@@ -30,7 +30,7 @@
     },
     {
       id: 3000,
-      label: "",
+      label: "Wyvern",
       name: "متجر بلوحة تحكم",
       who: "لمتجر عنده منتجات كتير وعايز يضيف ويعدل بنفسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -48,7 +48,7 @@
     },
     {
       id: 4000,
-      label: "",
+      label: "Dragon",
       name: "مشروع مخصص",
       who: "لشركة أو مشروع عنده فريق ومحتاج نظام على مقاسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -65,7 +65,7 @@
     },
     {
       id: 800,
-      label: "",
+      label: "Drake",
       name: "صفحة على النت في 12 ساعة",
       who: "لمحل بيبيع بالواتساب أو من الفرع، ومش محتاج متجر أونلاين.",
       monthly: "مفيش اشتراك شهري",
@@ -97,7 +97,7 @@
     ".codo-pf-badge{position:absolute;top:-11px;inset-inline-start:20px;padding:5px 12px;border-radius:999px;background:#0a0f0c;color:#f4f3f1;font-size:12px;font-weight:700}",
     ".codo-pf-card h3{margin:0;font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:22px;font-weight:700;line-height:1.35}",
     ".codo-pf-who{margin:0;font-size:15px;line-height:1.6;color:rgba(20,20,22,.62)}",
-    ".codo-pf-name{margin:-4px 0 0;font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:22px;font-weight:700;color:#1d4a2e;letter-spacing:0}"
+    ".codo-pf-name{display:block!important;visibility:visible!important;opacity:1!important;margin:-4px 0 0;font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:22px;font-weight:700;color:#1d4a2e;letter-spacing:0}"
     ,".codo-pf-name bdi{font-family:thmanyahDisplay,Georgia,serif;font-size:26px;letter-spacing:.01em}",
     ".codo-pf-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
     ".codo-pf-amount{font-size:clamp(32px,4vw,40px);font-weight:700;line-height:1;letter-spacing:-.01em;color:#111}",
@@ -179,6 +179,23 @@
     ".codo-pf-slot[data-open] .codo-pf-panel{position:relative!important;width:100%!important;margin:16px auto 0!important;padding:30px 26px 34px!important;background:#f4f4f2;border-radius:26px;box-shadow:0 18px 44px rgba(0,0,0,.3)}",
     ".codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
     "@media(max-width:899px){.codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:minmax(0,1fr)!important}}",
+    /* mobile menu: a plain button in the header and a sheet of the five destinations */
+    ".codo-menu-btn{display:none;position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);width:44px;height:44px;align-items:center;justify-content:center;border:1px solid rgba(20,20,22,.12);border-radius:14px;background:#fff;color:#1b1b1d;cursor:pointer;padding:0;z-index:35}",
+    ".codo-menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;position:relative}",
+    ".codo-menu-btn span:before,.codo-menu-btn span:after{content:'';position:absolute;left:0;width:20px;height:2px;background:currentColor;border-radius:2px}",
+    ".codo-menu-btn span:before{top:-6px}.codo-menu-btn span:after{top:6px}",
+    "@media(max-width:820px){.codo-menu-btn{display:inline-flex}}",
+    ".codo-menu{position:fixed;inset:0;z-index:60;background:#f7f7f5;display:none;flex-direction:column;padding:18px 20px 28px;direction:rtl;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif}",
+    ".codo-menu[data-open]{display:flex}",
+    ".codo-menu-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}",
+    ".codo-menu-title{font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:20px;font-weight:700;color:#1b1b1d}",
+    ".codo-menu-close{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(20,20,22,.12);border-radius:50%;background:#fff;color:#1b1b1d;cursor:pointer;padding:0}",
+    ".codo-menu-close svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}",
+    ".codo-menu-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column}",
+    ".codo-menu-list li{border-bottom:1px solid rgba(20,20,22,.08)}",
+    ".codo-menu-list a{display:block;padding:18px 4px;font-size:19px;font-weight:700;color:#1b1b1d;text-decoration:none}",
+    ".codo-menu-list a:active{color:#1d4a2e}",
+    "body.codo-menu-open{overflow:hidden!important}",
     ".codo-pf-slot[data-open] .codo-pf-head p{color:#33333a!important}",
     ".codo-pf-slot[data-open] .codo-pf-note{color:#5b5b62!important}",
     ".codo-pf-slot[data-open] .codo-pf-foot p{color:#33333a!important}",
@@ -411,6 +428,61 @@
     setTimeout(function () { Array.prototype.forEach.call(nodes, reveal); }, 2000);
   }
 
+  /* on a phone the header has no way through to the packages, so it gets one: a button that
+     opens the five destinations and closes on a link, on Escape, or when the screen widens. */
+  function mobileMenu() {
+    var header = document.querySelector("header.site-header");
+    if (!header) return;
+    if (!header.querySelector(".codo-menu-btn")) {
+      var btn = el("button", "codo-menu-btn");
+      btn.type = "button";
+      btn.setAttribute("aria-label", "القائمة");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-controls", "codo-menu");
+      btn.appendChild(el("span"));
+      header.appendChild(btn);
+    }
+    if (document.querySelector("#codo-menu")) return;
+    var menu = el("div", "codo-menu");
+    menu.id = "codo-menu";
+    var top = el("div", "codo-menu-top");
+    top.appendChild(el("span", "codo-menu-title", "القائمة"));
+    var close = el("button", "codo-menu-close");
+    close.type = "button";
+    close.setAttribute("aria-label", "اقفل القائمة");
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    top.appendChild(close);
+    menu.appendChild(top);
+    var list = el("ul", "codo-menu-list");
+    [["الرئيسية", "./"], ["شغلنا", "./projects.html"], ["الباقات", "#pricing"], ["القوالب", "./templates.html"], ["تواصل معانا", "#contact"]].forEach(function (item) {
+      var li = el("li");
+      var a = el("a", null, item[0]);
+      a.href = item[1];
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+    menu.appendChild(list);
+    document.body.appendChild(menu);
+    var btnEl = header.querySelector(".codo-menu-btn");
+    var setOpen = function (open) {
+      menu[open ? "setAttribute" : "removeAttribute"]("data-open", "1");
+      document.body.classList.toggle("codo-menu-open", open);
+      btnEl.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) { var first = menu.querySelector("a"); if (first) first.focus(); }
+    };
+    btnEl.addEventListener("click", function () { setOpen(!menu.hasAttribute("data-open")); });
+    close.addEventListener("click", function () { setOpen(false); btnEl.focus(); });
+    menu.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setOpen(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.hasAttribute("data-open")) { setOpen(false); btnEl.focus(); }
+    });
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 820 && menu.hasAttribute("data-open")) setOpen(false);
+    });
+  }
+
   /* the page locks the scroll while its question plays; a lock that outlives the animation
      leaves the visitor stuck, so every lock gets a deadline. */
   function capScrollLock() {
@@ -532,6 +604,7 @@
     restorePanelReveal();
     widenSheets();
     flowWhyWait();
+    mobileMenu();
     tidyQuestion();
     tidyContactHeading();
     tidyEmail();
@@ -544,7 +617,9 @@
       restorePanelReveal();
     widenSheets();
     flowWhyWait();
+    mobileMenu();
     flowWhyWait();
+    mobileMenu();
     tidyQuestion();
     tidyContactHeading();
     tidyEmail();
