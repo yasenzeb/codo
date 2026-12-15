@@ -304,6 +304,79 @@ function fillDeliverForm(o) {
   });
 })();
 
+// ===== the client's chat, answered from here =====
+function chatClock(at) {
+  const match = /(\d{2}:\d{2})/.exec(String(at || ""));
+  return match ? match[1] : "";
+}
+
+function renderAdminChat(messages) {
+  const list = $("dChatList");
+  if (!list) return;
+  list.innerHTML = "";
+  messages.forEach((msg) => {
+    const wrap = document.createElement("div");
+    wrap.className = "dash-chat-msg " + (msg.from === "codo" ? "from-codo" : "from-customer");
+    const text = document.createElement("p");
+    text.textContent = msg.text;
+    const meta = document.createElement("span");
+    const who = msg.from === "codo" ? "كودو" : "العميل";
+    const clock = chatClock(msg.at);
+    meta.textContent = clock ? who + " · " + clock : who;
+    wrap.appendChild(text);
+    wrap.appendChild(meta);
+    list.appendChild(wrap);
+  });
+  $("dChatEmpty").hidden = messages.length > 0;
+  list.scrollTop = list.scrollHeight;
+}
+
+async function loadAdminChat(id) {
+  const list = $("dChatList");
+  const empty = $("dChatEmpty");
+  const status = $("dChatStatus");
+  if (list) list.innerHTML = "";
+  if (empty) empty.hidden = true;
+  if (status) { status.textContent = ""; status.style.color = ""; }
+  const form = $("dChatForm");
+  if (form) form.dataset.orderId = id;
+  const r = await api("/api/admin/orders/" + encodeURIComponent(id) + "/chat");
+  if (!r.ok || !r.body.ok) {
+    if (status) { status.style.color = "#a72d25"; status.textContent = "مش قادر أجيب الشات."; }
+    return;
+  }
+  renderAdminChat(r.body.messages || []);
+}
+
+(function wireChatForm() {
+  const form = $("dChatForm");
+  if (!form) return;
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const id = form.dataset.orderId;
+    const input = $("dChatInput");
+    const btn = $("dChatSend");
+    const status = $("dChatStatus");
+    const text = input ? input.value.trim() : "";
+    if (!id || !text) return;
+    btn.disabled = true;
+    if (status) { status.style.color = ""; status.textContent = "بيبعت..."; }
+    const res = await api("/api/admin/orders/" + encodeURIComponent(id) + "/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text }),
+    });
+    btn.disabled = false;
+    if (!res.ok || !res.body.ok) {
+      if (status) { status.style.color = "#a72d25"; status.textContent = (res.body && res.body.error) || "الرد ما اتبعتش."; }
+      return;
+    }
+    if (input) input.value = "";
+    if (status) { status.style.color = "#1f6f3f"; status.textContent = "اتبعت. هيظهر عند العميل في لوحته."; }
+    loadAdminChat(id);
+  });
+})();
+
 async function openOrder(id) {
   const r = await api("/api/admin/orders/" + encodeURIComponent(id));
   if (!r.ok || !r.body.ok || !r.body.order) return fail("مش قادر أفتح الطلب ده.");
@@ -336,6 +409,7 @@ async function openOrder(id) {
   renderAnalysis(o);
   renderVoiceAdmin(o);
   fillDeliverForm(o);
+  loadAdminChat(o.id);
 
   // Deleting an order is destructive: it lives behind a confirmation, never a single tap.
   const oldDelete = $("deleteOrderBtn");

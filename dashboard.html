@@ -140,6 +140,26 @@
           </div>
         </div>
 
+        <!-- Ask codo a question: a small chat, saved with this order and answered here -->
+        <div class="card chat-card" id="chatCard" hidden>
+          <div class="card-content chat-card-content">
+            <button type="button" class="btn btn-outline chat-trigger" id="chatTrigger" aria-expanded="false" aria-controls="chatPanel">
+              <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+              <span data-i18n="chatTrigger">عندك استفسار؟</span>
+            </button>
+            <div class="chat-panel" id="chatPanel" hidden>
+              <div class="chat-list" id="chatList" role="log" aria-live="polite"></div>
+              <p class="chat-empty" id="chatEmpty" data-i18n="chatEmpty">لسه مفيش كلام. اكتب سؤالك وهنرد عليك في أقرب وقت. المحادثة محفوظة مع طلبك، فتقدر ترجع تكملها في أي وقت.</p>
+              <form class="chat-form" id="chatForm" autocomplete="off">
+                <label class="visually-hidden" for="chatInput" data-i18n="chatInputLabel">رسالتك</label>
+                <textarea id="chatInput" class="chat-input" rows="1" maxlength="1000" placeholder="اكتب رسالتك..." data-i18n-placeholder="chatPlaceholder"></textarea>
+                <button type="submit" class="btn btn-primary chat-send" id="chatSend" data-i18n="chatSend">إرسال</button>
+              </form>
+              <p class="chat-status" id="chatStatus" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
         <!-- The brief the client sent, played back to them, when they recorded one -->
         <div class="card brief-audio-card" id="briefAudioCard" hidden>
           <div class="card-header">

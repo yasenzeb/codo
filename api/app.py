@@ -32,7 +32,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-dashboard-ui"
+APP_VERSION = "2026-12-15-order-chat"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -371,6 +371,36 @@ def require_admin():
     if not is_admin():
         return jsonify({"ok": False, "error": "Unauthorized"}), 401
     return None
+
+
+ADMIN_KEY_HEADER = "X-Codo-Admin-Key"
+
+
+def admin_key_ok():
+    """Admin authority for API callers: the session cookie, or ADMIN_PASSWORD as a key.
+
+    The order watcher answers a client's chat from outside the browser, so it needs a
+    header it can send. It is the same secret the login form takes, compared in constant
+    time, and a wrong key is counted like a failed login so it cannot be guessed at speed.
+    """
+    if not auth_configured():
+        return False
+    if is_admin():
+        return True
+    provided = (request.headers.get(ADMIN_KEY_HEADER) or "").strip()
+    if not provided:
+        auth = (request.headers.get("Authorization") or "").strip()
+        if auth.lower().startswith("bearer "):
+            provided = auth[7:].strip()
+    if not provided:
+        return False
+    ip = client_ip()
+    if store_failures_count("fail:key:%s" % ip) >= 8:
+        return False
+    if hmac.compare_digest(provided.encode("utf-8"), load_config()["admin_password"].encode("utf-8")):
+        return True
+    store_failures("fail:key:%s" % ip, 8)
+    return False
 
 
 _login_hits = {}
@@ -1267,14 +1297,188 @@ def delete_order_api(order_id):
     if not DB.get_order(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     DB.delete_order(order_id)
-    # The voice note and the client's own brief are their own keys: deleting the order
-    # must not leave either audio behind.
-    for key in ("voice:%s" % order_id, "brief:%s" % order_id):
+    # The voice note, the client's own brief and the chat are their own keys: deleting
+    # the order must not leave any of them behind.
+    for key in ("voice:%s" % order_id, "brief:%s" % order_id, _chat_key(order_id)):
         try:
             Store.delete(key)
         except Exception:
             pass
     return jsonify({"ok": True, "message": "Order deleted"})
+
+
+# --------------------------------------------------------------------------- order chat
+# A small chat between the client and codo inside the client's own dashboard. Messages
+# live under their own key, like the voice note, and travel only through that order's
+# token link or the admin session. Every client message also leaves as one mail to the
+# owner so it is seen fast; that mail is best effort and can never break the chat.
+CHAT_KEY_PREFIX = "chat:"
+CHAT_MAX_MESSAGES = 200
+CHAT_MAX_LEN = 1000
+CHAT_MAIL_SUBJECT = "CODO ORDER MESSAGE"
+
+
+def _chat_key(order_id):
+    return "%s%s" % (CHAT_KEY_PREFIX, order_id)
+
+
+def load_chat(order_id):
+    """The order's messages, oldest first. A missing or unreadable record is an empty chat."""
+    try:
+        stored = Store.get(_chat_key(order_id))
+    except StoreNotConfigured:
+        return []
+    if isinstance(stored, dict):
+        stored = stored.get("messages")
+    if not isinstance(stored, list):
+        return []
+    return [m for m in stored if isinstance(m, dict) and m.get("text")]
+
+
+def save_chat(order_id, messages):
+    Store.set(_chat_key(order_id), {"messages": messages[-CHAT_MAX_MESSAGES:]})
+
+
+def chat_view(messages):
+    """What a reader gets: who said what and when, and nothing else."""
+    return [
+        {
+            "id": str(m.get("id") or ""),
+            "from": "codo" if m.get("from") == "codo" else "customer",
+            "text": str(m.get("text") or ""),
+            "at": str(m.get("at") or ""),
+        }
+        for m in messages
+    ]
+
+
+def chat_text(data):
+    """The message body from either {"message": "..."} or {"text": "..."}."""
+    if not isinstance(data, dict):
+        return ""
+    raw = data.get("message")
+    if raw is None:
+        raw = data.get("text")
+    return clean(raw, CHAT_MAX_LEN + 1)
+
+
+def append_chat(order_id, sender, text):
+    """Add one message to the order's chat and return it."""
+    messages = load_chat(order_id)
+    message = {
+        "id": secrets.token_urlsafe(6),
+        "from": "codo" if sender == "codo" else "customer",
+        "text": text,
+        "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    messages.append(message)
+    save_chat(order_id, messages)
+    return message
+
+
+def chat_mail_body(order, message):
+    base = (os.environ.get("PUBLIC_BASE_URL") or "https://codo1.vercel.app").rstrip("/")
+    return "\n".join([
+        "order id: %s" % order.get("id", ""),
+        "customer name: %s" % order.get("customer_name", ""),
+        "business name: %s" % order.get("business_name", ""),
+        "time: %s" % message.get("at", ""),
+        "",
+        "message:",
+        message.get("text", ""),
+        "",
+        "reply: POST %s/api/admin/orders/%s/chat with {\"message\": \"...\"}" % (base, order.get("id", "")),
+        "dashboard: %s/dashboard.html?order=%s&t=%s" % (
+            base, order.get("id", ""), order.get("access_token", "")),
+    ])
+
+
+def send_chat_email(order, message):
+    """One mail per client message. A mail problem never touches the chat or the reply."""
+    cfg = load_config()
+    if not (cfg["smtp_user"] and cfg["smtp_password"] and cfg["notify_to"]):
+        return False
+    mail = EmailMessage()
+    mail["Subject"] = CHAT_MAIL_SUBJECT
+    mail["From"] = cfg["smtp_user"]
+    mail["To"] = cfg["notify_to"]
+    mail.set_content(chat_mail_body(order, message))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=5) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(mail)
+        return True
+    except Exception as exc:
+        app.logger.warning("chat email failed: %s", type(exc).__name__)
+        return False
+
+
+@app.route("/api/order/<order_id>/chat", methods=["GET", "POST"])
+def order_chat(order_id):
+    """The order's chat: read with GET, write as the customer with POST.
+
+    Same privacy model as the voice note: the order's own token link, or an admin.
+    """
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = order_for_reader(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+
+    if request.method == "GET":
+        return jsonify({"ok": True, "messages": chat_view(load_chat(order_id))})
+
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    if not rate_limit("chat", client_ip(), 15, 600):
+        return jsonify({"ok": False, "error": "Too many messages. Try again in a few minutes."}), 429
+    text = chat_text(request.get_json(silent=True))
+    if not text:
+        return jsonify({"ok": False, "error": "Write a message first"}), 400
+    if len(text) > CHAT_MAX_LEN:
+        return jsonify({"ok": False, "error": "Message is too long"}), 400
+    # The admin can write here too, but then it is codo speaking, not the customer.
+    sender = "codo" if is_admin() else "customer"
+    try:
+        message = append_chat(order_id, sender, text)
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not save the message"}), 500
+    mailed = send_chat_email(order, message) if sender == "customer" else False
+    return jsonify({"ok": True, "message": chat_view([message])[0], "mailed": mailed})
+
+
+@app.route("/api/admin/orders/<order_id>/chat", methods=["GET", "POST"])
+def admin_order_chat(order_id):
+    """The same chat for codo: read it, or answer into it.
+
+    Auth: the admin session cookie, or the header X-Codo-Admin-Key: <ADMIN_PASSWORD>.
+    """
+    if not auth_configured():
+        return jsonify({"ok": False, "error": "Dashboard login is not configured (ADMIN_PASSWORD)."}), 503
+    if not admin_key_ok():
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+
+    if request.method == "GET":
+        return jsonify({"ok": True, "order_id": order_id,
+                        "messages": chat_view(load_chat(order_id))})
+
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    text = chat_text(request.get_json(silent=True))
+    if not text:
+        return jsonify({"ok": False, "error": "Write a message first"}), 400
+    if len(text) > CHAT_MAX_LEN:
+        return jsonify({"ok": False, "error": "Message is too long"}), 400
+    try:
+        message = append_chat(order_id, "codo", text)
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not save the message"}), 500
+    return jsonify({"ok": True, "order_id": order_id, "message": chat_view([message])[0]})
 
 
 # --------------------------------------------------------------------------- telegram webhook

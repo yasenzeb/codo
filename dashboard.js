@@ -93,6 +93,15 @@ const I18N = {
     voicePlaying: "Playing...",
     voiceWaiting: "We are recording your message. It shows up here on its own when it is ready.",
     voiceScriptToggle: "Read what the message says",
+    chatTrigger: "Have a question?",
+    chatEmpty: "Nothing here yet. Write your question and we will get back to you shortly. This conversation is saved with your order, so you can come back to it any time.",
+    chatInputLabel: "Your message",
+    chatPlaceholder: "Write your message...",
+    chatSend: "Send",
+    chatFromYou: "You",
+    chatFromCodo: "codo",
+    chatSent: "Sent. We will reply here.",
+    chatError: "Could not send right now. Try again.",
     optNoWebsite: "No site",
     emptyDash: "—"
   },
@@ -186,6 +195,15 @@ const I18N = {
     voicePlaying: "بتتقال...",
     voiceWaiting: "بنسجّل رسالتك دلوقتي. هتظهر هنا لوحدها أول ما تخلص.",
     voiceScriptToggle: "اقرا اللي اتقال في الرسالة",
+    chatTrigger: "عندك استفسار؟",
+    chatEmpty: "لسه مفيش كلام. اكتب سؤالك وهنرد عليك في أقرب وقت. المحادثة محفوظة مع طلبك، فتقدر ترجع تكملها في أي وقت.",
+    chatInputLabel: "رسالتك",
+    chatPlaceholder: "اكتب رسالتك...",
+    chatSend: "إرسال",
+    chatFromYou: "إنت",
+    chatFromCodo: "كودو",
+    chatSent: "وصلت. هنرد عليك هنا.",
+    chatError: "مش قادر أبعت دلوقتي. جرّب تاني.",
     optNoWebsite: "مفيش موقع",
     emptyDash: "—"
   }
@@ -276,6 +294,11 @@ function setLanguage(lang) {
     if (I18N[lang][k] !== undefined) el.textContent = I18N[lang][k];
   });
 
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const k = el.getAttribute("data-i18n-placeholder");
+    if (I18N[lang][k] !== undefined) el.setAttribute("placeholder", I18N[lang][k]);
+  });
+
   const btnEn = $("btnEn");
   const btnAr = $("btnAr");
   if (btnEn) btnEn.classList.toggle("active", lang === "en");
@@ -294,6 +317,7 @@ function setLanguage(lang) {
     renderVoice();
     renderBriefAudio();
     updateStatusWidget(orderData.status);
+    renderChat();
   }
 }
 
@@ -382,6 +406,7 @@ async function fetchOrder() {
   hasData = true;
   orderData = data.order;
   hideError();
+  show("chatCard", true);
 
   // Re-render only when the data itself changed: status alone is not enough, the
   // analysis can land while the status label stays the same.
@@ -1001,6 +1026,147 @@ function populateList(elementId, itemsArray) {
   });
 }
 
+// ===== order chat =====
+// A small chat with codo, saved with the order and readable only through this order's
+// link. The page polls it while the panel is open, so a reply appears without a reload.
+const CHAT_POLL = 8000;
+let chatMessages = [];
+let chatTimer = null;
+let chatSending = false;
+
+function chatQuery() {
+  return accessToken ? `?t=${encodeURIComponent(accessToken)}` : "";
+}
+
+function chatClock(at) {
+  const match = /(\d{2}:\d{2})/.exec(String(at || ""));
+  return match ? match[1] : "";
+}
+
+function renderChat() {
+  const list = $("chatList");
+  if (!list) return;
+  const dict = I18N[currentLang];
+  list.textContent = "";
+  chatMessages.forEach(msg => {
+    const mine = msg.from !== "codo";
+    const wrap = document.createElement("div");
+    wrap.className = "chat-msg " + (mine ? "mine" : "theirs") + (msg.pending ? " pending" : "");
+    const bubble = document.createElement("p");
+    bubble.className = "chat-bubble";
+    bubble.textContent = msg.text;
+    const meta = document.createElement("span");
+    meta.className = "chat-meta";
+    const who = mine ? dict.chatFromYou : dict.chatFromCodo;
+    const clock = chatClock(msg.at);
+    meta.textContent = clock ? `${who} · ${clock}` : who;
+    wrap.appendChild(bubble);
+    wrap.appendChild(meta);
+    list.appendChild(wrap);
+  });
+  show("chatEmpty", chatMessages.length === 0);
+  list.scrollTop = list.scrollHeight;
+}
+
+function setChatStatus(text, isError) {
+  const el = $("chatStatus");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("is-error", Boolean(isError));
+}
+
+function mergeChat(incoming) {
+  // A message still in flight stays on screen until the server's copy replaces it.
+  const pending = chatMessages.filter(msg => msg.pending);
+  const merged = incoming.slice();
+  pending.forEach(msg => {
+    if (!merged.some(item => item.id === msg.id)) merged.push(msg);
+  });
+  chatMessages = merged;
+  renderChat();
+}
+
+async function fetchChat() {
+  if (!orderId || stopped) return;
+  let res;
+  try {
+    res = await fetch(`/api/order/${encodeURIComponent(orderId)}/chat${chatQuery()}`, {
+      credentials: "same-origin", cache: "no-store"
+    });
+  } catch (err) { return; }
+  if (!res.ok) return;
+  let data = null;
+  try { data = await res.json(); } catch (err) { return; }
+  if (!data || !data.ok || !Array.isArray(data.messages)) return;
+  mergeChat(data.messages);
+}
+
+function startChatPolling() {
+  clearInterval(chatTimer);
+  chatTimer = setInterval(() => {
+    if (!document.hidden) fetchChat();
+  }, CHAT_POLL);
+}
+
+function stopChatPolling() {
+  clearInterval(chatTimer);
+  chatTimer = null;
+}
+
+function setChatOpen(open) {
+  const panel = $("chatPanel");
+  const trigger = $("chatTrigger");
+  if (!panel || !trigger) return;
+  panel.hidden = !open;
+  trigger.setAttribute("aria-expanded", open ? "true" : "false");
+  if (open) {
+    fetchChat();
+    startChatPolling();
+    const input = $("chatInput");
+    if (input) setTimeout(() => input.focus(), 80);
+  } else {
+    stopChatPolling();
+  }
+}
+
+async function sendChat() {
+  const input = $("chatInput");
+  if (!input || chatSending) return;
+  const text = input.value.trim();
+  if (!text) return;
+  const local = { id: `local-${Date.now()}`, from: "customer", text, at: "", pending: true };
+  chatMessages.push(local);
+  renderChat();
+  setChatStatus("", false);
+  chatSending = true;
+  const sendBtn = $("chatSend");
+  if (sendBtn) sendBtn.disabled = true;
+  input.value = "";
+  try {
+    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/chat${chatQuery()}`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text })
+    });
+    let data = null;
+    try { data = await res.json(); } catch (err) {}
+    if (!res.ok || !data || !data.ok || !data.message) throw new Error("send failed");
+    chatMessages = chatMessages.filter(msg => msg.id !== local.id);
+    if (!chatMessages.some(msg => msg.id === data.message.id)) chatMessages.push(data.message);
+    renderChat();
+    setChatStatus(I18N[currentLang].chatSent, false);
+  } catch (err) {
+    chatMessages = chatMessages.filter(msg => msg.id !== local.id);
+    renderChat();
+    if (!input.value) input.value = text;
+    setChatStatus(I18N[currentLang].chatError, true);
+  } finally {
+    chatSending = false;
+    if (sendBtn) sendBtn.disabled = false;
+  }
+}
+
 // ===== init =====
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
@@ -1028,8 +1194,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const voicePlay = $("voicePlay");
   if (voicePlay) voicePlay.addEventListener("click", speakScript);
 
+  const chatTrigger = $("chatTrigger");
+  if (chatTrigger) chatTrigger.addEventListener("click", () => setChatOpen($("chatPanel").hidden));
+
+  const chatForm = $("chatForm");
+  if (chatForm) chatForm.addEventListener("submit", (event) => { event.preventDefault(); sendChat(); });
+
+  const chatInput = $("chatInput");
+  if (chatInput) chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendChat(); }
+  });
+
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !stopped) fetchOrder();
+    if (!document.hidden && chatTimer) fetchChat();
   });
 
   if (!orderId) { showInvalidLink(); return; }

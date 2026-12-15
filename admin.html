@@ -81,6 +81,18 @@
       <div id="analysisBody" hidden></div>
     </div>
 
+    <div class="dash-card" id="chatAdminCard">
+      <h2 class="dash-h2">شات العميل</h2>
+      <p class="dash-lede">رسايل العميل من لوحته بتيجي على الإيميل، وبترد عليه من هنا. الرد بيظهر عنده لوحده في نفس الصفحة.</p>
+      <div class="dash-chat-list" id="dChatList"></div>
+      <p class="dash-empty" id="dChatEmpty" hidden>لسه مفيش رسايل من العميل.</p>
+      <form id="dChatForm" class="dash-chat-form">
+        <textarea id="dChatInput" rows="2" maxlength="1000" placeholder="اكتب ردك للعميل..."></textarea>
+        <button type="submit" class="dash-btn dash-btn-primary" id="dChatSend">إرسال</button>
+      </form>
+      <p class="dash-lede" id="dChatStatus"></p>
+    </div>
+
     <div class="dash-card" id="deliverCard">
       <h2 class="dash-h2">تسليم التحليل والفويس للعميل</h2>
       <p class="dash-lede">الصق التحليل بصيغة JSON، وارفع ملف الفويس (wav أو mp3)، والنص اللي اتقال. أول ما تحفظ، العميل بيشوفهم في لوحة تحليله على طول.</p>

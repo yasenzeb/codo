@@ -80,3 +80,18 @@ body{background:var(--dash-bg);color:var(--dash-fg);font-family:var(--dash-font)
   .dash-table td:nth-child(5),.dash-table td:nth-child(6){flex:0 0 auto}
   .dash-table tbody tr:last-child{border-bottom:0}
 }
+
+/* ---------------------------------------------------------------- order chat (admin) */
+.dash-chat-list{display:flex;flex-direction:column;gap:10px;margin-top:18px;max-height:360px;overflow-y:auto}
+.dash-chat-list:empty{display:none}
+.dash-chat-msg{display:flex;flex-direction:column;gap:3px;max-width:82%}
+.dash-chat-msg.from-customer{margin-right:auto;align-items:flex-start}
+.dash-chat-msg.from-codo{margin-left:auto;align-items:flex-end}
+.dash-chat-msg p{margin:0;padding:9px 13px;border-radius:16px;font-size:13.5px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.dash-chat-msg.from-customer p{background:#f1f3f1;border:1px solid var(--dash-line);border-start-start-radius:6px}
+.dash-chat-msg.from-codo p{background:var(--dash-fg);color:#fff;border-start-end-radius:6px}
+.dash-chat-msg span{font-size:11px;color:var(--dash-soft);padding-inline:6px}
+.dash-chat-form{display:flex;gap:10px;align-items:flex-end;margin-top:14px}
+.dash-chat-form textarea{flex:1 1 auto;min-width:0;padding:11px 14px;border-radius:14px;border:1px solid var(--dash-line);background:#fbfcfb;font:inherit;font-size:14px;line-height:1.7;resize:vertical;outline:none}
+.dash-chat-form textarea:focus{border-color:var(--dash-accent);background:#fff}
+.dash-chat-form .dash-btn{flex:0 0 auto}

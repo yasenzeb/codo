@@ -649,3 +649,65 @@ html[lang="ar"] .info-brief{line-height:2}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
+
+/* ---------------------------------------------------------------- order chat */
+/* The small chat under the voice card. Same card, buttons and tokens as the rest of
+   the page; the bubbles only add what a conversation needs. */
+.chat-card-content{padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.chat-trigger{width:100%;justify-content:center;gap:10px}
+.chat-trigger svg{flex:0 0 auto;opacity:.9}
+.chat-trigger[aria-expanded="true"]{background:var(--secondary)}
+.chat-panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+
+.chat-list{
+  display:flex;flex-direction:column;gap:10px;
+  max-height:min(48vh,360px);overflow-y:auto;overscroll-behavior:contain;
+  padding:2px;
+}
+.chat-list:empty{display:none}
+
+.chat-msg{display:flex;flex-direction:column;gap:3px;max-width:86%;min-width:0}
+.chat-msg.mine{margin-left:auto;align-items:flex-end}
+.chat-msg.theirs{margin-right:auto;align-items:flex-start}
+.chat-bubble{
+  margin:0;padding:9px 13px;border-radius:16px;
+  font-size:14.5px;line-height:1.8;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.chat-msg.mine .chat-bubble{
+  background:rgb(var(--primary));color:rgb(var(--primary-foreground));
+  border-start-end-radius:6px;
+}
+.chat-msg.theirs .chat-bubble{
+  background:var(--secondary);color:rgb(var(--foreground));
+  border:1px solid var(--border);border-start-start-radius:6px;
+}
+.chat-msg.pending .chat-bubble{opacity:.6}
+.chat-meta{font-size:11px;color:rgb(var(--muted-foreground));padding-inline:6px}
+
+.chat-empty{
+  margin:0;padding:14px 16px;border-radius:var(--radius);
+  border:1px dashed var(--border-strong);
+  font-size:13.5px;line-height:1.95;color:rgb(var(--muted-foreground));
+  text-align:center;
+}
+
+.chat-form{display:flex;gap:8px;align-items:flex-end}
+.chat-input{
+  flex:1 1 auto;min-width:0;min-height:44px;max-height:132px;
+  padding:11px 16px;border-radius:22px;
+  border:1px solid var(--border-strong);background:var(--input);
+  color:rgb(var(--foreground));font-family:inherit;font-size:14.5px;line-height:1.6;
+  resize:none;
+}
+.chat-input::placeholder{color:rgb(var(--muted-foreground))}
+.chat-input:focus{outline:none;border-color:rgb(var(--sage) / .55);box-shadow:0 0 0 3px var(--ring)}
+.chat-send{flex:0 0 auto;height:44px;padding-inline:18px}
+.chat-send[disabled]{opacity:.55;cursor:default}
+
+.chat-status{margin:0;min-height:1.1em;font-size:12.5px;line-height:1.7;color:rgb(var(--muted-foreground))}
+.chat-status.is-error{color:rgb(var(--danger))}
+
+@media (min-width:720px){
+  .chat-trigger{width:auto;align-self:flex-start}
+}
