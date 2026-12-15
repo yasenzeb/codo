@@ -197,3 +197,32 @@ a.notch-language{display:none !important}
   #identity .brand-question-word{font-size:clamp(26px,7.6vw,40px)}
   #identity .brand-name-row{grid-template-columns:clamp(40px,12vw,64px) minmax(0,1fr);gap:14px}
 }
+
+/* the section's original scroll choreography still runs in the chunk; these
+   !important floors keep every element in the legible static state above
+   whatever inline style it writes. Scoped to #identity only. */
+#identity.brand-story-sequence{background-color:#fafafa!important;height:auto!important}
+#identity .brand-story-stage.wahba-brand-intro{background:#fafafa!important;position:relative!important;height:auto!important;overflow:visible!important}
+#identity [data-intro-reveal],
+#identity [data-intro-copy]{opacity:1!important;transform:none!important}
+#identity .brand-shared-icon,
+#identity .brand-icon-morph,
+#identity .brand-question-mover,
+#identity .brand-icon-original,
+#identity .brand-letter-face{transform:none!important}
+#identity .brand-shared-icon{opacity:1!important}
+#identity .brand-icon-original{opacity:1!important}
+#identity .brand-letter-face{opacity:0!important}
+#identity .brand-capability-copy,
+#identity .brand-name-definition,
+#identity .brand-name-row,
+#identity .brand-last-letter,
+#identity .brand-question-word{opacity:1!important}
+#identity .brand-name-definition h3{color:#1d1d1f!important;text-shadow:none!important}
+#identity .brand-name-definition p{color:#656569!important}
+#identity .brand-question-word{color:#1d1d1f!important}
+#identity .brand-question-base{opacity:1!important;clip-path:none!important}
+#identity .brand-question-prefix{opacity:1!important;width:auto!important}
+#identity .brand-capabilities-row,
+#identity .brand-name-panel,
+#identity .brand-questions-panel{position:relative!important;inset:auto!important;transform:none!important;visibility:visible!important;opacity:1!important}
