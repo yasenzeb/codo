@@ -1,0 +1,886 @@
+/* codo — homepage additions: pricing, header labels, WhatsApp, footer menu, templates page.
+   Only fonts already loaded by the site are used: thmanyahSans and thmanyahDisplay. */
+
+.codo-pricing,
+.codo-tpl,
+.codo-pos-line,
+.codo-fab,
+.codo-foot-nav {
+  font-family: thmanyahSans, var(--font-thmanyah-sans), system-ui, "Segoe UI", Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- client-language line under the hero CTA ---------- */
+.codo-pos-line {
+  margin: 0 auto;
+  padding: 18px 24px 0;
+  max-width: 1100px;
+  text-align: center;
+  color: #e9e8e6;
+  font-size: 17px;
+  line-height: 1.7;
+  letter-spacing: 0;
+}
+.codo-pos-line b {
+  font-weight: 700;
+  color: #fff;
+}
+.codo-pos-line span {
+  display: block;
+}
+
+/* ---------- pricing ---------- */
+.codo-pricing {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(56px, 8vw, 104px) 20px clamp(64px, 9vw, 120px);
+  color: #ececea;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(182, 198, 188, .07), transparent 62%),
+    linear-gradient(180deg, #08080a 0%, #0a0a0c 60%, #08080a 100%);
+}
+.codo-pricing-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.codo-pricing-head {
+  text-align: center;
+  margin: 0 auto clamp(26px, 4vw, 40px);
+  max-width: 760px;
+}
+.codo-eyebrow {
+  margin: 0 0 10px;
+  font-size: 14px;
+  letter-spacing: .04em;
+  color: #b6c6bc;
+}
+.codo-pricing-head h2 {
+  margin: 0;
+  font-family: thmanyahDisplay, var(--font-thmanyah-display), Georgia, serif;
+  font-weight: 700;
+  font-size: clamp(28px, 4.2vw, 46px);
+  line-height: 1.25;
+  color: #f4f3f1;
+}
+.codo-pricing-head p.codo-sub {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.7;
+  color: rgba(236, 236, 234, .68);
+}
+
+/* the folder that opens the price list, built from the site's own folder markup */
+.codo-folder-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto clamp(22px, 4vw, 34px);
+}
+.codo-folder-wrap .gf-root {
+  cursor: pointer;
+}
+.codo-folder-wrap .gf-sheet-name {
+  font-family: thmanyahSans, var(--font-thmanyah-sans), system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+}
+.codo-folder-wrap .gf-sheet-meta {
+  font-family: thmanyahSans, var(--font-thmanyah-sans), system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.codo-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.codo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 26px 24px 24px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .018) 58%, rgba(255, 255, 255, .01));
+  box-shadow: 0 22px 60px rgba(0, 0, 0, .35);
+}
+.codo-card[data-featured="true"] {
+  border-color: rgba(182, 198, 188, .5);
+  box-shadow: 0 22px 70px rgba(182, 198, 188, .12);
+}
+.codo-card-badge {
+  position: absolute;
+  top: -12px;
+  inset-inline-start: 22px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0a0f0c;
+  background: #b6c6bc;
+}
+.codo-card h3 {
+  margin: 0;
+  font-size: clamp(20px, 2.4vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+  color: #f6f5f3;
+}
+.codo-card .codo-who {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(236, 236, 234, .66);
+}
+.codo-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.codo-price .codo-amount {
+  font-size: clamp(32px, 4vw, 40px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.01em;
+  color: #fff;
+}
+.codo-price .codo-currency {
+  font-size: 17px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .82);
+}
+.codo-monthly {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #b6c6bc;
+}
+.codo-monthly strong {
+  font-weight: 700;
+}
+.codo-total {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: rgba(236, 236, 234, .62);
+}
+.codo-card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.codo-card li {
+  position: relative;
+  padding-inline-start: 18px;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: rgba(244, 243, 241, .92);
+}
+.codo-card li:before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 2px;
+  top: .62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b6c6bc;
+}
+.codo-line {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(236, 236, 234, .78);
+}
+.codo-line b {
+  color: #f4f3f1;
+  font-weight: 700;
+}
+.codo-line.codo-out {
+  color: rgba(236, 236, 234, .58);
+}
+.codo-example {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(236, 236, 234, .72);
+}
+.codo-example a {
+  color: #b6c6bc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.codo-card-cta {
+  margin-top: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .06);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.codo-card-cta:hover {
+  background: #b6c6bc;
+  border-color: #b6c6bc;
+  color: #0a0f0c;
+}
+.codo-card[data-featured="true"] .codo-card-cta {
+  background: #b6c6bc;
+  border-color: #b6c6bc;
+  color: #0a0f0c;
+}
+.codo-card[data-featured="true"] .codo-card-cta:hover {
+  background: #cddad1;
+}
+.codo-card[data-highlight="true"] {
+  outline: 2px solid #b6c6bc;
+  outline-offset: 3px;
+}
+
+/* chooser */
+.codo-chooser {
+  margin: clamp(26px, 4vw, 40px) 0 0;
+  padding: 22px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .035);
+}
+.codo-chooser h3 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #f4f3f1;
+}
+.codo-chooser p.codo-chooser-sub {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(236, 236, 234, .64);
+}
+.codo-q {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, .07);
+}
+.codo-q:first-of-type {
+  border-top: 0;
+}
+.codo-q > span {
+  font-size: 15.5px;
+  color: rgba(244, 243, 241, .92);
+}
+.codo-q .codo-opts {
+  display: flex;
+  gap: 8px;
+}
+.codo-q button {
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: transparent;
+  color: rgba(244, 243, 241, .88);
+  cursor: pointer;
+}
+.codo-q button[aria-pressed="true"] {
+  background: #b6c6bc;
+  border-color: #b6c6bc;
+  color: #0a0f0c;
+  font-weight: 700;
+}
+.codo-chooser-result {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #f4f3f1;
+  min-height: 26px;
+}
+.codo-chooser-result b {
+  color: #b6c6bc;
+}
+
+/* closing note + WhatsApp */
+.codo-pricing-foot {
+  margin: clamp(26px, 4vw, 38px) auto 0;
+  max-width: 760px;
+  text-align: center;
+}
+.codo-pricing-foot p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.7;
+  color: rgba(236, 236, 234, .8);
+}
+.codo-wa-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 13px 24px;
+  border-radius: 999px;
+  background: #22b866;
+  color: #04160c;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 14px 34px rgba(34, 184, 102, .26);
+}
+.codo-wa-btn svg {
+  width: 20px;
+  height: 20px;
+}
+.codo-wa-btn:hover {
+  background: #29cd73;
+}
+.codo-fb-line {
+  margin: 18px auto 0;
+  max-width: 620px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgba(236, 236, 234, .56);
+}
+
+/* ---------- header labels + WhatsApp ---------- */
+.desktop-navigation {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: 6px;
+}
+.desktop-navigation .notch-app {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  overflow: visible;
+  text-decoration: none;
+}
+.desktop-navigation .notch-app .notch-app-tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+.desktop-navigation .notch-app .notch-app-label {
+  display: block;
+  font-family: thmanyahSans, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #dcdbd8;
+  white-space: nowrap;
+}
+.desktop-navigation .notch-app:hover .notch-app-label,
+.desktop-navigation .notch-app[aria-current="location"] .notch-app-label {
+  color: #fff;
+}
+.desktop-navigation .notch-app .notch-tooltip {
+  display: none;
+}
+.codo-header-wa {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #dcdbd8;
+  font-family: thmanyahSans, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.codo-header-wa span.codo-header-wa-tile {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #22b866;
+}
+.codo-header-wa svg {
+  width: 18px;
+  height: 18px;
+  fill: #04160c;
+}
+.codo-header-wa:hover {
+  color: #fff;
+}
+
+/* ---------- fixed WhatsApp button ---------- */
+.codo-fab {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: 18px;
+  bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 18px 12px 16px;
+  border-radius: 999px;
+  background: #22b866;
+  color: #04160c;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 255, 255, .12) inset;
+  transition: transform .2s ease, background .2s ease;
+}
+.codo-fab:hover {
+  background: #29cd73;
+  transform: translateY(-2px);
+}
+.codo-fab svg {
+  width: 22px;
+  height: 22px;
+  fill: #04160c;
+}
+
+/* ---------- footer menu ---------- */
+footer.site-copyright {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 26px;
+  padding: 26px 20px 30px;
+}
+.codo-foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.codo-foot-nav a {
+  font-size: 14px;
+  color: rgba(236, 236, 234, .74);
+  text-decoration: none;
+}
+.codo-foot-nav a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.codo-foot-nav a.codo-foot-wa {
+  color: #29cd73;
+}
+.site-credit {
+  display: none !important;
+}
+
+/* ---------- templates page ---------- */
+.codo-tpl {
+  padding: clamp(84px, 10vw, 120px) 20px 90px;
+  color: #ececea;
+  background:
+    radial-gradient(120% 50% at 50% 0%, rgba(182, 198, 188, .08), transparent 60%),
+    #08080a;
+  min-height: 100vh;
+}
+.codo-tpl-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.codo-tpl-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+.codo-tpl-top a.codo-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: rgba(236, 236, 234, .8);
+  text-decoration: none;
+}
+.codo-tpl-top a.codo-back:hover {
+  color: #fff;
+}
+.codo-tpl h1 {
+  margin: 0 0 12px;
+  font-family: thmanyahDisplay, var(--font-thmanyah-display), Georgia, serif;
+  font-size: clamp(28px, 4.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.codo-tpl-lead {
+  margin: 0 0 34px;
+  max-width: 720px;
+  font-size: 17px;
+  line-height: 1.8;
+  color: rgba(236, 236, 234, .7);
+}
+.codo-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.codo-tpl-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .015));
+  text-decoration: none;
+  color: inherit;
+}
+.codo-tpl-shot {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #111;
+}
+.codo-tpl-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+.codo-tpl-card:hover .codo-tpl-shot img {
+  transform: scale(1.04);
+}
+.codo-tpl-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 18px;
+}
+.codo-tpl-body h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #f6f5f3;
+}
+.codo-tpl-body p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: rgba(236, 236, 234, .64);
+}
+.codo-tpl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.codo-tpl-actions a,
+.codo-tpl-actions button {
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, .2);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.codo-tpl-actions a.codo-tpl-order {
+  background: #b6c6bc;
+  border-color: #b6c6bc;
+  color: #0a0f0c;
+}
+.codo-tpl-actions a:hover {
+  filter: brightness(1.06);
+}
+.codo-tpl-note {
+  margin: 26px 0 0;
+  padding: 18px 20px;
+  border-radius: 18px;
+  border: 1px dashed rgba(255, 255, 255, .18);
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgba(236, 236, 234, .66);
+}
+.codo-tpl-foot {
+  margin-top: 34px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1023px) {
+  .codo-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .codo-tpl-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  /* the long brand sequence is eight screens of decoration on a phone: it goes away there. */
+  #identity.brand-story-sequence {
+    display: none !important;
+  }
+  .codo-pos-line {
+    padding: 14px 18px 0;
+    font-size: 15.5px;
+    line-height: 1.6;
+  }
+  .codo-pricing {
+    padding: 44px 16px 96px;
+  }
+  .codo-pricing-head h2 {
+    font-size: 26px;
+  }
+  .codo-card {
+    padding: 22px 18px 20px;
+    border-radius: 20px;
+  }
+  .codo-chooser {
+    padding: 18px 16px;
+  }
+  .codo-q {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .codo-tpl {
+    padding: 76px 16px 90px;
+  }
+  .codo-tpl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .codo-fab {
+    inset-inline-end: 14px;
+    bottom: 14px;
+    padding: 11px 15px;
+    font-size: 14px;
+  }
+  .site-header .header-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 4px;
+    column-gap: 8px;
+    height: auto;
+    padding: 8px 10px 9px;
+  }
+  .site-header .brand {
+    order: 1;
+    margin-inline-end: auto;
+  }
+  .site-header .brand > span:last-child {
+    display: none;
+  }
+  .codo-header-wa {
+    order: 2;
+  }
+  .site-header .notch-order-cta {
+    order: 2;
+    margin: 0;
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .desktop-navigation {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 10px;
+    margin: 0;
+  }
+  .desktop-navigation .notch-app {
+    padding: 0;
+  }
+  .desktop-navigation .notch-app .notch-app-tile {
+    width: 28px;
+    height: 28px;
+  }
+  .desktop-navigation .notch-app .notch-app-label {
+    font-size: 10.5px;
+  }
+  .codo-header-wa span.codo-header-wa-tile {
+    width: 28px;
+    height: 28px;
+  }
+  .codo-header-wa .codo-header-wa-label {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .desktop-navigation {
+    gap: 6px;
+  }
+  .desktop-navigation .notch-app .notch-app-label {
+    font-size: 10px;
+  }
+  .desktop-navigation .notch-app .notch-app-tile {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codo-tpl-shot img,
+  .codo-card-cta,
+  .codo-fab {
+    transition: none;
+  }
+}
+
+/* ---------- the tools folder, now at the end of the page ---------- */
+.codo-tools-end {
+  padding: clamp(40px, 6vw, 72px) 20px clamp(30px, 4vw, 48px);
+  text-align: center;
+  color: #ececea;
+}
+.codo-tools-end-head {
+  margin: 0 auto 20px;
+  max-width: 620px;
+  font-family: thmanyahSans, var(--font-thmanyah-sans), system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  color: rgba(236, 236, 234, .62);
+}
+.codo-tools-end-inner {
+  display: flex;
+  justify-content: center;
+}
+.codo-tools-end .hero-technology-slot {
+  max-width: 420px;
+  width: 100%;
+}
+
+/* the folder labels speak the site's own Arabic face, not a Latin fallback */
+.hero-folder-row :is(.gf-title, .gf-meta, .gf-sheet-name, .gf-sheet-meta),
+.codo-folder-wrap :is(.gf-title, .gf-meta, .gf-sheet-name, .gf-sheet-meta) {
+  font-family: thmanyahSans, var(--font-thmanyah-sans), system-ui, sans-serif !important;
+  letter-spacing: 0 !important;
+}
+
+/* the pricing folder holds four sheets; the spread is CSS, so it works without the framework */
+.codo-folder-wrap .gf-sheet {
+  left: 34px;
+  top: 92px;
+  width: 272px;
+  height: 176px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  transform: translate3d(0, calc(var(--sheet-i, 0) * -7px), 0) rotate(calc((var(--sheet-i, 0) - 1.5) * 1.1deg));
+  transition: transform .5s var(--gf-ease, cubic-bezier(.2, .8, .2, 1)), box-shadow .3s ease;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f1ef 100%);
+  color: #141416;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .28);
+}
+.codo-folder-wrap .gf-root[data-open] .gf-sheet {
+  transform: translate3d(0, calc(-30px - var(--sheet-i, 0) * 30px), 0) rotate(calc((var(--sheet-i, 0) - 1.5) * 2.4deg));
+}
+.codo-folder-wrap .gf-sheet:hover {
+  box-shadow: 0 16px 34px rgba(0, 0, 0, .34);
+}
+.codo-folder-wrap .gf-sheet-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.codo-folder-wrap .gf-sheet-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #141416;
+  line-height: 1.4;
+}
+.codo-folder-wrap .gf-sheet-meta {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(20, 20, 22, .6);
+  line-height: 1.4;
+}
+
+/* the contact panel must sit above the question that fades out over it */
+.contact-panel {
+  position: relative;
+  z-index: 3;
+}
+.why-wait-question {
+  pointer-events: none !important;
+}
+
+.codo-once {
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(236, 236, 234, .62);
+}
+.codo-currency-note {
+  margin: 14px 0 0;
+  text-align: center;
+  font-size: 14px;
+  color: rgba(236, 236, 234, .5);
+}
+
+/* the tools folder left the row, so the work folders spread across the same width */
+.hero-folder-row:not(:has(.hero-technology-slot)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  justify-items: center;
+}
+@media (max-width: 900px) {
+  .hero-folder-row:not(:has(.hero-technology-slot)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 600px) {
+  .hero-folder-row:not(:has(.hero-technology-slot)) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+.codo-folder-wrap .gf-sheet-head {
+  direction: rtl;
+  text-align: right;
+  width: 100%;
+}
+.codo-folder-wrap .gf-sheet {
+  border: 1px solid rgba(0, 0, 0, .06);
+}
+@media (max-width: 767px) {
+  /* the price list itself is the content on a phone; the folder stays as a small sign */
+  .codo-folder-wrap .gf-root {
+    transform: scale(.74);
+    transform-origin: top center;
+    margin-bottom: -84px;
+  }
+}
