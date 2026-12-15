@@ -1064,6 +1064,8 @@ def parse_order_payload(data):
         "project_description": project_description,
         "brief_audio": None,
         "budget_range": clean(data.get("budget_range"), 80),
+        # Which template card the customer came from, when he came from one.
+        "template": clean(data.get("template"), 40),
         "target_audience": clean(data.get("target_audience"), 200),
         "competitors": clean(data.get("competitors"), 500),
         "preferred_colors": clean(data.get("preferred_colors"), 120),
