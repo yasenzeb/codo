@@ -30,6 +30,23 @@ const I18N = {
     lblBizPhone: "Phone Number",
     errPhone: "Please enter a valid Egyptian phone number (e.g. 01012345678)",
     lblBizEmail: "Email",
+    hintEmail: "We send a small confirmation code to it, and it is your key to your orders later.",
+    errEmail: "Write a valid email: we need it to send your code and to find your order again.",
+    verifyTitle: "One last step: confirm your email",
+    verifyIntro: "We sent a 6-digit code to {{email}}. Type it here so we know the email is yours.",
+    verifyPlaceholder: "6 digits",
+    verifyConfirm: "Confirm",
+    verifyChecking: "Checking...",
+    verifyOk: "Confirmed. Your email is verified and your orders are linked to this device.",
+    verifyWrong: "That code is not right. Check it and try again.",
+    verifyExpired: "The code has expired. Ask for a new one.",
+    verifyTooMany: "Too many wrong tries. Ask for a new code.",
+    verifyNoCode: "There is no code waiting. Ask for a new one.",
+    verifyResend: "Send me another code",
+    verifyResendIn: "Another code in {{s}}s",
+    verifyResent: "A new code is on its way.",
+    verifyMailFailed: "The code did not go out. Try the button again.",
+    verifyBadCode: "Type the 6 digits from the email.",
     lblSocials: "Your social accounts",
     submitForm: "Send my request",
     trackOrder: "Track My Current Order",
@@ -99,6 +116,23 @@ const I18N = {
     lblBizPhone: "رقم الموبايل",
     errPhone: "اكتب رقم موبايل مصري صح، زي 01012345678",
     lblBizEmail: "الإيميل",
+    hintEmail: "هنبعت عليه كود تأكيد صغير، وبيبقى ده مفتاحك لطلباتك بعدين.",
+    errEmail: "اكتب إيميل صح، محتاجينه عشان نبعتلك كود التأكيد ونرجّعلك طلبك في أي وقت.",
+    verifyTitle: "فاضل خطوة: أكّد إيميلك",
+    verifyIntro: "بعتنالك كود ٦ أرقام على {{email}}. اكتبه هنا عشان نتأكد إن الإيميل بتاعك.",
+    verifyPlaceholder: "٦ أرقام",
+    verifyConfirm: "تأكيد",
+    verifyChecking: "بيتأكد...",
+    verifyOk: "اتأكد. الإيميل بقى موثّق وطلباتك مربوطة بالجهاز ده.",
+    verifyWrong: "الكود مش مظبوط. راجعه وجرّب تاني.",
+    verifyExpired: "الكود انتهت صلاحيته. اطلب واحد جديد.",
+    verifyTooMany: "محاولات غلط كتير. اطلب كود جديد.",
+    verifyNoCode: "مفيش كود مستني. اطلب واحد جديد.",
+    verifyResend: "ابعتلي كود تاني",
+    verifyResendIn: "كود تاني بعد {{s}} ثانية",
+    verifyResent: "الكود الجديد في السكة.",
+    verifyMailFailed: "الكود ما اتبعتش. جرّب الزرار تاني.",
+    verifyBadCode: "اكتب الـ٦ أرقام اللي في الإيميل.",
     lblSocials: "حساباتك على السوشيال",
     submitForm: "ابعت الطلب",
     trackOrder: "تابع طلبي الحالي",
@@ -747,7 +781,19 @@ businessForm.addEventListener("submit", async (e) => {
   }
 
   if (phoneError) phoneError.hidden = true;
-  
+
+  // The email is required now: it carries the code and it is how the order is found again.
+  const emailEl = document.getElementById("bizEmail");
+  const emailVal = String((emailEl && emailEl.value) || "").trim();
+  const emailErr = document.getElementById("emailError");
+  const emailOk = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailVal);
+  if (!emailOk) {
+    if (emailErr) emailErr.hidden = false;
+    if (emailEl) emailEl.focus();
+    return;
+  }
+  if (emailErr) emailErr.hidden = true;
+
   // Disable submit button
   const submitBtn = document.getElementById("formSubmitBtn");
   submitBtn.disabled = true;
@@ -802,7 +848,7 @@ businessForm.addEventListener("submit", async (e) => {
 // Never leave the customer on a dead button: hand them WhatsApp with their answers filled in.
 // Confirmation screen: good news first, then what each code is for, then how we come back
 // to him. The link is the only way back to the order, so it stays on the page.
-function showOrderSaved(orderId, url, pickupCode, briefOk) {
+function showOrderSaved(orderId, url, pickupCode, briefOk, verify) {
   const absolute = new URL(url, window.location.origin).href;
   const formView = document.getElementById("view-form");
   const inner = formView ? (formView.querySelector(".quiz-inner") || formView) : null;
@@ -851,6 +897,137 @@ function showOrderSaved(orderId, url, pickupCode, briefOk) {
   }
   wrap.appendChild(codes);
 
+  // ---- confirm the email with the 6-digit code
+  const emailShown = String((document.getElementById("bizEmail") || {}).value || "").trim();
+  const verifyBox = make("div", "confirm-verify");
+  const verifyTitle = make("p", "confirm-verify-title", I18N[state.lang].verifyTitle);
+  verifyBox.appendChild(verifyTitle);
+  const verifyIntro = make("p", "confirm-verify-intro",
+    I18N[state.lang].verifyIntro.replace("{{email}}", emailShown || "—"));
+  verifyBox.appendChild(verifyIntro);
+
+  const verifyRow = make("div", "confirm-verify-row");
+  const codeInput = document.createElement("input");
+  codeInput.type = "text";
+  codeInput.inputMode = "numeric";
+  codeInput.autocomplete = "one-time-code";
+  codeInput.maxLength = 6;
+  codeInput.dir = "ltr";
+  codeInput.className = "input confirm-verify-input";
+  codeInput.placeholder = I18N[state.lang].verifyPlaceholder;
+  codeInput.setAttribute("aria-label", I18N[state.lang].verifyPlaceholder);
+  codeInput.addEventListener("input", () => {
+    codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
+  });
+  verifyRow.appendChild(codeInput);
+
+  const confirmBtn = make("button", "btn btn-primary btn-sm", I18N[state.lang].verifyConfirm);
+  confirmBtn.type = "button";
+  verifyRow.appendChild(confirmBtn);
+
+  const resendBtn = make("button", "btn btn-ghost btn-sm", I18N[state.lang].verifyResend);
+  resendBtn.type = "button";
+  verifyRow.appendChild(resendBtn);
+  verifyBox.appendChild(verifyRow);
+
+  const verifyMsg = make("p", "confirm-verify-msg", "");
+  verifyBox.appendChild(verifyMsg);
+
+  let resendTimer = null;
+  const startResendClock = (seconds) => {
+    if (resendTimer) { clearInterval(resendTimer); resendTimer = null; }
+    let left = Math.max(0, Math.round(seconds || 0));
+    const tick = () => {
+      if (left <= 0) {
+        clearInterval(resendTimer);
+        resendTimer = null;
+        resendBtn.disabled = false;
+        resendBtn.textContent = I18N[state.lang].verifyResend;
+        return;
+      }
+      resendBtn.disabled = true;
+      resendBtn.textContent = I18N[state.lang].verifyResendIn.replace("{{s}}", String(left));
+      left -= 1;
+    };
+    tick();
+    if (left >= 0) resendTimer = setInterval(tick, 1000);
+  };
+
+  const verifyCall = async (path, body) => {
+    const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/${path}`, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+    let data = null;
+    try { data = await res.json(); } catch (err) {}
+    return { ok: res.ok, status: res.status, data: data || {} };
+  };
+
+  confirmBtn.addEventListener("click", async () => {
+    const dict = I18N[state.lang];
+    const code = codeInput.value.replace(/\D/g, "");
+    if (code.length !== 6) {
+      verifyMsg.textContent = dict.verifyBadCode;
+      verifyMsg.classList.add("is-error");
+      codeInput.focus();
+      return;
+    }
+    confirmBtn.disabled = true;
+    verifyMsg.classList.remove("is-error");
+    verifyMsg.textContent = dict.verifyChecking;
+    const out = await verifyCall("verify", { code });
+    confirmBtn.disabled = false;
+    if (out.ok && out.data.verified) {
+      verifyMsg.classList.remove("is-error");
+      verifyMsg.textContent = dict.verifyOk;
+      codeInput.disabled = true;
+      confirmBtn.hidden = true;
+      resendBtn.hidden = true;
+      if (resendTimer) { clearInterval(resendTimer); resendTimer = null; }
+      return;
+    }
+    const reason = out.data.error || "";
+    verifyMsg.classList.add("is-error");
+    verifyMsg.textContent =
+      reason === "wrong" ? dict.verifyWrong :
+      reason === "expired" ? dict.verifyExpired :
+      reason === "too_many" ? dict.verifyTooMany :
+      reason === "no_code" ? dict.verifyNoCode :
+      reason === "bad_code" ? dict.verifyBadCode :
+      dict.verifyWrong;
+  });
+
+  resendBtn.addEventListener("click", async () => {
+    const dict = I18N[state.lang];
+    resendBtn.disabled = true;
+    verifyMsg.classList.remove("is-error");
+    const out = await verifyCall("verify/send", {});
+    if (out.ok && out.data.sent) {
+      verifyMsg.textContent = dict.verifyResent;
+      startResendClock(out.data.retry_after || 60);
+      return;
+    }
+    if (out.status === 429) {
+      startResendClock((out.data && out.data.retry_after) || 60);
+      verifyMsg.textContent = dict.verifyResent;
+      return;
+    }
+    resendBtn.disabled = false;
+    verifyMsg.classList.add("is-error");
+    verifyMsg.textContent = dict.verifyMailFailed;
+  });
+
+  if (verify && verify.sent) {
+    startResendClock(verify.retry_after || 60);
+  } else {
+    verifyMsg.classList.add("is-error");
+    verifyMsg.textContent = I18N[state.lang].verifyMailFailed;
+    resendBtn.disabled = false;
+  }
+  wrap.appendChild(verifyBox);
+
   wrap.appendChild(make("p", "confirm-note", "هنراجع طلبك ونجهّز التحليل. أول ما يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + "."));
 
   if (briefOk === false) {
@@ -858,7 +1035,7 @@ function showOrderSaved(orderId, url, pickupCode, briefOk) {
   }
 
   const linkBox = make("div", "confirm-link");
-  linkBox.appendChild(make("p", "confirm-link-label", "لينك طلبك — احفظه، هو الطريقة الوحيدة اللي ترجع بيها لطلبك"));
+  linkBox.appendChild(make("p", "confirm-link-label", "لينك طلبك — احفظه، وتقدر كمان تلاقي كل طلباتك في صفحة طلباتي على الجهاز ده"));
   const linkInput = document.createElement("input");
   linkInput.type = "text";
   linkInput.readOnly = true;
@@ -966,7 +1143,7 @@ function runLoadingSteps(payload){
           localStorage.setItem("codo_order_url", url);
           localStorage.setItem("current_order_id", data.order_id);
           clearDraft();
-          showOrderSaved(data.order_id, url, data.pickup_code, briefOk);
+          showOrderSaved(data.order_id, url, data.pickup_code, briefOk, data.verify || null);
         } else {
           showOrderFallback(payload, data.error || "");
         }

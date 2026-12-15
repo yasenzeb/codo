@@ -32,7 +32,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-my-orders"
+APP_VERSION = "2026-12-15-email-code"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -50,6 +50,12 @@ SESSION_TTL = 12 * 3600
 CLIENT_COOKIE = "codo_client"
 CLIENT_TTL = 400 * 24 * 3600
 RECOVERY_TTL = 24 * 3600
+
+# The email code: six digits, ten minutes, five tries, one new code at a time per device.
+VERIFY_TTL = 10 * 60
+VERIFY_ATTEMPTS = 5
+VERIFY_RESEND_SECONDS = 60
+VERIFY_MAIL_SUBJECT = "كود تأكيد الإيميل — codo"
 
 
 # --------------------------------------------------------------------------- config
@@ -516,6 +522,120 @@ def read_recovery_token(token):
         return ""
 
 
+def _verify_key(client_id):
+    return "verify:%s" % client_id
+
+
+def _email_ok_key(email):
+    return "email_ok:%s" % (email or "").strip().lower()
+
+
+def _code_hash(code, email):
+    """The code is never stored raw: only this HMAC of it, keyed by the site secret."""
+    key = _session_key() or b"codo"
+    payload = "%s|%s" % ((email or "").strip().lower(), str(code or ""))
+    return hmac.new(key, payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def new_verification_code():
+    return "%06d" % secrets.randbelow(1000000)
+
+
+def email_is_verified(email):
+    email = (email or "").strip().lower()
+    if not email:
+        return False
+    try:
+        return bool(Store.get(_email_ok_key(email)))
+    except StoreNotConfigured:
+        return False
+
+
+def bind_email_orders_to_client(email, client_id):
+    """Give this device every order that was placed with that email."""
+    bound = 0
+    for order_id in email_order_ids(email):
+        if bind_order_to_client(order_id, client_id):
+            bound += 1
+        try:
+            _append_index(_client_index_key(client_id), order_id)
+        except Exception:
+            pass
+    return bound
+
+
+def send_code_email(email, code, order):
+    """The customer's code, from codo's own Gmail. Best effort: the order never waits on it."""
+    cfg = load_config()
+    if not (cfg["smtp_user"] and cfg["smtp_password"]):
+        return False
+    mail = EmailMessage()
+    mail["Subject"] = VERIFY_MAIL_SUBJECT
+    mail["From"] = cfg["smtp_user"]
+    mail["To"] = email
+    mail.set_content("\n".join([
+        "كود تأكيد إيميلك عند codo:",
+        "",
+        "    %s" % code,
+        "",
+        "الكود شغال ١٠ دقايق من دلوقتي.",
+        "اكتبه في صفحة الطلب أو في لوحة طلبك وهنعرف إن الإيميل بتاعك إنت.",
+        "",
+        "طلب: %s — %s" % (order.get("business_name", ""), order.get("id", "")),
+        "",
+        "لو مش إنت اللي عملت الطلب، اتجاهل الإيميل ده وخلاص.",
+        "",
+        "codo",
+    ]))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=6) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(mail)
+        return True
+    except Exception as exc:
+        app.logger.warning("code email failed: %s", type(exc).__name__)
+        return False
+
+
+def issue_verification_code(order, client_id):
+    """Mail a fresh code for this order's email to this device.
+
+    Returns (sent, retry_after_seconds, reason). A new code replaces the old one, so a
+    code that was mailed earlier can never be used after a resend.
+    """
+    email = (order.get("email") or "").strip().lower()
+    if not email:
+        return False, 0, "no_email"
+    if not client_id:
+        return False, 0, "no_device"
+    try:
+        record = Store.get(_verify_key(client_id)) or {}
+    except StoreNotConfigured:
+        return False, 0, "no_store"
+    wait = int(VERIFY_RESEND_SECONDS - (time.time() - float(record.get("sent_at") or 0)))
+    if wait > 0:
+        return False, wait, "wait"
+    if not rate_limit("code-mail", email, 3, 3600):
+        return False, 600, "email_limit"
+    if not rate_limit("code-ip", client_ip(), 10, 3600):
+        return False, 600, "ip_limit"
+
+    code = new_verification_code()
+    try:
+        Store.set(_verify_key(client_id), {
+            "email": email,
+            "hash": _code_hash(code, email),
+            "exp": int(time.time()) + VERIFY_TTL,
+            "attempts": 0,
+            "sent_at": time.time(),
+            "order_id": order.get("id", ""),
+        }, ttl=VERIFY_TTL + 600)
+    except Exception:
+        return False, 0, "no_store"
+    sent = send_code_email(email, code, order)
+    return sent, 0, ("sent" if sent else "mail_failed")
+
+
 ADMIN_KEY_HEADER = "X-Codo-Admin-Key"
 
 
@@ -659,9 +779,13 @@ def parse_order_payload(data):
     phone = clean(data.get("phone"), 20).replace(" ", "")
     if not EGYPT_PHONE.match(phone):
         return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
+    # The email is how the order is found again and how the customer proves it is theirs,
+    # so it is required now: a clear Arabic line instead of a silently anonymous order.
     email = clean(data.get("email"), 120)
-    if email and not EMAIL_RE.match(email):
-        return None, "Invalid email address"
+    if not email:
+        return None, "الإيميل مطلوب: عشان نقدر نرجّعلك طلبك في أي وقت، وتبعتلك كود تأكيد."
+    if not EMAIL_RE.match(email):
+        return None, "الإيميل شكله مش مظبوط. اكتبه صح زي name@domain.com"
 
     socials_in = data.get("socials") if isinstance(data.get("socials"), dict) else {}
     socials = {
@@ -907,6 +1031,10 @@ def submit_order():
     DB.save_order(order_id, order)
     remember_order(order_id, order)
 
+    # The code goes out with the order saved already: a mail problem can never cost the
+    # customer their order, and they can ask for another code from the dashboard.
+    code_sent, retry_after, code_reason = issue_verification_code(order, client_id)
+
     # The mail is the watcher's trigger. It never blocks the customer: any failure is
     # swallowed, the order stays, and the admin record says whether it went out.
     order["notified"] = send_order_email(order)
@@ -922,6 +1050,9 @@ def submit_order():
         "order_id": order_id,
         "pickup_code": pickup_code,
         "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, access_token),
+        "verify": {"sent": bool(code_sent),
+                   "retry_after": retry_after or (VERIFY_RESEND_SECONDS if code_sent else 0),
+                   "reason": code_reason},
     })
     # From now on this device is the customer: the same browser opens the order with no
     # link at all, and "my orders" lists what it placed.
@@ -972,6 +1103,7 @@ def customer_order_view(order):
     if not view.get("analysis"):
         view["analysis"] = None
     view["payment_status"] = order_payment_status(order)
+    view["email_verified"] = email_is_verified(order.get("email"))
     cost = str(order.get("cost") or "").strip()
     if cost and cost != UNQUOTED_COST:
         view["cost"] = cost
@@ -985,9 +1117,23 @@ def get_order(order_id):
     order = order_for_reader(order_id)
     if not order:
         return jsonify({"ok": False, "error": "Order not found"}), 404
-    if not is_admin():
-        order = customer_order_view(order)
-    return jsonify({"ok": True, "order": order})
+    if is_admin():
+        view = dict(order)
+        view["email_verified"] = email_is_verified(order.get("email"))
+        return jsonify({"ok": True, "order": view, "viewer": "admin"})
+    # The dashboard opens only for a confirmed email. Until then the customer gets just
+    # what the code screen needs, so nothing of the order is readable before verifying.
+    if not email_is_verified(order.get("email")):
+        return jsonify({"ok": True, "viewer": "customer", "order": {
+            "id": order.get("id", ""),
+            "business_name": order.get("business_name", ""),
+            "customer_name": order.get("customer_name", ""),
+            "email": order.get("email", ""),
+            "created_at": order.get("created_at", ""),
+            "status": order.get("status", ""),
+            "email_verified": False,
+        }})
+    return jsonify({"ok": True, "order": customer_order_view(order), "viewer": "customer"})
 
 
 # --------------------------------------------------------------------------- my orders
@@ -1095,6 +1241,88 @@ def my_recover():
     if ids:
         send_recovery_email(email, len(ids))
     return jsonify({"ok": True})
+
+
+# --------------------------------------------------------------------------- email code
+# Six digits to prove the email on the order is the customer's. The code lives in the
+# store only as an HMAC, tied to the device that asked for it and to that one email, and
+# it is replaced the moment a new one is mailed.
+@app.route("/api/order/<order_id>/verify/send", methods=["POST"])
+def order_verify_send(order_id):
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = order_for_reader(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    if email_is_verified(order.get("email")):
+        return jsonify({"ok": True, "verified": True, "sent": False})
+
+    client_id = current_client_id()
+    if not client_id:
+        return jsonify({"ok": False, "error": "no_device"}), 400
+    sent, retry_after, reason = issue_verification_code(order, client_id)
+    if reason in ("wait", "email_limit", "ip_limit"):
+        return jsonify({"ok": False, "error": reason, "retry_after": retry_after}), 429
+    if not sent:
+        return jsonify({"ok": False, "error": reason}), 502
+    return jsonify({"ok": True, "sent": True, "retry_after": VERIFY_RESEND_SECONDS})
+
+
+@app.route("/api/order/<order_id>/verify", methods=["POST"])
+def order_verify(order_id):
+    if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = order_for_reader(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+
+    email = (order.get("email") or "").strip().lower()
+    if email_is_verified(email):
+        return jsonify({"ok": True, "verified": True, "already": True})
+
+    client_id = current_client_id()
+    if not client_id:
+        return jsonify({"ok": False, "error": "no_device"}), 400
+    data = request.get_json(silent=True) or {}
+    code = re.sub(r"\D", "", str(data.get("code") or ""))[:6]
+    if len(code) != 6:
+        return jsonify({"ok": False, "error": "bad_code"}), 400
+
+    record = Store.get(_verify_key(client_id)) or {}
+    if not record:
+        return jsonify({"ok": False, "error": "no_code"}), 400
+    # A code only ever proves the email it was mailed for.
+    if record.get("email") != email:
+        return jsonify({"ok": False, "error": "wrong_email"}), 400
+    if int(record.get("exp") or 0) < time.time():
+        Store.delete(_verify_key(client_id))
+        return jsonify({"ok": False, "error": "expired"}), 400
+    if int(record.get("attempts") or 0) >= VERIFY_ATTEMPTS:
+        Store.delete(_verify_key(client_id))
+        return jsonify({"ok": False, "error": "too_many"}), 400
+    if not hmac.compare_digest(_code_hash(code, email), str(record.get("hash") or "")):
+        record["attempts"] = int(record.get("attempts") or 0) + 1
+        left = max(0, VERIFY_ATTEMPTS - record["attempts"])
+        try:
+            Store.set(_verify_key(client_id), record, ttl=VERIFY_TTL + 600)
+        except Exception:
+            pass
+        return jsonify({"ok": False, "error": "wrong", "attempts_left": left}), 400
+
+    Store.set(_email_ok_key(email), {
+        "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "client_id": client_id,
+        "order_id": order.get("id", ""),
+    })
+    Store.delete(_verify_key(client_id))
+    # Verified: this device gets every order placed with that email, and "my orders"
+    # opens them from now on with no link.
+    bound = bind_email_orders_to_client(email, client_id)
+    return jsonify({"ok": True, "verified": True, "orders": bound})
 
 
 # --------------------------------------------------------------------------- voice note
@@ -1513,7 +1741,9 @@ def admin_get_order(order_id):
     order = DB.get_order(order_id)
     if not order:
         return jsonify({"ok": False, "error": "Order not found"}), 404
-    return jsonify({"ok": True, "order": order})
+    view = dict(order)
+    view["email_verified"] = email_is_verified(order.get("email"))
+    return jsonify({"ok": True, "order": view})
 
 
 @app.route("/api/admin/orders/<order_id>/analysis", methods=["POST"])

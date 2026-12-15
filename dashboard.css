@@ -854,3 +854,12 @@ html[lang="ar"] .info-brief{line-height:2}
   .my-order-open{grid-column:auto}
 }
 .my-loading{font-size:13.5px;color:rgb(var(--muted-foreground));padding:8px 2px}
+
+/* ---------------------------------------------------------------- email gate */
+.verify-gate{max-width:560px;margin:8px auto 0}
+.verify-gate .card-content{padding:24px 22px 22px;display:flex;flex-direction:column;gap:12px}
+.verify-gate-eyebrow{margin:0}
+.verify-gate-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.verify-gate-input{width:150px;height:48px;text-align:center;letter-spacing:.32em;font-size:19px;font-weight:700;border-radius:14px}
+.verify-gate-resend{align-self:flex-start;padding-inline:0}
+.verify-gate-resend[disabled]{opacity:.6}

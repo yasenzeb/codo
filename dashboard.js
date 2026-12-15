@@ -9,6 +9,22 @@ const I18N = {
     backToHomeText: "Home",
     homeLabel: "Home",
     myOrdersLabel: "My orders",
+    vgBadge: "One step",
+    vgTitle: "Confirm your email",
+    vgIntro: "We sent a 6-digit code to {{email}}. Type it here to open your order. It is how we know the email is yours.",
+    verifyPlaceholder: "6 digits",
+    verifyConfirm: "Confirm",
+    verifyChecking: "Checking...",
+    verifyOk: "Confirmed. Opening your order...",
+    verifyWrong: "That code is not right. Check it and try again.",
+    verifyExpired: "The code has expired. Ask for a new one.",
+    verifyTooMany: "Too many wrong tries. Ask for a new code.",
+    verifyNoCode: "No code is waiting. Ask for a new one.",
+    verifyBadCode: "Type the 6 digits from the email.",
+    verifyResend: "Send me another code",
+    verifyResendIn: "Another code in {{s}}s",
+    verifyResent: "A new code is on its way.",
+    verifyMailFailed: "The code did not go out. Try the button again.",
     metricScoreOf: "{{n}} out of 100",
     metricGrowthOf: "{{n}}%",
     stepWherePending: "You are here: we have your order and it is in the queue. Next we prepare the analysis and send it to you on WhatsApp; there is nothing you need to do.",
@@ -130,6 +146,22 @@ const I18N = {
     backToHomeText: "الرئيسية",
     homeLabel: "الرئيسية",
     myOrdersLabel: "طلباتي",
+    vgBadge: "خطوة واحدة",
+    vgTitle: "أكد إيميلك",
+    vgIntro: "بعتنالك كود ٦ أرقام على {{email}}. اكتبه هنا وهيفتح لك طلبك، وبيه بنعرف إن الإيميل بتاعك.",
+    verifyPlaceholder: "٦ أرقام",
+    verifyConfirm: "تأكيد",
+    verifyChecking: "بيتأكد...",
+    verifyOk: "اتأكد. بنفتح طلبك...",
+    verifyWrong: "الكود مش مظبوط. راجعه وجرّب تاني.",
+    verifyExpired: "الكود انتهت صلاحيته. اطلب واحد جديد.",
+    verifyTooMany: "محاولات غلط كتير. اطلب كود جديد.",
+    verifyNoCode: "مفيش كود مستني. اطلب واحد جديد.",
+    verifyBadCode: "اكتب الـ٦ أرقام اللي في الإيميل.",
+    verifyResend: "ابعتلي كود تاني",
+    verifyResendIn: "كود تاني بعد {{s}} ثانية",
+    verifyResent: "الكود الجديد في السكة.",
+    verifyMailFailed: "الكود ما اتبعتش. جرّب الزرار تاني.",
     metricScoreOf: "{{n}} من ١٠٠",
     metricGrowthOf: "{{n}}٪",
     stepWherePending: "إنت هنا: طلبك وصل وبندرجه. الخطوة الجاية إننا نجهّز التحليل ونبعته لك على واتساب، ومش محتاج تعمل حاجة.",
@@ -349,6 +381,8 @@ function setLanguage(lang) {
   lastAnnouncedStatus = "";
 
   if (orderData) {
+    const gate = $("verifyGate");
+    if (gate && !gate.hidden) showVerifyGate(orderData);
     renderHero();
     renderOrderInfo();
     renderAnalysisData();
@@ -444,6 +478,15 @@ async function fetchOrder() {
   hasData = true;
   orderData = data.order;
   hideError();
+
+  // No dashboard before the email is confirmed. An admin looking at a customer's order
+  // is not the customer, so the gate does not apply to them.
+  if (data.viewer !== "admin" && orderData.email_verified === false) {
+    showVerifyGate(orderData);
+    scheduleNext(POLL_READY);
+    return;
+  }
+
   show("chatCard", true);
 
   // Re-render only when the data itself changed: status alone is not enough, the
@@ -1562,6 +1605,137 @@ function wireChat() {
     if (!document.hidden && !stopped) fetchOrder();
     if (!document.hidden && chatTimer) fetchChat();
   });
+}
+
+// ===== email gate =====
+// The dashboard opens only for a confirmed email. Until then this is the page: one code
+// box, a resend that waits a minute, and nothing of the order behind it.
+let vgTimer = null;
+
+function vgStatus(text, isError) {
+  const el = $("vgStatus");
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("is-error", Boolean(isError));
+}
+
+function showVerifyGate(order) {
+  const dict = I18N[currentLang];
+  const gate = $("verifyGate");
+  const main = $("main");
+  if (!gate) return;
+  if (main) main.hidden = true;
+  gate.hidden = false;
+  const intro = $("vgIntro");
+  if (intro) {
+    intro.setAttribute("data-i18n", "vgIntro");
+    intro.textContent = dict.vgIntro.replace("{{email}}", order && order.email ? order.email : "—");
+  }
+  const code = $("vgCode");
+  if (code) setTimeout(() => code.focus(), 120);
+  if (!gate.dataset.wired) {
+    gate.dataset.wired = "1";
+    const input = $("vgCode");
+    if (input) input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "").slice(0, 6);
+    });
+    const confirm = $("vgConfirm");
+    if (confirm) confirm.addEventListener("click", confirmEmailCode);
+    const resend = $("vgResend");
+    if (resend) resend.addEventListener("click", resendEmailCode);
+    if (input) input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") { event.preventDefault(); confirmEmailCode(); }
+    });
+  }
+  startVgClock(0);
+}
+
+function startVgClock(seconds) {
+  const btn = $("vgResend");
+  const dict = I18N[currentLang];
+  if (vgTimer) { clearInterval(vgTimer); vgTimer = null; }
+  let left = Math.max(0, Math.round(seconds || 0));
+  const tick = () => {
+    if (!btn) return;
+    if (left <= 0) {
+      clearInterval(vgTimer);
+      vgTimer = null;
+      btn.disabled = false;
+      btn.textContent = dict.verifyResend;
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = dict.verifyResendIn.replace("{{s}}", String(left));
+    left -= 1;
+  };
+  tick();
+  if (left >= 0) vgTimer = setInterval(tick, 1000);
+}
+
+async function verifyCall(path, body) {
+  const res = await fetch(`/api/order/${encodeURIComponent(orderId)}/${path}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {})
+  });
+  let data = null;
+  try { data = await res.json(); } catch (err) {}
+  return { ok: res.ok, status: res.status, data: data || {} };
+}
+
+async function confirmEmailCode() {
+  const dict = I18N[currentLang];
+  const input = $("vgCode");
+  const btn = $("vgConfirm");
+  const code = input ? input.value.replace(/\D/g, "") : "";
+  if (code.length !== 6) {
+    vgStatus(dict.verifyBadCode, true);
+    if (input) input.focus();
+    return;
+  }
+  if (btn) btn.disabled = true;
+  vgStatus(dict.verifyChecking, false);
+  const out = await verifyCall("verify", { code });
+  if (btn) btn.disabled = false;
+  if (out.ok && out.data.verified) {
+    vgStatus(dict.verifyOk, false);
+    stopped = false;
+    lastSignature = "";
+    const gate = $("verifyGate");
+    if (gate) gate.hidden = true;
+    const main = $("main");
+    if (main) main.hidden = false;
+    fetchOrder();
+    return;
+  }
+  const reason = out.data.error || "";
+  vgStatus(
+    reason === "wrong" ? dict.verifyWrong :
+    reason === "expired" ? dict.verifyExpired :
+    reason === "too_many" ? dict.verifyTooMany :
+    reason === "no_code" ? dict.verifyNoCode :
+    reason === "bad_code" ? dict.verifyBadCode :
+    dict.verifyWrong, true);
+}
+
+async function resendEmailCode() {
+  const dict = I18N[currentLang];
+  const btn = $("vgResend");
+  if (btn) btn.disabled = true;
+  const out = await verifyCall("verify/send", {});
+  if (out.ok && out.data.sent) {
+    vgStatus(dict.verifyResent, false);
+    startVgClock(out.data.retry_after || 60);
+    return;
+  }
+  if (out.status === 429) {
+    vgStatus(dict.verifyResent, false);
+    startVgClock((out.data && out.data.retry_after) || 60);
+    return;
+  }
+  if (btn) btn.disabled = false;
+  vgStatus(dict.verifyMailFailed, true);
 }
 
 // ===== init =====

@@ -99,8 +99,10 @@
               </div>
 
               <div class="field">
-                <label class="field-label" for="bizEmail"><span data-i18n="lblBizEmail">الإيميل</span><span class="opt" data-i18n="optional">اختياري</span></label>
-                <input class="input" type="email" id="bizEmail" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" />
+                <label class="field-label" for="bizEmail"><span data-i18n="lblBizEmail">الإيميل</span><span class="req" aria-hidden="true">*</span></label>
+                <input class="input" type="email" id="bizEmail" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" required />
+                <p class="field-hint" data-i18n="hintEmail">هنبعت عليه كود تأكيد صغير، وبيبقى ده مفتاحك لطلباتك بعدين.</p>
+                <p class="error-msg" id="emailError" hidden data-i18n="errEmail">اكتب إيميل صح، محتاجينه عشان نبعتلك كود التأكيد ونرجّعلك طلبك في أي وقت.</p>
               </div>
             </fieldset>
 
