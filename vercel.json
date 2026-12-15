@@ -26,6 +26,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "myorders.html",
+      "use": "@vercel/static"
+    },
+    {
       "src": "admin.html",
       "use": "@vercel/static"
     },

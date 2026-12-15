@@ -32,7 +32,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-chat-attachments"
+APP_VERSION = "2026-12-15-my-orders"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -44,6 +44,12 @@ LOCAL_STORE_FILE = os.path.join("/tmp" if ON_VERCEL else ROOT_DIR, "local_store.
 
 SESSION_COOKIE = "codo_admin"
 SESSION_TTL = 12 * 3600
+
+# The client's own identity: one cookie on the device that placed the order, so "my orders"
+# needs no link. A browser keeps a cookie at most 400 days, so that is the ceiling.
+CLIENT_COOKIE = "codo_client"
+CLIENT_TTL = 400 * 24 * 3600
+RECOVERY_TTL = 24 * 3600
 
 
 # --------------------------------------------------------------------------- config
@@ -371,6 +377,143 @@ def require_admin():
     if not is_admin():
         return jsonify({"ok": False, "error": "Unauthorized"}), 401
     return None
+
+
+def make_client_value(client_id):
+    """The cookie value: the identity, signed so a made-up one cannot pass."""
+    signature = _sign("client:%s" % client_id)
+    return "%s.%s" % (client_id, signature) if signature else ""
+
+
+def read_client_value(value):
+    """The identity in a cookie value, or empty when it is missing or not ours."""
+    if not value or "." not in value:
+        return ""
+    client_id, signature = value.rsplit(".", 1)
+    if not re.match(r"^[A-Za-z0-9_\-]{16,60}$", client_id):
+        return ""
+    expected = _sign("client:%s" % client_id)
+    if not expected or not hmac.compare_digest(signature, expected):
+        return ""
+    return client_id
+
+
+def current_client_id():
+    return read_client_value(request.cookies.get(CLIENT_COOKIE, ""))
+
+
+def set_client_cookie(resp, client_id):
+    resp.set_cookie(
+        CLIENT_COOKIE, make_client_value(client_id), max_age=CLIENT_TTL,
+        httponly=True, secure=ON_VERCEL, samesite="Lax", path="/",
+    )
+    return resp
+
+
+def _client_index_key(client_id):
+    return "client:%s" % client_id
+
+
+def _email_index_key(email):
+    return "email:%s" % (email or "").strip().lower()
+
+
+def _index_ids(key):
+    try:
+        stored = Store.get(key) or {}
+    except StoreNotConfigured:
+        return []
+    ids = stored.get("orders") if isinstance(stored, dict) else None
+    return [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else []
+
+
+def client_order_ids(client_id):
+    return _index_ids(_client_index_key(client_id)) if client_id else []
+
+
+def email_order_ids(email):
+    return _index_ids(_email_index_key(email)) if email else []
+
+
+def _append_index(key, order_id):
+    ids = _index_ids(key)
+    if order_id in ids:
+        return
+    ids.append(order_id)
+    Store.set(key, {"orders": ids[-200:], "updated_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+
+
+def _drop_from_index(key, order_id):
+    ids = _index_ids(key)
+    if order_id not in ids:
+        return
+    ids.remove(order_id)
+    Store.set(key, {"orders": ids[-200:] if ids else [], "updated_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+
+
+def remember_order(order_id, order):
+    """Keep the order reachable from the device that placed it, and from its email."""
+    client_id = order.get("client_id")
+    try:
+        if client_id:
+            _append_index(_client_index_key(client_id), order_id)
+        email = (order.get("email") or "").strip().lower()
+        if email:
+            _append_index(_email_index_key(email), order_id)
+    except Exception:
+        pass
+
+
+def forget_order(order_id, order):
+    try:
+        if order.get("client_id"):
+            _drop_from_index(_client_index_key(order["client_id"]), order_id)
+        email = (order.get("email") or "").strip().lower()
+        if email:
+            _drop_from_index(_email_index_key(email), order_id)
+    except Exception:
+        pass
+
+
+def bind_order_to_client(order_id, client_id):
+    """Give this device's identity the order, so its own cookie opens the dashboard."""
+    order = DB.get_order(order_id)
+    if not order:
+        return None
+    if order.get("client_id") != client_id:
+        order["client_id"] = client_id
+        try:
+            DB.save_order(order_id, order)
+        except Exception:
+            pass
+    return order
+
+
+def make_recovery_token(email):
+    """A link that lets the email's owner open their orders for a day."""
+    stamp = int(time.time()) + RECOVERY_TTL
+    payload = "%s|%d" % ((email or "").strip().lower(), stamp)
+    raw = base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+    return "%s.%s" % (raw, _sign("recover:%s" % raw))
+
+
+def read_recovery_token(token):
+    """The email a recovery link stands for, or empty when it is wrong or expired."""
+    if not token or "." not in token:
+        return ""
+    raw, signature = token.rsplit(".", 1)
+    expected = _sign("recover:%s" % raw)
+    if not expected or not hmac.compare_digest(signature, expected):
+        return ""
+    try:
+        padded = raw + "=" * (-len(raw) % 4)
+        payload = base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8")
+        email, stamp = payload.rsplit("|", 1)
+        if int(stamp) < time.time():
+            return ""
+        return email.strip().lower()
+    except Exception:
+        return ""
 
 
 ADMIN_KEY_HEADER = "X-Codo-Admin-Key"
@@ -741,10 +884,13 @@ def submit_order():
     access_token = secrets.token_urlsafe(24)
     pickup_code = secrets.token_urlsafe(6)
 
+    client_id = current_client_id() or secrets.token_urlsafe(24)
+
     order = dict(payload)
     order.update({
         "id": order_id,
         "access_token": access_token,
+        "client_id": client_id,
         "pickup_code": pickup_code,
         "status": "pending_analysis",
         "payment_status": "unpaid",
@@ -759,6 +905,7 @@ def submit_order():
     })
 
     DB.save_order(order_id, order)
+    remember_order(order_id, order)
 
     # The mail is the watcher's trigger. It never blocks the customer: any failure is
     # swallowed, the order stays, and the admin record says whether it went out.
@@ -770,23 +917,33 @@ def submit_order():
 
     send_telegram_notification(order)
 
-    return jsonify({
+    response = jsonify({
         "ok": True,
         "order_id": order_id,
         "pickup_code": pickup_code,
         "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, access_token),
     })
+    # From now on this device is the customer: the same browser opens the order with no
+    # link at all, and "my orders" lists what it placed.
+    return set_client_cookie(response, client_id)
 
 
 def order_for_reader(order_id):
-    """Admin cookie, or the per-order access token from the link the customer was given."""
+    """Who may read one order: an admin, the link's own token, or the device that placed it.
+
+    The device case is the customer's own cookie: it needs no link and no typed identifier,
+    and it only ever opens orders that were placed from that same browser.
+    """
     if is_admin():
         return DB.get_order(order_id)
-    token = request.args.get("t", "")
     order = DB.get_order(order_id)
     if not order:
         return None
+    token = request.args.get("t", "")
     if token and hmac.compare_digest(token, str(order.get("access_token", ""))):
+        return order
+    client_id = current_client_id()
+    if client_id and order.get("client_id") == client_id:
         return order
     return None
 
@@ -831,6 +988,113 @@ def get_order(order_id):
     if not is_admin():
         order = customer_order_view(order)
     return jsonify({"ok": True, "order": order})
+
+
+# --------------------------------------------------------------------------- my orders
+# The customer's own list of orders. The cookie is the identity: no phone number, no order
+# id and no email opens anyone else's orders. Losing the cookie is covered by an email link
+# that lasts a day, and opening that link binds the device again.
+def my_order_summary(order):
+    return {
+        "id": order.get("id", ""),
+        "business_name": order.get("business_name", ""),
+        "status": order.get("status", ""),
+        "created_at": order.get("created_at", ""),
+        "payment_status": order_payment_status(order),
+        "has_analysis": bool(order.get("analysis")),
+        "has_voice": bool(order.get("voice")),
+        "url": "/dashboard.html?order=%s" % order.get("id", ""),
+    }
+
+
+def my_orders_payload(ids):
+    rows = []
+    for order_id in reversed(ids[-50:]):
+        order = DB.get_order(order_id)
+        if order:
+            rows.append(my_order_summary(order))
+    return rows
+
+
+@app.route("/api/my/orders", methods=["GET"])
+def my_orders():
+    """What this device placed. A recovery link stands in for the cookie, once."""
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+
+    recovery_email = read_recovery_token(request.args.get("k", ""))
+    if recovery_email:
+        ids = email_order_ids(recovery_email)
+        client_id = current_client_id() or secrets.token_urlsafe(24)
+        for order_id in ids:
+            bind_order_to_client(order_id, client_id)
+            try:
+                _append_index(_client_index_key(client_id), order_id)
+            except Exception:
+                pass
+        response = jsonify({"ok": True, "orders": my_orders_payload(ids), "recovered": True})
+        return set_client_cookie(response, client_id)
+
+    client_id = current_client_id()
+    if not client_id:
+        return jsonify({"ok": True, "orders": [], "known": False})
+    return jsonify({"ok": True, "orders": my_orders_payload(client_order_ids(client_id)), "known": True})
+
+
+RECOVERY_MAIL_SUBJECT = "CODO MY ORDERS"
+
+
+def recovery_mail_body(email, count):
+    base = (os.environ.get("PUBLIC_BASE_URL") or "https://codo1.vercel.app").rstrip("/")
+    link = "%s/myorders.html?k=%s" % (base, make_recovery_token(email))
+    return "\n".join([
+        "عندك %d طلب عند كودو." % count,
+        "",
+        "افتح اللينك ده على الموبايل أو الكمبيوتر اللي عايز تشوف عليه طلباتك:",
+        link,
+        "",
+        "اللينك شغال ٢٤ ساعة من دلوقتي، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.",
+        "لو مش إنت اللي طلبت اللينك ده، اتجاهل الإيميل وخلاص.",
+        "",
+        "codo",
+    ])
+
+
+def send_recovery_email(email, count):
+    """The one mail the site sends to a customer. Best effort, never blocks the answer."""
+    cfg = load_config()
+    if not (cfg["smtp_user"] and cfg["smtp_password"]):
+        return False
+    mail = EmailMessage()
+    mail["Subject"] = RECOVERY_MAIL_SUBJECT
+    mail["From"] = cfg["smtp_user"]
+    mail["To"] = email
+    mail.set_content(recovery_mail_body(email, count))
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=6) as server:
+            server.login(cfg["smtp_user"], cfg["smtp_password"])
+            server.send_message(mail)
+        return True
+    except Exception as exc:
+        app.logger.warning("recovery email failed: %s", type(exc).__name__)
+        return False
+
+
+@app.route("/api/my/recover", methods=["POST"])
+def my_recover():
+    """Mail a link to the address that was written on an order. Never says whether it did."""
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    data = request.get_json(silent=True) or {}
+    email = clean(data.get("email"), 120).strip().lower()
+    if not EMAIL_RE.match(email):
+        return jsonify({"ok": False, "error": "bad_email"}), 400
+    if not rate_limit("recover", client_ip(), 5, 3600) or not rate_limit("recover-mail", email, 3, 3600):
+        return jsonify({"ok": False, "error": "too_many"}), 429
+    ids = email_order_ids(email)
+    if ids:
+        send_recovery_email(email, len(ids))
+    return jsonify({"ok": True})
 
 
 # --------------------------------------------------------------------------- voice note
@@ -1296,7 +1560,9 @@ def delete_order_api(order_id):
         return blocked
     if not DB.get_order(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
+    order = DB.get_order(order_id) or {}
     DB.delete_order(order_id)
+    forget_order(order_id, order)
     # The voice note, the client's own brief and the chat are their own keys: deleting
     # the order must not leave any of them behind.
     for key in ("voice:%s" % order_id, "brief:%s" % order_id, _chat_key(order_id)):

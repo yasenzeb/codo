@@ -813,3 +813,43 @@ html[lang="ar"] .info-brief{line-height:2}
 @media (min-width:720px){
   .chat-trigger{width:auto;align-self:flex-start}
 }
+
+/* ---------------------------------------------------------------- my orders */
+.my-head{display:flex;flex-direction:column;gap:10px}
+.my-list{display:flex;flex-direction:column;gap:10px}
+.my-order{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px;
+  padding:16px 18px;
+  border:1px solid var(--hairline);border-radius:var(--radius-lg);
+  background:var(--surface);
+  color:inherit;text-decoration:none;
+  transition:background .16s,border-color .16s,transform .14s;
+}
+.my-order:hover{background:var(--surface-raised);border-color:var(--border-strong)}
+.my-order:active{transform:scale(.995)}
+.my-order-main{min-width:0;display:flex;flex-direction:column;gap:5px}
+.my-order-name{font-size:15.5px;font-weight:600;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.my-order-meta{font-size:12.5px;color:rgb(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.my-order-meta bdi{opacity:.85}
+.my-order .status-badge{font-size:12px;padding:5px 11px}
+.my-order-open{
+  grid-column:1 / -1;
+  font-size:13px;font-weight:600;color:rgb(var(--muted-foreground));
+  display:inline-flex;align-items:center;gap:6px;
+}
+.my-order:hover .my-order-open{color:rgb(var(--foreground))}
+
+.my-empty .card-content{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.my-empty-title{font-size:16px;font-weight:700;line-height:1.5}
+.my-empty-text{font-size:14px;line-height:1.9;color:rgb(var(--muted-foreground))}
+.my-empty .btn{margin-top:4px}
+
+.my-recover-form{display:flex;gap:8px;align-items:stretch}
+.my-recover-form .chat-input{flex:1 1 auto;min-width:0;border-radius:22px}
+.my-recover-form .btn{flex:0 0 auto}
+.my-hint{margin-top:12px;font-size:12.5px;line-height:1.8;color:rgb(var(--muted-foreground))}
+
+@media (min-width:720px){
+  .my-order{grid-template-columns:minmax(0,1fr) auto auto}
+  .my-order-open{grid-column:auto}
+}

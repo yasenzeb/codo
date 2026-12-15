@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#050608">
+  <meta name="robots" content="noindex">
+  <title data-i18n="myTitle">طلباتي — codo</title>
+  <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
+  <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
+  <link rel="stylesheet" href="dashboard.css" />
+  <script>(()=>{try{const t=localStorage.getItem("theme");document.documentElement.classList.toggle("dark",t?t==="dark":true)}catch(e){document.documentElement.classList.add("dark")}})()</script>
+<style id="dash-base">
+[hidden]{display:none !important}
+.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+</style>
+</head>
+<body class="dash-body">
+  <a class="skip-link" href="#main" data-i18n="skip">تخطَّ إلى المحتوى</a>
+
+  <header class="app-bar">
+    <div class="app-bar-inner">
+      <a class="app-brand" href="./index.html" aria-label="codo — الرئيسية">
+        <img class="app-brand-mark" src="./brand/dragon-mark.webp" alt="" width="512" height="512" decoding="async">
+        <span class="app-brand-word">codo</span>
+      </a>
+      <span class="app-bar-divider" aria-hidden="true"></span>
+      <span class="app-bar-title" data-i18n="myPageTitle">طلباتي</span>
+      <div class="app-bar-actions">
+        <div class="lang-switch-inline" role="group" aria-label="Language">
+          <button class="lang-btn" id="btnEn" type="button" aria-pressed="false">EN</button>
+          <button class="lang-btn active" id="btnAr" type="button" aria-pressed="true">AR</button>
+        </div>
+        <button class="theme-toggle" id="themeToggle" type="button" title="تبديل الوضع" aria-label="تبديل الوضع"><svg class="sun" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="moon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <a class="app-bar-home" href="./index.html" data-i18n="homeLabel">الرئيسية</a>
+      </div>
+    </div>
+  </header>
+
+  <div id="srStatus" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <main class="dash-container" id="main">
+    <section class="my-head">
+      <p class="hero-eyebrow">
+        <span class="live-pill"><span class="ping-dot" aria-hidden="true"></span><span data-i18n="myLive">طلباتك على الجهاز ده</span></span>
+      </p>
+      <h1 class="hero-title" data-i18n="myTitle">طلباتي</h1>
+      <p class="hero-sub" id="mySub" data-i18n="mySubDefault">كل طلب عملته من الموبايل ده بيظهر هنا لوحده. مش محتاج تحفظ أي لينك.</p>
+    </section>
+
+    <section class="my-list" id="myList" aria-live="polite"></section>
+
+    <section class="card my-empty" id="myEmpty" hidden>
+      <div class="card-content">
+        <p class="my-empty-title" data-i18n="myEmptyTitle">لسه مفيش طلبات على الجهاز ده</p>
+        <p class="my-empty-text" data-i18n="myEmptyText">لو عملت طلب من موبايل تاني أو مسحت بيانات المتصفح، اكتب إيميلك تحت وهنبعتلك لينك يفتح طلباتك.</p>
+        <a class="btn btn-primary" href="./order.html" data-i18n="myOrderCta">اطلب موقعك</a>
+      </div>
+    </section>
+
+    <section class="card my-recover" id="myRecoverCard" hidden>
+      <div class="card-header">
+        <h2 class="card-title" data-i18n="myRecoverTitle">مش لاقي طلبك؟</h2>
+      </div>
+      <div class="card-content">
+        <p class="voice-intro" data-i18n="myRecoverIntro">اكتب الإيميل اللي كتبته في الطلب، وهنبعتلك عليه لينك يفتح كل طلباتك. اللينك شغال ٢٤ ساعة، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.</p>
+        <form class="my-recover-form" id="myRecoverForm">
+          <label class="visually-hidden" for="myEmail" data-i18n="myEmailLabel">الإيميل</label>
+          <input class="chat-input" id="myEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" required>
+          <button class="btn btn-primary" type="submit" id="myRecoverBtn" data-i18n="myRecoverSend">ابعت اللينك</button>
+        </form>
+        <p class="chat-status" id="myRecoverStatus" role="status" aria-live="polite"></p>
+        <p class="my-hint" data-i18n="myRecoverHint">مكتبتش إيميل في الطلب؟ كلّمنا على واتساب برقم طلبك وهنجيبهولك.</p>
+      </div>
+    </section>
+
+    <div class="error-view" id="myError" hidden>
+      <div class="error-card">
+        <h2 data-i18n="myErrorTitle">مش قادرين نجيب طلباتك دلوقتي</h2>
+        <p data-i18n="myErrorDesc">النت ممكن يكون فصل، أو السيرفر خد بريك. جرّب تاني.</p>
+        <div class="error-actions">
+          <button type="button" class="btn btn-primary" id="myRetry" data-i18n="retry">جرّب تاني</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="dash-footer">
+    <p><bdi>© 2026 codo</bdi> — جميع الحقوق محفوظة.</p>
+    <p class="dash-footer-note">العلامات التجارية للجهات الأخرى مملوكة لأصحابها.</p>
+  </footer>
+
+  <script src="myorders.js"></script>
+</body>
+</html>
