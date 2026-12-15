@@ -14,10 +14,6 @@
       "use": "@vercel/static"
     },
     {
-      "src": "templates.html",
-      "use": "@vercel/static"
-    },
-    {
       "src": "projects.html",
       "use": "@vercel/static"
     },
@@ -47,6 +43,10 @@
     },
     {
       "src": "robots.txt",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "sitemap.xml",
       "use": "@vercel/static"
     },
     {
