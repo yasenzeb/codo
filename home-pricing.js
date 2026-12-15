@@ -1,0 +1,286 @@
+/* codo — the packages folder.
+   One job: add a fourth folder to the row that already holds the work folders, and keep the
+   four packages inside it. It changes nothing else on the page: no menu, no footer, no
+   section order, no text, no scrolling. */
+(function () {
+  "use strict";
+
+  var WA = "https://wa.me/201061927815?text=" + encodeURIComponent("عايز أعرف أكتر عن باقات كودو");
+
+  var PLANS = [
+    {
+      id: 1500,
+      featured: true,
+      name: "موقع كامل باسمك",
+      who: "لمحل أو براند عايز موقع باسمه هو، مش لينك مجاني.",
+      monthly: "500 جنيه شهريًا (صيانة)",
+      total: "إجمالي أول سنة: 7,500 جنيه",
+      features: [
+        "موقع كامل بعدة صفحات",
+        "دومين خاص بيك زي yourstore.store",
+        "الاستضافة والتجديد علينا",
+        "زرار واتساب وفورم تواصل",
+        "تعديلات المحتوى بعد التسليم"
+      ],
+      covers: "الـ500 بتغطي: الاستضافة، تجديد الدومين، النسخ الاحتياطي، التعديلات البسيطة (صور، أسعار، كلام)، ودعم على واتساب.",
+      stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
+      delivery: "التسليم: 5–7 أيام من استلام المحتوى",
+      example: { label: "كادري اتعمل بالباقة دي فعلاً:", text: "kadry1.com", href: "https://kadry1.com" }
+    },
+    {
+      id: 3000,
+      name: "متجر بلوحة تحكم",
+      who: "لمتجر عنده منتجات كتير وعايز يضيف ويعدل بنفسه.",
+      monthly: "500 جنيه شهريًا (صيانة)",
+      total: "إجمالي أول سنة: 9,000 جنيه",
+      features: [
+        "متجر كامل بلوحة تحكم تضيف منها منتجاتك وتعدل أسعارك",
+        "دومين عالي زي .com، والاسم اللي تختاره",
+        "سلة وشراء ودفع أونلاين لو عايز",
+        "الأمان: شهادة SSL، نسخ احتياطي يومي، صلاحيات للمستخدمين، ومراجعة أمان قبل التسليم",
+        "ربط بواتساب وفيسبوك"
+      ],
+      covers: "الـ500 بتغطي: كل اللي في 1500 + نسخ احتياطي يومي ومتابعة الأعطال.",
+      stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
+      delivery: "التسليم: 10–14 يوم من استلام المحتوى",
+      example: { label: "مثال من شغلنا:", text: "vexis1.store", href: "https://vexis1.store" }
+    },
+    {
+      id: 4000,
+      name: "مشروع مخصص",
+      who: "لشركة أو مشروع عنده فريق ومحتاج نظام على مقاسه.",
+      monthly: "500 جنيه شهريًا (صيانة)",
+      total: "إجمالي أول سنة: 10,000 جنيه",
+      features: [
+        "كل اللي في 3000",
+        "نظام مخصص على احتياجك: حجز، اشتراكات، تقارير، أكتر من فرع",
+        "ربط بأنظمتك التانية"
+      ],
+      covers: "الـ500 بتغطي: كل اللي في 3000 + متابعة الأعطال والتعديلات.",
+      stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
+      delivery: "التسليم: بنحدده بعد ما نتكلم",
+      example: { label: "مثال من شغلنا:", text: "monsters11.com", href: "https://monsters11.com" }
+    },
+    {
+      id: 800,
+      name: "صفحة على النت في 12 ساعة",
+      who: "لمحل بيبيع بالواتساب أو من الفرع، ومش محتاج متجر أونلاين.",
+      monthly: "مفيش اشتراك شهري",
+      features: [
+        "صفحة تعريفية بنشاطك: مين انت، بتقدم إيه، صور شغلك، مكانك، ورقمك",
+        "تختار شكلك من القوالب الجاهزة عندنا",
+        "لينك مجاني شغال على طول، زي kadry1.vercel.app",
+        "زرار واتساب — العميل يدوس ويكلمك على طول",
+        "مفيش لوحة تحكم ولا دفع أونلاين ولا قاعدة بيانات. الطلبات بتيجي على واتساب"
+      ],
+      delivery: "التسليم: 12 ساعة من استلام المحتوى كامل"
+    }
+  ];
+
+  var CSS = [
+    ".codo-pf-slot{grid-column:1/-1!important;justify-self:stretch;width:100%!important;max-width:100%!important;min-width:0!important;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:10px;overflow-x:clip}",
+    ".codo-pf{position:relative;cursor:pointer;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif}",
+    ".codo-pf .gf-title,.codo-pf .gf-meta{font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important;letter-spacing:0!important}",
+    ".codo-pf-open{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:11px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}",
+    ".codo-pf-open:hover{background:#b6c6bc;border-color:#b6c6bc;color:#0a0f0c}",
+    ".codo-pf-panel{display:none;width:100%;max-width:min(1120px,100%);margin:22px auto 0;direction:rtl;box-sizing:border-box;padding:0 4px;overflow-x:clip}",
+    ".codo-pf[data-open] + .codo-pf-open{display:none}",
+    ".codo-pf-slot[data-open] .codo-pf-panel{display:block}",
+    ".codo-pf-head{text-align:center;margin:0 auto 16px;max-width:640px}",
+    ".codo-pf-head p{margin:0;font-size:15.5px;line-height:1.7;color:rgba(236,236,234,.7)}",
+    ".codo-pf-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;direction:rtl}",
+    ".codo-pf-card{position:relative;display:flex;flex-direction:column;gap:12px;padding:24px 22px;border-radius:20px;background:linear-gradient(180deg,#ffffff 0%,#f2f2f0 100%);color:#141416;box-shadow:0 22px 50px rgba(0,0,0,.38)}",
+    ".codo-pf-badge{position:absolute;top:-11px;inset-inline-start:20px;padding:5px 12px;border-radius:999px;background:#0a0f0c;color:#f4f3f1;font-size:12px;font-weight:700}",
+    ".codo-pf-card h3{margin:0;font-family:thmanyahDisplay,var(--font-thmanyah-display),Georgia,serif;font-size:22px;font-weight:700;line-height:1.35}",
+    ".codo-pf-who{margin:0;font-size:15px;line-height:1.6;color:rgba(20,20,22,.62)}",
+    ".codo-pf-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}",
+    ".codo-pf-amount{font-size:clamp(32px,4vw,40px);font-weight:700;line-height:1;letter-spacing:-.01em;color:#111}",
+    ".codo-pf-currency{font-size:17px;font-weight:700;color:rgba(20,20,22,.78)}",
+    ".codo-pf-once{font-size:15px;font-weight:500;color:rgba(20,20,22,.55)}",
+    ".codo-pf-monthly{margin:0;font-size:15px;line-height:1.6;color:#1d4a2e}",
+    ".codo-pf-total{margin:0;font-size:14.5px;line-height:1.6;color:rgba(20,20,22,.6)}",
+    ".codo-pf-card ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}",
+    ".codo-pf-card li{position:relative;padding-inline-start:16px;font-size:15.5px;line-height:1.6;color:#1b1b1d}",
+    ".codo-pf-card li:before{content:'';position:absolute;inset-inline-start:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#1d4a2e}",
+    ".codo-pf-line{margin:0;font-size:15px;line-height:1.6;color:rgba(20,20,22,.78)}",
+    ".codo-pf-out{margin:0;font-size:15px;line-height:1.6;color:rgba(20,20,22,.55)}",
+    ".codo-pf-ex{margin:0;font-size:15px;line-height:1.6;color:rgba(20,20,22,.7)}",
+    ".codo-pf-ex a{color:#1d4a2e;font-weight:700;text-decoration:underline;text-underline-offset:3px}",
+    ".codo-pf-cta{margin-top:auto;display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:12px 20px;border-radius:999px;background:#0a0f0c;color:#f4f3f1;font-size:16px;font-weight:700;text-decoration:none}",
+    ".codo-pf-cta:hover{background:#1d4a2e}",
+    ".codo-pf-card[data-featured='true']{box-shadow:0 22px 50px rgba(0,0,0,.38),0 0 0 2px #0a0f0c}",
+    ".codo-pf-foot{margin:18px auto 0;text-align:center;max-width:640px}",
+    ".codo-pf-foot p{margin:0 0 12px;font-size:15.5px;line-height:1.7;color:rgba(236,236,234,.78)}",
+    ".codo-pf-wa{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:12px 22px;border-radius:999px;background:#22b866;color:#04160c;font-size:15.5px;font-weight:700;text-decoration:none}",
+    ".codo-pf-wa:hover{background:#29cd73}",
+    ".codo-pf-wa svg{width:19px;height:19px;fill:#04160c}",
+    ".codo-pf-note{margin:10px 0 0;font-size:14px;color:rgba(236,236,234,.5);text-align:center}",
+    "@media(max-width:820px){.codo-pf-cards{grid-template-columns:minmax(0,1fr)}}"
+  ].join("");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function card(plan) {
+    var c = el("article", "codo-pf-card");
+    c.setAttribute("data-plan", String(plan.id));
+    if (plan.featured) c.setAttribute("data-featured", "true");
+    if (plan.featured) c.appendChild(el("span", "codo-pf-badge", "الأكثر طلبًا"));
+
+    c.appendChild(el("h3", null, plan.name));
+    c.appendChild(el("p", "codo-pf-who", plan.who));
+
+    var price = el("div", "codo-pf-price");
+    price.appendChild(el("span", "codo-pf-amount", String(plan.id)));
+    price.appendChild(el("span", "codo-pf-currency", "جنيه"));
+    price.appendChild(el("span", "codo-pf-once", "— مرة واحدة"));
+    c.appendChild(price);
+    c.appendChild(el("p", "codo-pf-monthly", plan.monthly));
+    if (plan.total) c.appendChild(el("p", "codo-pf-total", plan.total));
+
+    var ul = el("ul");
+    plan.features.forEach(function (f) { ul.appendChild(el("li", null, f)); });
+    c.appendChild(ul);
+
+    c.appendChild(el("p", "codo-pf-line", plan.delivery));
+    if (plan.covers) c.appendChild(el("p", "codo-pf-line", plan.covers));
+    if (plan.stop) c.appendChild(el("p", "codo-pf-line", plan.stop));
+    c.appendChild(el("p", "codo-pf-out", "مش داخل: تصوير المنتجات، كتابة المحتوى، الإعلانات."));
+
+    if (plan.example) {
+      var ex = el("p", "codo-pf-ex");
+      ex.appendChild(document.createTextNode(plan.example.label + " "));
+      var a = el("a", null, plan.example.text);
+      a.href = plan.example.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      ex.appendChild(a);
+      c.appendChild(ex);
+    }
+
+    var cta = el("a", "codo-pf-cta", "اطلب الباقة دي");
+    cta.href = "./order.html?plan=" + plan.id + "&quick=1";
+    c.appendChild(cta);
+    return c;
+  }
+
+  function build() {
+    var row = document.querySelector(".hero-folder-row");
+    if (!row || document.querySelector(".codo-pf-slot")) return false;
+    var source = row.querySelector(".hero-folder-slot--projects .gf-root") || row.querySelector(".gf-root");
+    if (!source) return false;
+
+    var style = document.createElement("style");
+    style.textContent = CSS;
+    document.head.appendChild(style);
+
+    var slot = el("div", "hero-folder-slot codo-pf-slot");
+    var folder = source.cloneNode(true);
+    folder.classList.add("codo-pf");
+    folder.removeAttribute("data-open");
+    folder.setAttribute("role", "button");
+    folder.setAttribute("tabindex", "0");
+    folder.setAttribute("aria-expanded", "false");
+    folder.setAttribute("aria-label", "الباقات — افتح الفولدر");
+    var title = folder.querySelector(".gf-title");
+    var meta = folder.querySelector(".gf-meta");
+    if (title) title.textContent = "الباقات";
+    if (meta) meta.textContent = "افتح الفولدر. 4 باقات على قد شغلك.";
+
+    // the pocket keeps one sheet: the folder is a door, the packages open underneath it
+    var files = folder.querySelector(".gf-files");
+    if (files) {
+      files.innerHTML = "";
+      files.removeAttribute("inert");
+      var sheet = el("span", "gf-sheet");
+      var head = el("span", "gf-sheet-head");
+      head.appendChild(el("span", "gf-sheet-name", "باقات كودو"));
+      head.appendChild(el("span", "gf-sheet-meta", "4 باقات — من 800 لـ 4000"));
+      sheet.appendChild(head);
+      sheet.style.transform = "translate3d(0,-7px,0) rotate(-1deg)";
+      files.appendChild(sheet);
+    }
+
+    var panel = el("div", "codo-pf-panel");
+    var head2 = el("div", "codo-pf-head");
+    head2.appendChild(el("p", null, "4 باقات. اختار اللي على قد شغلك دلوقتي، وتترقّى بعدين لما تكبر."));
+    panel.appendChild(head2);
+    var cards = el("div", "codo-pf-cards");
+    PLANS.forEach(function (p) { cards.appendChild(card(p)); });
+    panel.appendChild(cards);
+    panel.appendChild(el("p", "codo-pf-note", "الأسعار بالجنيه المصري"));
+
+    var foot = el("div", "codo-pf-foot");
+    foot.appendChild(el("p", null, "مفيش دفع دلوقتي، بنراجع طلبك ونرد عليك على واتساب"));
+    var wa = el("a", "codo-pf-wa");
+    wa.href = WA;
+    wa.target = "_blank";
+    wa.rel = "noopener noreferrer";
+    wa.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.9 11.9 0 0 0 1.8 17.8L.1 24l6.4-1.7a11.9 11.9 0 0 0 5.7 1.5h.1A11.9 11.9 0 0 0 20.5 3.5ZM12.2 21.8a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.8 1 1-3.7-.2-.4a9.9 9.9 0 1 1 8.4 4.7Zm5.4-7.4c-.3-.2-1.8-.9-2.1-1s-.5-.2-.7.2-.8 1-.9 1.2-.3.2-.6.1a8.1 8.1 0 0 1-2.5-1.5 9.3 9.3 0 0 1-1.7-2.1c-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.6L9.1 7c-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.5.1-.8.4s-1 1-1 2.4 1.1 2.8 1.3 3 2.1 3.2 5.1 4.5l1.7.6c.7.2 1.3.2 1.8.1.6-.1 1.8-.7 2.1-1.4s.3-1.3.2-1.4-.3-.2-.6-.4Z"></path></svg><span>مش عارف تختار؟ كلّمنا واتساب</span>';
+    foot.appendChild(wa);
+    panel.appendChild(foot);
+
+    var openBtn = el("button", "codo-pf-open", "افتح الباقات");
+    openBtn.type = "button";
+
+    function setOpen(open) {
+      if (open) {
+        slot.setAttribute("data-open", "1");
+        folder.setAttribute("data-open", "1");
+        folder.setAttribute("aria-expanded", "true");
+        openBtn.textContent = "اقفل الباقات";
+        setTimeout(function () {
+          var r = panel.getBoundingClientRect();
+          if (r.top < 60 || r.top > window.innerHeight - 120) {
+            window.scrollBy({ top: r.top - 90, behavior: "smooth" });
+          }
+        }, 60);
+      } else {
+        slot.removeAttribute("data-open");
+        folder.removeAttribute("data-open");
+        folder.setAttribute("aria-expanded", "false");
+        openBtn.textContent = "افتح الباقات";
+      }
+    }
+    folder.addEventListener("click", function (e) {
+      if (e.target.closest("a")) return;
+      setOpen(!slot.hasAttribute("data-open"));
+    });
+    folder.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(!slot.hasAttribute("data-open")); }
+    });
+    openBtn.addEventListener("click", function () { setOpen(!slot.hasAttribute("data-open")); });
+
+    slot.id = "pricing";
+    slot.appendChild(folder);
+    slot.appendChild(openBtn);
+    slot.appendChild(panel);
+    row.appendChild(slot);
+
+    // the page measures its scroll animations once; a new row changes those measurements
+    try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+    return true;
+  }
+
+  /* the framework hydrates a moment later and re-renders its own row, which drops the folder;
+     so it is re-attached until the page settles, then checked slowly for the rest of the visit. */
+  function start() {
+    build();
+    var n = 0;
+    var timer = setInterval(function () {
+      n += 1;
+      build();
+      if (n > 40) {
+        clearInterval(timer);
+        setInterval(build, 3000);
+      }
+    }, 250);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
