@@ -90,6 +90,8 @@ const I18N = {
     recTooLong: "We stopped at two minutes. That is plenty.",
     errBrief: "Write or record your project brief first; everything is built from it.",
     errName: "Add your name and the business name so we know who we are replying to.",
+    errBizName: "Write your business name so we know who we are replying to.",
+    errCustName: "Write your name so we know what to call you.",
     submitNote: "Nothing to pay now. We reach you on WhatsApp on the number you wrote, and we review your order before that.",
     waContact: "Message us on WhatsApp",
     planChosen: "{{plan}}",
@@ -183,6 +185,8 @@ const I18N = {
     recTooLong: "وقفناه عند دقيقتين، وده كفاية.",
     errBrief: "اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.",
     errName: "اكتب اسمك واسم نشاطك عشان نعرف نرد عليك.",
+    errBizName: "اكتب اسم النشاط عشان نعرف نرد عليك.",
+    errCustName: "اكتب اسمك عشان نناديك بيه.",
     submitNote: "مفيش أي دفع دلوقتي. هنتواصل معاك على واتساب على الرقم اللي كتبته، وبنراجع طلبك قبلها.",
     waContact: "كلّمنا واتساب",
     planChosen: "{{plan}}",
@@ -401,6 +405,8 @@ function renderQuestion(){
   const pct = Math.min(100, Math.round(((state.step + 1) / TOTAL_STEPS) * 100));
   qPct.textContent = pct;
   progressBar.style.width = pct + "%";
+  const progressWrap = document.getElementById("progressWrap");
+  if (progressWrap) progressWrap.setAttribute("aria-valuenow", String(pct));
   optionsEl.innerHTML = "";
 
   // BUG FIX: check for undefined and null explicitly, because 0 is falsy
@@ -644,11 +650,23 @@ if (editBizTypeBtn) editBizTypeBtn.addEventListener("click", () => {
   window.scrollTo(0, 0);
 });
 
-// Validate phone format on input change
+// The phone is checked when he leaves the field or presses send. Checking on every
+// keystroke scolds him for the "010" he has not finished typing yet.
 bizPhoneInp.addEventListener("input", () => {
+  if (phoneError && !phoneError.hidden && phoneLooksOk(bizPhoneInp.value)) {
+    phoneError.hidden = true;
+    bizPhoneInp.classList.remove("is-invalid");
+    bizPhoneInp.removeAttribute("aria-invalid");
+  }
+});
+bizPhoneInp.addEventListener("blur", () => {
   const cleaned = bizPhoneInp.value.replace(/\s+/g, "");
-  const isEgypt = /^(\+?2?01[0125]\d{8})$|^(\+?2?1[0125]\d{8})$/.test(cleaned);
-  if (phoneError) phoneError.hidden = isEgypt || cleaned === "";
+  if (!cleaned) return;
+  const ok = phoneLooksOk(cleaned);
+  if (phoneError) phoneError.hidden = ok;
+  bizPhoneInp.classList.toggle("is-invalid", !ok);
+  if (ok) bizPhoneInp.removeAttribute("aria-invalid");
+  else bizPhoneInp.setAttribute("aria-invalid", "true");
 });
 
 // ===== the brief: typed, or recorded in the client's own voice =====
@@ -827,6 +845,47 @@ async function uploadBrief(orderId, dashboardUrl) {
   }
 }
 
+// An error belongs next to the field that failed, not in one line at the bottom of the
+// page: the reader has to see it where his eye already is.
+function markInvalid(el, errId, text) {
+  if (!el) return;
+  el.classList.add("is-invalid");
+  el.setAttribute("aria-invalid", "true");
+  const err = errId ? document.getElementById(errId) : null;
+  if (err) {
+    if (text) err.textContent = text;
+    err.hidden = false;
+  }
+}
+
+function clearFieldErrors() {
+  ["bizName", "custName", "bizPhone", "bizEmail", "projectDescription"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+    }
+  });
+  ["bizNameError", "custNameError", "phoneError", "emailError", "briefError"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  });
+}
+
+function bringIntoView(el) {
+  if (!el) return;
+  const HEADER_CLEAR = 96;
+  const rect = el.getBoundingClientRect();
+  if (rect.top < HEADER_CLEAR || rect.bottom > window.innerHeight - 90) {
+    window.scrollBy({ top: rect.top - HEADER_CLEAR - 12, behavior: "smooth" });
+  }
+}
+
+function phoneLooksOk(value) {
+  const cleaned = String(value || "").replace(/\s+/g, "");
+  return /^(\+?2?01[0125]\d{8})$|^(\+?2?1[0125]\d{8})$/.test(cleaned);
+}
+
 businessForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -838,25 +897,37 @@ businessForm.addEventListener("submit", async (e) => {
 
   // The four things we cannot answer without: who they are, what the business is,
   // a phone number we can reach, and the brief itself (typed or spoken).
-  if (!String(bizEl && bizEl.value || "").trim() || String(nameEl && nameEl.value || "").trim().length < 2) {
-    if (briefErr) { briefErr.textContent = I18N[state.lang].errName; briefErr.hidden = false; }
-    if (bizEl && !String(bizEl.value || "").trim()) bizEl.focus();
-    else if (nameEl) nameEl.focus();
+  clearFieldErrors();
+  const dict = I18N[state.lang];
+  let firstBad = null;
+
+  if (!String(bizEl && bizEl.value || "").trim()) {
+    markInvalid(bizEl, "bizNameError", dict.errBizName);
+    firstBad = firstBad || bizEl;
+  }
+  if (String(nameEl && nameEl.value || "").trim().length < 2) {
+    markInvalid(nameEl, "custNameError", dict.errCustName);
+    firstBad = firstBad || nameEl;
+  }
+  if (firstBad) {
+    bringIntoView(firstBad);
+    try { firstBad.focus({ preventScroll: true }); } catch (err) { firstBad.focus(); }
     return;
   }
-  if (briefErr) { briefErr.textContent = I18N[state.lang].errBrief; briefErr.hidden = true; }
 
   const typedBrief = String((document.getElementById("projectDescription") || {}).value || "").trim();
   if (!brief.blob && typedBrief.length < MIN_BRIEF_CHARS) {
-    if (briefErr) briefErr.hidden = false;
     const area = document.getElementById("projectDescription");
-    if (area) area.focus();
+    markInvalid(area, "briefError", dict.errBrief);
+    bringIntoView(area);
+    try { area.focus({ preventScroll: true }); } catch (err) { area.focus(); }
     return;
   }
 
   if (!isEgypt) {
-    if (phoneError) phoneError.hidden = false;
-    bizPhoneInp.focus();
+    markInvalid(bizPhoneInp, "phoneError", dict.errPhone);
+    bringIntoView(bizPhoneInp);
+    try { bizPhoneInp.focus({ preventScroll: true }); } catch (err) { bizPhoneInp.focus(); }
     return;
   }
 
@@ -870,12 +941,14 @@ businessForm.addEventListener("submit", async (e) => {
   const emailErr = document.getElementById("emailError");
   const emailLooksOk = !emailVal || /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailVal);
   if (!emailLooksOk) {
-    if (emailErr) { emailErr.textContent = I18N[state.lang].errEmail; emailErr.hidden = false; }
+    markInvalid(emailEl, "emailError", I18N[state.lang].errEmail);
+    bringIntoView(emailEl);
     if (emailEl) emailEl.focus();
     return;
   }
   if (!emailVal && brief.blob) {
-    if (emailErr) { emailErr.textContent = I18N[state.lang].errEmailForAudio; emailErr.hidden = false; }
+    markInvalid(emailEl, "emailError", I18N[state.lang].errEmailForAudio);
+    bringIntoView(emailEl);
     if (emailEl) emailEl.focus();
     return;
   }
@@ -1341,6 +1414,19 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   businessForm.addEventListener("input", saveDraft);
+  businessForm.addEventListener("input", (event) => {
+    const el = event.target;
+    if (!el || !el.id) return;
+    const errId = { bizName: "bizNameError", custName: "custNameError", projectDescription: "briefError" }[el.id];
+    if (!errId) return;
+    const err = document.getElementById(errId);
+    const filled = el.id === "projectDescription" ? el.value.trim().length > 0 : el.value.trim().length > 0;
+    if (filled && err && !err.hidden) {
+      err.hidden = true;
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+    }
+  });
   applyPlan();
   if (state.quick) {
     startQuickBuy();
@@ -1435,6 +1521,8 @@ function showQuickDone(data, info){
   if (form) form.hidden = true;
   const card = document.querySelector(".plan-card");
   if (card) card.hidden = true;
+  const head = view.querySelector(".form-head");
+  if (head) head.hidden = true;
   done.innerHTML = "";
 
   const h = document.createElement("h2");
@@ -1442,7 +1530,12 @@ function showQuickDone(data, info){
   done.appendChild(h);
 
   const p = document.createElement("p");
-  p.textContent = "هنتواصل معاك على واتساب على " + info.phone + " نأكد " + info.plan.label + " ونبدأ. رقم طلبك:";
+  p.appendChild(document.createTextNode("هنتواصل معاك على واتساب على " + info.phone + " نأكد "));
+  // A Latin package name inside an Arabic line flips the numbers around it without this.
+  const planName = document.createElement("bdi");
+  planName.textContent = info.plan.label;
+  p.appendChild(planName);
+  p.appendChild(document.createTextNode(" ونبدأ. رقم طلبك:"));
   done.appendChild(p);
 
   const idCard = document.createElement("div");
@@ -1465,12 +1558,6 @@ function showQuickDone(data, info){
   wa.rel = "noopener";
   wa.textContent = "كلّمنا واتساب دلوقتي";
   done.appendChild(wa);
-
-  const mine = document.createElement("a");
-  mine.className = "btn btn-outline";
-  mine.href = "./myorders.html";
-  mine.textContent = "شوف طلباتي";
-  done.appendChild(mine);
 
   const note = document.createElement("p");
   note.textContent = "مفيش أي دفع أونلاين: بنأكد الطلب والسعر معاك على واتساب الأول.";
