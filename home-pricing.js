@@ -168,7 +168,14 @@
     "#why-wait .why-wait-phone-object{transform:none!important;opacity:1!important}",
     "#why-wait .why-wait-marks{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}",
     "#why-wait .why-wait-stage>*{position:relative;z-index:1}",
-    "#why-wait [data-floating-brand]{z-index:0!important;pointer-events:none!important}",
+    "#why-wait [data-floating-brand]{display:none!important}",
+    /* the identity copy was left at opacity 0 by a scroll timeline that never reaches it */
+    ".brand-capability-copy{opacity:1!important;transform:none!important}",
+    "#identity .brand-capability-copy{opacity:1!important;transform:none!important}",
+    /* the fixed header is 64px tall, so every anchor stops clear of it */
+    "#pricing,#contact,#work,#why-wait,#identity{scroll-margin-top:96px!important}",
+    "#pricing[data-open='1'] .codo-pf-panel{width:min(1180px,calc(100vw - 48px))!important;margin-inline:calc((100% - min(1180px,calc(100vw - 48px)))/2)!important}",
+    "#pricing[data-open='1'] .codo-pf-cards{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important}",
     "#why-wait .why-wait-statement h3,#why-wait .why-wait-call{position:relative!important;z-index:2!important}",
     "@keyframes codoFlowIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}",
     "#why-wait .codo-in{animation:codoFlowIn .7s cubic-bezier(.22,.61,.36,1) both}"
