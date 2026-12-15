@@ -373,6 +373,32 @@ STORAGE_FULL_ORDER = {
 }
 
 
+@app.route("/api/admin/storage", methods=["GET"])
+def admin_storage():
+    """The owner's view of the one budget: what the store holds and where the walls are.
+
+    Read-only, admin session or admin key. It is how a ceiling that is close can be seen
+    before an upload is refused, and how STORAGE_CAP_BYTES is decided with numbers.
+    """
+    blocked = require_admin_or_key()
+    if blocked:
+        return blocked
+    used = storage_used()
+    share = storage_share()
+    return jsonify({
+        "ok": True,
+        "backend": Store.backend(),
+        "used_bytes": used,
+        "cap_bytes": STORAGE_CAP_BYTES,
+        "seed_bytes": STORAGE_SEED_BYTES,
+        "share": round(share, 4) if share is not None else None,
+        "upload_stop_share": STORAGE_UPLOAD_STOP,
+        "order_stop_share": STORAGE_ORDER_STOP,
+        "uploads_blocked": storage_upload_blocked(),
+        "orders_blocked": storage_orders_blocked(),
+    })
+
+
 def slugify(text):
     """ASCII slug for order ids and lookups. Arabic names fall back to a short hash."""
     raw = (text or "").lower().strip()
