@@ -341,6 +341,46 @@ class DB:
         return None
 
 
+# --------------------------------------------------------------------------- request guards
+SAFE_METHODS = frozenset(("GET", "HEAD", "OPTIONS"))
+ADMIN_WRITE_PREFIXES = ("/api/admin/", "/api/setup-webhook")
+
+
+def _same_origin(value, host):
+    try:
+        parsed = urlsplit(value)
+    except Exception:
+        return False
+    origin_host = (parsed.hostname or "").lower()
+    return bool(origin_host) and origin_host == (host or "").split(":")[0].lower()
+
+
+@app.before_request
+def block_cross_site_admin_writes():
+    """An admin change may only come from the site's own pages.
+
+    The session cookie is SameSite=Lax, which keeps it out of a cross-site POST, but a
+    cross-site response can still clear it (logout) and older browsers do not enforce
+    Lax at all. So a state-changing admin call that arrives with a browser Origin or
+    Referer must carry ours. A caller with neither header is not a browser: the order
+    watcher and curl send the admin key instead, and they are left alone.
+    """
+    if request.method in SAFE_METHODS:
+        return None
+    if not (request.path or "").startswith(ADMIN_WRITE_PREFIXES):
+        return None
+    host = request.host or ""
+    origin = (request.headers.get("Origin") or "").strip()
+    if origin:
+        if not _same_origin(origin, host):
+            return jsonify({"ok": False, "error": "Cross-site request blocked"}), 403
+        return None
+    referer = (request.headers.get("Referer") or "").strip()
+    if referer and not _same_origin(referer, host):
+        return jsonify({"ok": False, "error": "Cross-site request blocked"}), 403
+    return None
+
+
 # --------------------------------------------------------------------------- auth
 def _session_key():
     cfg = load_config()
@@ -764,9 +804,21 @@ _local_lock = threading.Lock()
 
 
 def client_ip():
+    """The caller's address as the platform saw it.
+
+    Vercel's edge appends the real peer to X-Forwarded-For, so the last entry is the one
+    the caller cannot choose; the first entry is whatever the caller sent, which is how a
+    per-IP limit gets bypassed by rotating a header. X-Real-IP carries the same fact in a
+    header a browser cannot set, and is the fallback when the chain is empty.
+    """
     fwd = request.headers.get("X-Forwarded-For", "")
     if fwd:
-        return fwd.split(",")[0].strip()
+        parts = [part.strip() for part in fwd.split(",") if part.strip()]
+        if parts:
+            return parts[-1]
+    real = (request.headers.get("X-Real-IP") or "").strip()
+    if real:
+        return real
     return request.remote_addr or "unknown"
 
 
@@ -893,6 +945,9 @@ def serve_static(path):
 # --------------------------------------------------------------------------- public api
 @app.route("/api/health", methods=["GET"])
 def health():
+    """Public: the site is answering. How it is wired is the owner's business only."""
+    if not is_admin():
+        return jsonify({"ok": True})
     cfg = load_config()
     return jsonify({
         "ok": True,
@@ -907,8 +962,12 @@ def health():
 
 @app.route("/api/config", methods=["GET"])
 def get_config_api():
+    """Public: ok. Which store, which bot, whether orders open: admin session only."""
+    if not is_admin():
+        return jsonify({"ok": True})
     cfg = load_config()
     return jsonify({
+        "ok": True,
         "bot_configured": bool(cfg["bot_token"] and cfg["chat_id"]),
         "storage": Store.backend(),
         "storage_ready": Store.configured(),
@@ -2217,6 +2276,10 @@ def order_chat(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
 
     if request.method == "GET":
+        # The dashboard already waits for the emailed code, but the API is what holds the
+        # conversation: until the address is confirmed, the link reads nothing of it.
+        if not is_admin() and not email_is_verified(order.get("email")):
+            return jsonify({"ok": True, "messages": [], "email_verified": False, "locked": True})
         return jsonify({"ok": True, "messages": chat_view(load_chat(order_id))})
 
     if not Store.configured():
@@ -2391,7 +2454,11 @@ def order_chat_file(order_id, file_id):
     """The bytes themselves: the order's own token, an admin session, or the admin key."""
     if not re.match(r"^[A-Za-z0-9_\-]{4,80}$", order_id or ""):
         return jsonify({"ok": False, "error": "Order not found"}), 404
-    if not (order_for_reader(order_id) or admin_key_ok()):
+    reader = order_for_reader(order_id)
+    if not (reader or admin_key_ok()):
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    # Same rule as the conversation: a link whose address is unconfirmed downloads nothing.
+    if reader and not is_admin() and not email_is_verified(reader.get("email")):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     return chat_file_response(order_id, file_id)
 
@@ -2466,6 +2533,23 @@ def set_telegram_webhook(url):
     except Exception as exc:
         print("Error setting Telegram webhook: %s" % exc)
         return {"ok": False, "error": "webhook request failed"}
+
+
+# --------------------------------------------------------------------------- cache rules
+PRIVATE_API_PREFIXES = ("/api/order/", "/api/admin/", "/api/my/")
+
+
+@app.after_request
+def mark_private_api(resp):
+    """One person's order, one admin's session: never stored by a shared cache.
+
+    Vercel answers a Python function with 'cache-control: public', which is right for a
+    stylesheet and wrong for an order. These prefixes carry a token, a cookie or a code.
+    """
+    if (request.path or "").startswith(PRIVATE_API_PREFIXES):
+        resp.headers["Cache-Control"] = "private, no-store, max-age=0"
+        resp.headers["Pragma"] = "no-cache"
+    return resp
 
 
 # --------------------------------------------------------------------------- error handlers
@@ -3850,6 +3934,10 @@ def track_visit():
     try:
         if not Store.configured():
             return ("", 204)
+        # A pageview costs a counter write, so the counter itself is the thing worth
+        # limiting: 60 a minute from one address is far more than a person browsing.
+        if not rate_limit("track", client_ip(), 60, 60):
+            return ("", 429)
         if is_admin():
             return ("", 204)                       # the owner's own logged-in browser
         if request.cookies.get(TRACK_COOKIE):
@@ -3879,6 +3967,89 @@ def track_visit():
     except Exception as exc:
         app.logger.warning("track failed: %s", type(exc).__name__)
     return ("", 204)
+
+
+# --------------------------------------------------------------------------- csp reports
+CSP_SAMPLE_MAX = 40
+CSP_KEY_MAX = 24
+
+
+def note_csp_violation(directive, blocked, document):
+    """Count one violation, aggregated and capped. Never raises: a report is not worth a 500."""
+    if not Store.configured():
+        return
+    try:
+        doc = Store.get("csp:v1")
+        if not isinstance(doc, dict):
+            doc = {}
+        counts = doc.get("d") if isinstance(doc.get("d"), dict) else {}
+        key = "%s|%s" % (directive or "unknown", blocked or "unknown")
+        counts[key] = int(counts.get(key) or 0) + 1
+        if len(counts) > CSP_KEY_MAX:
+            counts = dict(sorted(counts.items(), key=lambda item: -item[1])[:CSP_KEY_MAX])
+        doc["d"] = counts
+        doc["t"] = int(doc.get("t") or 0) + 1
+        doc["last"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        samples = doc.get("s") if isinstance(doc.get("s"), list) else []
+        samples.append({"d": directive, "b": blocked, "p": document, "at": doc["last"]})
+        doc["s"] = samples[-CSP_SAMPLE_MAX:]
+        Store.set("csp:v1", doc)
+    except Exception as exc:
+        app.logger.warning("csp count failed: %s", type(exc).__name__)
+
+
+@app.route("/api/csp-report", methods=["POST"])
+def csp_report():
+    """Where a browser sends a Content-Security-Policy violation.
+
+    The enforced policy still allows inline scripts, so this endpoint is fed by the
+    report-only twin of it in vercel.json: what it collects is the evidence for taking
+    'unsafe-inline' out later (and an early warning if a page ever starts breaking).
+    """
+    try:
+        if not rate_limit("csp", client_ip(), 120, 60):
+            return ("", 429)
+        body = request.get_json(silent=True)
+        report = {}
+        if isinstance(body, dict):
+            if isinstance(body.get("csp-report"), dict):
+                report = body["csp-report"]
+            elif isinstance(body.get("body"), dict):
+                report = body["body"]
+        elif isinstance(body, list) and body and isinstance(body[0], dict):
+            if isinstance(body[0].get("body"), dict):
+                report = body[0]["body"]
+        directive = str(report.get("effective-directive") or report.get("effectiveDirective") or "")[:40]
+        blocked = str(report.get("blocked-uri") or report.get("blockedURL") or "")[:120].split("?")[0]
+        document = str(report.get("document-uri") or report.get("documentURL") or "")[:120].split("?")[0]
+        if directive or blocked:
+            note_csp_violation(directive, blocked, document)
+    except Exception as exc:
+        app.logger.warning("csp report failed: %s", type(exc).__name__)
+    return ("", 204)
+
+
+@app.route("/api/admin/csp-reports", methods=["GET"])
+def admin_csp_reports():
+    """The owner's view of what the browser reported, newest last."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    doc = None
+    if Store.configured():
+        try:
+            doc = Store.get("csp:v1")
+        except Exception:
+            doc = None
+    if not isinstance(doc, dict):
+        doc = {}
+    return jsonify({
+        "ok": True,
+        "total": int(doc.get("t") or 0),
+        "counts": doc.get("d") if isinstance(doc.get("d"), dict) else {},
+        "samples": doc.get("s") if isinstance(doc.get("s"), list) else [],
+        "last": doc.get("last") or "",
+    })
 
 
 def visit_row(doc, day):
