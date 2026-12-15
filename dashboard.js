@@ -1663,7 +1663,12 @@ function showVerifyGate(order) {
       if (event.key === "Enter") { event.preventDefault(); confirmEmailCode(); }
     });
   }
-  startVgClock((order && order.verify_retry_after) || 60);
+  // The dashboard re-reads the order every few seconds and redraws this gate; the
+  // countdown is started once, or it would reset forever and the button would never open.
+  if (!gate.dataset.clock) {
+    gate.dataset.clock = "1";
+    startVgClock((order && typeof order.verify_retry_after === "number") ? order.verify_retry_after : 60);
+  }
 }
 
 function startVgClock(seconds) {

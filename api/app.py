@@ -1152,10 +1152,11 @@ def verify_wait_seconds(order):
         client_id = current_client_id()
         if not client_id:
             return 0
+        email = (order.get("email") or "").strip().lower()
         record = Store.get(_verify_key(client_id)) or {}
-        if not isinstance(record, dict):
-            return 0
-        if record.get("email") != (order.get("email") or "").strip().lower():
+        if not isinstance(record, dict) or record.get("email") != email:
+            record = Store.get(_verify_email_key(email)) or {}
+        if not isinstance(record, dict) or record.get("email") != email:
             return 0
         return max(0, int(VERIFY_RESEND_SECONDS - (time.time() - float(record.get("sent_at") or 0))))
     except Exception:
