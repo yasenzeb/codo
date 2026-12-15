@@ -1039,8 +1039,16 @@ function chatQuery() {
 }
 
 function chatClock(at) {
-  const match = /(\d{2}:\d{2})/.exec(String(at || ""));
-  return match ? match[1] : "";
+  // The stored stamp is UTC ("YYYY-MM-DD HH:MM:SS"): show it in the reader's own time.
+  const match = /(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(String(at || ""));
+  if (!match) return "";
+  const when = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5]));
+  if (Number.isNaN(when.getTime())) return "";
+  try {
+    return when.toLocaleTimeString(currentLang === "ar" ? "ar-EG" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+  } catch (err) {
+    return `${match[4]}:${match[5]}`;
+  }
 }
 
 function renderChat() {

@@ -1437,13 +1437,14 @@ def order_chat(order_id):
         return jsonify({"ok": False, "error": "Write a message first"}), 400
     if len(text) > CHAT_MAX_LEN:
         return jsonify({"ok": False, "error": "Message is too long"}), 400
-    # The admin can write here too, but then it is codo speaking, not the customer.
-    sender = "codo" if is_admin() else "customer"
+    # Whoever holds this order's link writes as the customer, even if the same browser
+    # is also signed in as admin. codo answers through the admin route, which is the
+    # only place that can speak as codo.
     try:
-        message = append_chat(order_id, sender, text)
+        message = append_chat(order_id, "customer", text)
     except Exception:
         return jsonify({"ok": False, "error": "Could not save the message"}), 500
-    mailed = send_chat_email(order, message) if sender == "customer" else False
+    mailed = send_chat_email(order, message)
     return jsonify({"ok": True, "message": chat_view([message])[0], "mailed": mailed})
 
 
