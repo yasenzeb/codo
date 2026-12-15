@@ -23,10 +23,10 @@ function cairoStamp(value) {
   const when = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5]));
   if (Number.isNaN(when.getTime())) return String(value || "—");
   try {
-    return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+    return new Intl.DateTimeFormat("en-GB", {
       timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", year: "numeric",
-      hour: "2-digit", minute: "2-digit", hour12: true,
-    }).format(when);
+      hour: "2-digit", minute: "2-digit", hour12: false,
+    }).format(when).replace(",", "");
   } catch (err) {
     return String(value || "—");
   }
@@ -101,9 +101,37 @@ function questionLabel(value) {
   if (!text) return "سؤال";
   return QUESTION_AR[text] || text.replace(/\s*\?+\s*$/, "") || "سؤال";
 }
+// The order page sends its option labels in English; this inbox is Arabic.
+const ANSWER_AR = {
+  "Restaurant": "مطعم", "Fashion": "ملابس وأزياء", "Clinic": "عيادة", "Corporate": "شركة",
+  "Startup": "مشروع جديد", "Other": "حاجة تانية",
+  "Instagram": "انستجرام", "Facebook": "فيسبوك", "TikTok": "تيك توك", "WhatsApp": "واتساب",
+  "Google": "جوجل", "Offline": "من غير نت",
+  "Sales & Revenue": "البيع والإيراد", "Brand Image": "شكل البراند", "Customer Trust": "ثقة العملاء",
+  "Manual Processes": "شغل يدوي كتير", "Outdated Website": "موقع قديم",
+  "ASAP": "بأسرع وقت", "Within 2 weeks": "في خلال أسبوعين", "Within a month": "في خلال شهر",
+  "Flexible timeline": "مش مستعجل",
+  "Just researching": "لسه بدور", "Ready to start soon": "جاهز أبدأ قريب",
+  "Need a proposal today": "محتاج عرض سعر النهاردة",
+  "Quick purchase": "شراء سريع",
+  "Less than 800 EGP": "أقل من 800 جنيه", "800 to 1,500 EGP": "من 800 لـ 1500",
+  "1,500 to 3,000 EGP": "من 1500 لـ 3000", "More than 3,000 EGP": "أكتر من 3000",
+};
+
 function answerText(value) {
-  if (Array.isArray(value)) return value.filter(Boolean).join("، ");
-  return String(value == null ? "" : value).trim();
+  if (Array.isArray(value)) {
+    return value.filter(Boolean).map((x) => ANSWER_AR[x] || x).join("، ");
+  }
+  let text = String(value == null ? "" : value).trim();
+  // Orders placed before the list fix stored the raw repr: ['WhatsApp', 'TikTok'].
+  const repr = /^\[(.*)\]$/.exec(text);
+  if (repr) {
+    text = repr[1].split(",")
+      .map((x) => x.trim().replace(/^['"]|['"]$/g, ""))
+      .filter(Boolean)
+      .join("، ");
+  }
+  return text.split("، ").map((x) => ANSWER_AR[x] || x).join("، ");
 }
 
 function messageCell(row) {
@@ -198,7 +226,8 @@ async function loadOrders() {
       sub.textContent = row.email;
       name.appendChild(sub);
     }
-    const type = document.createElement("td"); type.textContent = row.business_type || "—";
+    const type = document.createElement("td");
+    type.textContent = ANSWER_AR[row.business_type] || row.business_type || "—";
 
     const phone = document.createElement("td");
     phone.className = "dash-phonecell";
