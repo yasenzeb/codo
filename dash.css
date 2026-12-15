@@ -147,8 +147,8 @@ body{background:var(--dash-bg);color:var(--dash-fg);font-family:var(--dash-font)
   font:inherit;font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap;
 }
 .dash-contact-btn:hover{background:#f4f6f4}
-.dash-contact-btn.is-wa{background:#1f8a4c;border-color:#1f8a4c;color:#fff}
-.dash-contact-btn.is-wa:hover{background:#1a7541}
+.dash-contact-btn.is-wa{background:#187a42;border-color:#187a42;color:#fff}
+.dash-contact-btn.is-wa:hover{background:#136536}
 .dash-contact-lg .dash-contact-btn{height:40px;padding:0 18px;font-size:13.5px}
 .dash-phone{font-variant-numeric:tabular-nums;font-size:13px}
 
