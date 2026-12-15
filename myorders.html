@@ -4,8 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#050608">
-  <meta name="robots" content="noindex">
   <title data-i18n="myTitle">طلباتي — codo</title>
+  <meta name="description" content="شوف كل الطلبات اللي عملتها من الموقع على الجهاز ده، وتابع تحليل مشروعك وردودنا عليك في مكان واحد."/>
+  <link rel="canonical" href="https://codo1.vercel.app/myorders.html"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="codo"/>
+  <meta property="og:title" content="طلباتي — codo"/>
+  <meta property="og:url" content="https://codo1.vercel.app/myorders.html"/>
   <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
   <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
   <link rel="stylesheet" href="dashboard.css" />
@@ -21,7 +26,7 @@
   <header class="app-bar">
     <div class="app-bar-inner">
       <a class="app-brand" href="./index.html" aria-label="codo — الرئيسية">
-        <img class="app-brand-mark" src="./brand/dragon-mark.webp" alt="" width="512" height="512" decoding="async">
+        <img class="app-brand-mark" src="./brand/dragon-mark.webp" alt="شعار codo" width="512" height="512" decoding="async">
         <span class="app-brand-word">codo</span>
       </a>
       <span class="app-bar-divider" aria-hidden="true"></span>
@@ -32,6 +37,8 @@
           <button class="lang-btn active" id="btnAr" type="button" aria-pressed="true">AR</button>
         </div>
         <button class="theme-toggle" id="themeToggle" type="button" title="تبديل الوضع" aria-label="تبديل الوضع"><svg class="sun" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg><svg class="moon" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <a class="app-bar-home" href="./projects.html" data-i18n="workLabel">شغلنا</a>
+        <a class="app-bar-home" href="./order.html" data-i18n="orderLabel">اطلب موقعك</a>
         <a class="app-bar-home" href="./index.html" data-i18n="homeLabel">الرئيسية</a>
       </div>
     </div>
@@ -65,8 +72,8 @@
         <h2 class="card-title" data-i18n="myRecoverTitle">مش لاقي طلبك؟</h2>
       </div>
       <div class="card-content">
-        <p class="voice-intro" data-i18n="myRecoverIntro">اكتب الإيميل اللي كتبته في الطلب، وهنبعتلك عليه لينك يفتح كل طلباتك. اللينك شغال ٢٤ ساعة، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.</p>
-        <form class="my-recover-form" id="myRecoverForm">
+        <p class="voice-intro" data-i18n="myRecoverIntro">اكتب الإيميل اللي كتبته في الطلب، وهنبعتلك عليه لينك يفتح كل طلباتك. اللينك شغال 24 ساعة، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.</p>
+        <form class="my-recover-form" id="myRecoverForm" novalidate>
           <label class="visually-hidden" for="myEmail" data-i18n="myEmailLabel">الإيميل</label>
           <input class="chat-input" id="myEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" placeholder="name@domain.com" required>
           <button class="btn btn-primary" type="submit" id="myRecoverBtn" data-i18n="myRecoverSend">ابعت اللينك</button>
@@ -89,6 +96,7 @@
 
   <footer class="dash-footer">
     <p><bdi>© 2026 codo</bdi> — جميع الحقوق محفوظة.</p>
+    <p class="dash-footer-links"><a href="./index.html">الرئيسية</a> · <a href="./projects.html">شغلنا</a> · <a href="./order.html">اطلب موقعك</a> · <a href="./myorders.html">طلباتي</a> · <a href="https://wa.me/201061927815" target="_blank" rel="noopener">واتساب</a></p>
     <p class="dash-footer-note">العلامات التجارية للجهات الأخرى مملوكة لأصحابها.</p>
   </footer>
 
