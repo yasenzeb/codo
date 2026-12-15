@@ -10,7 +10,7 @@
   var PLANS = [
     {
       id: 1500,
-      label: "Wyrm",
+      label: "Wyvern",
       featured: true,
       name: "موقع كامل باسمك",
       who: "لمحل أو براند عايز موقع باسمه هو، مش لينك مجاني.",
@@ -30,7 +30,7 @@
     },
     {
       id: 3000,
-      label: "Wyvern",
+      label: "Wyrm",
       name: "متجر بلوحة تحكم",
       who: "لمتجر عنده منتجات كتير وعايز يضيف ويعدل بنفسه.",
       monthly: "500 جنيه شهريًا (صيانة)",
@@ -180,11 +180,12 @@
     ".codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
     "@media(max-width:899px){.codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:minmax(0,1fr)!important}}",
     /* mobile menu: a plain button in the header and a sheet of the five destinations */
-    ".codo-menu-btn{display:none;position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);width:44px;height:44px;align-items:center;justify-content:center;border:1px solid rgba(20,20,22,.12);border-radius:14px;background:#fff;color:#1b1b1d;cursor:pointer;padding:0;z-index:35}",
+    ".codo-menu-btn{display:none;position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;align-items:center;justify-content:center;border:1px solid rgba(20,20,22,.12);border-radius:14px;background:#fff;color:#1b1b1d;cursor:pointer;padding:0;z-index:35}",
     ".codo-menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;position:relative}",
     ".codo-menu-btn span:before,.codo-menu-btn span:after{content:'';position:absolute;left:0;width:20px;height:2px;background:currentColor;border-radius:2px}",
     ".codo-menu-btn span:before{top:-6px}.codo-menu-btn span:after{top:6px}",
     "@media(max-width:820px){.codo-menu-btn{display:inline-flex}}",
+    "@media(max-width:820px){.notch-order-cta{transform:translateX(50px)!important}}",
     ".codo-menu{position:fixed;inset:0;z-index:60;background:#f7f7f5;display:none;flex-direction:column;padding:18px 20px 28px;direction:rtl;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif}",
     ".codo-menu[data-open]{display:flex}",
     ".codo-menu-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}",
