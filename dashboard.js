@@ -1544,11 +1544,12 @@ function wireChat() {
     const picker = $(id);
     if (!picker) return;
     picker.addEventListener("change", () => {
-      const files = picker.files;
+      // Copy the list before clearing the input: picker.files is live and empties with it.
+      const files = Array.from(picker.files || []);
       const caption = $("chatInput") ? $("chatInput").value : "";
       if ($("chatInput")) $("chatInput").value = "";
       picker.value = "";
-      if (files && files.length) sendFiles(files, caption);
+      if (files.length) sendFiles(files, caption);
     });
   });
 
