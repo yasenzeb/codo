@@ -34,6 +34,21 @@
       </div>
       <button type="button" class="dash-btn dash-btn-ghost" id="refreshBtn">تحديث</button>
     </div>
+    <div class="dash-card visit-card" id="visitsCard" hidden>
+      <div class="visit-head">
+        <h2 class="visit-title">زيارات الموقع</h2>
+        <button type="button" class="dash-btn dash-btn-ghost visit-skip" id="visitSkipBtn">الجهاز ده ميتحسبش</button>
+      </div>
+      <div class="visit-grid">
+        <div class="visit-stat"><span class="visit-num" id="vToday">0</span><span class="visit-lbl">زيارات النهارده</span></div>
+        <div class="visit-stat"><span class="visit-num" id="vUnique">0</span><span class="visit-lbl">أجهزة النهارده</span></div>
+        <div class="visit-stat"><span class="visit-num" id="vYest">0</span><span class="visit-lbl">زيارات أمس</span></div>
+        <div class="visit-stat"><span class="visit-num" id="vTotal">0</span><span class="visit-lbl">الإجمالي</span></div>
+      </div>
+      <div class="visit-sources" id="vSources"></div>
+      <div class="visit-chart" id="vChart"></div>
+      <p class="visit-note" id="vNote">آخر ١٤ يوم.</p>
+    </div>
     <div class="dash-table-wrap">
       <table class="dash-table">
         <thead>

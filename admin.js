@@ -36,6 +36,7 @@ async function loadOrders() {
   const r = await api("/api/admin/orders");
   if (r.status === 401 || r.status === 403) return show("loginView");
   if (!r.ok || !r.body.ok) return fail("مش قادر أجيب الطلبات. جرّب تحديث الصفحة.");
+  loadVisits();
   const rows = r.body.orders || [];
   $("ordersCount").textContent = String(rows.length);
   const body = $("ordersBody");
@@ -518,3 +519,42 @@ if (logout) logout.addEventListener("click", async () => {
 });
 
 boot();
+
+// ---------------------------------------------------------------- visits card
+const VISIT_SOURCE_AR = { tiktok: "تيك توك", instagram: "إنستجرام", google: "جوجل", direct: "مباشر", unknown: "غير معروف" };
+
+async function loadVisits() {
+  const r = await api("/api/admin/visits");
+  if (!r.ok || !r.body || !r.body.ok) return;
+  const b = r.body;
+  $("visitsCard").hidden = false;
+  $("vToday").textContent = b.today.visits;
+  $("vUnique").textContent = b.today.unique;
+  $("vYest").textContent = b.yesterday.visits;
+  $("vTotal").textContent = b.total;
+  const src = b.today.sources || {};
+  const sum = Object.keys(VISIT_SOURCE_AR).reduce((n, k) => n + (src[k] || 0), 0) || 1;
+  $("vSources").innerHTML = Object.keys(VISIT_SOURCE_AR).map((k) => {
+    const n = src[k] || 0;
+    const pct = Math.round((n / sum) * 100);
+    return '<span class="visit-src"><b>' + VISIT_SOURCE_AR[k] + '</b> ' + n + ' <i>' + pct + '%</i></span>';
+  }).join("");
+  const days = b.days || [];
+  const max = Math.max(1, ...days.map((d) => Math.max(d.visits, d.unique)));
+  $("vChart").innerHTML = days.map((d) => {
+    const hv = Math.max(2, Math.round((d.visits / max) * 100));
+    const hu = Math.max(2, Math.round((d.unique / max) * 100));
+    const t = d.date + ": " + d.visits + " زيارة / " + d.unique + " جهاز";
+    return '<span class="visit-col" title="' + t + '"><span class="visit-bar visit-bar-v" style="height:' + hv + '%"></span><span class="visit-bar visit-bar-u" style="height:' + hu + '%"></span></span>';
+  }).join("");
+  $("vNote").textContent = days.length ? "آخر " + days.length + " يوم — الغامق زيارات، الفاتح أجهزة." : "لسه مفيش زيارات.";
+}
+
+const visitSkipBtn = $("visitSkipBtn");
+if (visitSkipBtn) visitSkipBtn.addEventListener("click", async () => {
+  const r = await api("/api/admin/track-exclude", { method: "POST" });
+  if (r.ok) {
+    visitSkipBtn.textContent = "الجهاز ده مبيتحسبش ✓";
+    visitSkipBtn.disabled = true;
+  }
+});

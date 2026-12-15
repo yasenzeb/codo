@@ -19,7 +19,8 @@ import sys
 import threading
 import time
 from email.message import EmailMessage
-from urllib.parse import quote
+from datetime import datetime, timedelta, timezone
+from urllib.parse import quote, unquote, urlsplit
 
 import requests
 from flask import Flask, jsonify, make_response, request, send_from_directory
@@ -32,7 +33,7 @@ except ImportError:
     except ImportError:
         voice_note = None
 
-APP_VERSION = "2026-12-15-email-code"
+APP_VERSION = "2026-12-15-visits"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024  # an order's voice file is pushed in by the admin
@@ -897,6 +898,13 @@ def admin_login():
         return jsonify({"ok": False, "error": "Wrong password"}), 401
     resp = make_response(jsonify({"ok": True}))
     resp.set_cookie(SESSION_COOKIE, make_session(), max_age=SESSION_TTL, httponly=True, secure=True, samesite="Lax", path="/")
+    # Whoever can log in here is the owner: this device's visits are not counted.
+    login_device = read_client_value(request.cookies.get(CLIENT_COOKIE, ""))
+    if login_device:
+        try:
+            Store.set("vskip:%s" % login_device, 1)
+        except Exception:
+            pass
     return resp
 
 
@@ -3630,6 +3638,229 @@ def update_admin_message(token, chat_id, msg_id, order):
 # Local development only: poll Telegram when there is no public webhook.
 if not ON_VERCEL and os.environ.get("LOCAL_TELEGRAM_POLLING") == "1":
     threading.Thread(target=telegram_polling, daemon=True).start()
+
+
+# --------------------------------------------------------------------------- visits
+# A pageview counter that lives in the same store as everything else. No third-party
+# script, no cookie of its own, no raw IP: a device is a keyed hash that cannot be
+# turned back into an address. The page never waits on it and never fails because of it.
+TRACK_COOKIE = "codo_vskip"          # set on a device that must never be counted
+TRACK_SOURCES = ("tiktok", "instagram", "google", "direct", "unknown")
+TRACK_PATHS = ("/", "/index.html", "/order.html", "/myorders.html")
+TRACK_DAYS = 90                      # daily rows kept
+TRACK_CHART_DAYS = 14
+
+_BOT_RE = re.compile(
+    r"bot|crawler|spider|slurp|headless|lighthouse|vercel-screenshot|facebookexternalhit|"
+    r"whatsapp|telegrambot|bingpreview|python-requests|curl/|wget|monitor",
+    re.I,
+)
+
+
+def cairo_now():
+    """Wall clock in the owner's timezone, so 'today' means his day, not UTC's."""
+    try:
+        from zoneinfo import ZoneInfo
+        return datetime.now(ZoneInfo("Africa/Cairo"))
+    except Exception:
+        return datetime.now(timezone(timedelta(hours=2)))
+
+
+def visit_hash(ip, ua):
+    """A stable device mark: keyed hash of IP + browser. Nothing reversible is stored."""
+    key = _session_key() or b"codo"
+    raw = "%s|%s" % (ip or "", (ua or "")[:300])
+    return hmac.new(key, raw.encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+
+
+def excluded_ips():
+    raw = (os.environ.get("TRACK_EXCLUDE_IPS") or "").strip()
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def ip_is_office(ip):
+    """Office/own networks: an exact address, or a prefix such as '41.44.'. Env only."""
+    if not ip:
+        return False
+    for rule in excluded_ips():
+        if ip == rule or (rule.endswith(".") and ip.startswith(rule)):
+            return True
+    return False
+
+
+def device_is_skipped(client_id):
+    if not client_id:
+        return False
+    try:
+        return bool(Store.get("vskip:%s" % client_id))
+    except Exception:
+        return False
+
+
+def visit_source(referrer, query):
+    """Which door the visitor came through: tiktok, instagram, google, direct, unknown."""
+    host = ""
+    try:
+        if referrer:
+            host = (urlsplit(referrer).hostname or "").lower()
+    except Exception:
+        host = ""
+    utm = ""
+    match = re.search(r"(?:^|[?&])utm_source=([^&]{1,40})", query or "")
+    if match:
+        utm = unquote(match.group(1)).strip().lower()
+    if host.endswith("tiktok.com") or utm in ("tiktok", "tt", "tiktok_ads"):
+        return "tiktok"
+    if host.endswith("instagram.com") or utm in ("instagram", "ig", "instagram_ads"):
+        return "instagram"
+    if re.match(r"^(www\.)?google\.", host) or utm == "google":
+        return "google"
+    if not host and not utm:
+        return "direct"
+    if host.endswith("vercel.app") or host in ("codo.site", "codo.eg", "localhost", "127.0.0.1"):
+        return "direct"          # a move inside our own pages is not a new source
+    return "unknown"
+
+
+def visits_doc():
+    try:
+        doc = Store.get("vdays")
+    except Exception:
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def record_visit(source, mark, day):
+    """Count one pageview. Never raises: a visitor's page must not fail on this."""
+    if not Store.configured():
+        return
+    try:
+        doc = visits_doc()
+        row = doc.get(day)
+        if not isinstance(row, dict):
+            row = {}
+        row["v"] = int(row.get("v") or 0) + 1
+        sources = row.get("s") if isinstance(row.get("s"), dict) else {}
+        sources[source] = int(sources.get(source) or 0) + 1
+        row["s"] = sources
+        row["u"] = int(row.get("u") or 0)
+        seen_key = "vu:%s" % day
+        try:
+            seen = Store.get(seen_key)
+        except Exception:
+            seen = None
+        if not isinstance(seen, dict):
+            seen = {}
+        if mark not in seen:
+            seen[mark] = 1
+            row["u"] += 1
+            try:
+                Store.set(seen_key, seen, ttl=TRACK_DAYS * 86400)
+            except Exception:
+                pass
+        doc[day] = row
+        if len(doc) > TRACK_DAYS:
+            for old in sorted(doc.keys())[:-TRACK_DAYS]:
+                doc.pop(old, None)
+        Store.set("vdays", doc)
+        try:
+            Store.incr("vtotal")
+        except Exception:
+            pass
+    except Exception as exc:
+        app.logger.warning("visit not counted: %s", type(exc).__name__)
+
+
+@app.route("/api/track", methods=["POST"])
+def track_visit():
+    """One pageview from a public page. Always 204, whatever happens underneath."""
+    try:
+        if not Store.configured():
+            return ("", 204)
+        if is_admin():
+            return ("", 204)                       # the owner's own logged-in browser
+        if request.cookies.get(TRACK_COOKIE):
+            return ("", 204)                       # a device marked as not-to-be-counted
+        client_id = read_client_value(request.cookies.get(CLIENT_COOKIE, ""))
+        if device_is_skipped(client_id):
+            return ("", 204)
+        ip = client_ip()
+        if ip_is_office(ip):
+            return ("", 204)
+        purpose = (request.headers.get("Sec-Purpose") or request.headers.get("Purpose") or "").lower()
+        if purpose.startswith("prefetch") or purpose.startswith("prerender"):
+            return ("", 204)
+        ua = (request.headers.get("User-Agent") or "").strip()
+        if not ua or _BOT_RE.search(ua):
+            return ("", 204)
+        data = request.get_json(silent=True) or {}
+        path = str(data.get("p") or "/").split("?")[0]
+        if len(path) > 120:
+            return ("", 204)
+        path = path.rstrip("/") or "/"
+        if path not in TRACK_PATHS:
+            return ("", 204)
+        referrer = str(data.get("r") or "")[:300]
+        query = str(data.get("q") or "")[:200]
+        record_visit(visit_source(referrer, query), visit_hash(ip, ua), cairo_now().date().isoformat())
+    except Exception as exc:
+        app.logger.warning("track failed: %s", type(exc).__name__)
+    return ("", 204)
+
+
+def visit_row(doc, day):
+    row = doc.get(day) if isinstance(doc.get(day), dict) else {}
+    sources = row.get("s") if isinstance(row.get("s"), dict) else {}
+    return {
+        "date": day,
+        "visits": int(row.get("v") or 0),
+        "unique": int(row.get("u") or 0),
+        "sources": {name: int(sources.get(name) or 0) for name in TRACK_SOURCES},
+    }
+
+
+@app.route("/api/admin/visits", methods=["GET"])
+def admin_visits():
+    """The owner-only card: today, yesterday, all time, today's devices, sources, 14 days."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "no_store"}), 503
+    doc = visits_doc()
+    today = cairo_now().date()
+    days = [(today - timedelta(days=offset)).isoformat() for offset in range(TRACK_CHART_DAYS - 1, -1, -1)]
+    try:
+        total = int(Store.get("vtotal") or 0)
+    except Exception:
+        total = 0
+    return jsonify({
+        "ok": True,
+        "today": visit_row(doc, today.isoformat()),
+        "yesterday": visit_row(doc, (today - timedelta(days=1)).isoformat()),
+        "total": total,
+        "days": [visit_row(doc, day) for day in days],
+        "kept_days": TRACK_DAYS,
+    })
+
+
+@app.route("/api/admin/track-exclude", methods=["POST"])
+def admin_track_exclude():
+    """Mark this device as not-to-be-counted, so the owner's own visits stay out."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    client_id = read_client_value(request.cookies.get(CLIENT_COOKIE, ""))
+    if client_id:
+        try:
+            Store.set("vskip:%s" % client_id, 1)
+        except Exception:
+            pass
+    resp = make_response(jsonify({"ok": True}))
+    resp.set_cookie(TRACK_COOKIE, "1", max_age=400 * 86400, httponly=True, secure=True,
+                    samesite="Lax", path="/")
+    return resp
+
 
 
 if __name__ == "__main__":
