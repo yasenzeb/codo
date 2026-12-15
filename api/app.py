@@ -1009,10 +1009,14 @@ def admin_deliver_order(order_id):
         return jsonify({"ok": False, "error": error}), 400
     audio_bytes, script = voice_in
 
-    raw_analysis = body.get("analysis") if isinstance(body.get("analysis"), dict) else body
-    analysis, error = validate_analysis(raw_analysis)
-    if error:
-        return jsonify({"ok": False, "error": error}), 400
+    raw_analysis = body.get("analysis") if isinstance(body.get("analysis"), dict) else (body or None)
+    analysis_changed = bool(raw_analysis)
+    if analysis_changed:
+        analysis, error = validate_analysis(raw_analysis)
+        if error:
+            return jsonify({"ok": False, "error": error}), 400
+    elif not isinstance(order.get("analysis"), dict):
+        return jsonify({"ok": False, "error": "analysis is required: this order has none yet"}), 400
 
     voice_meta = order.get("voice") if isinstance(order.get("voice"), dict) else None
     if audio_bytes:
@@ -1037,11 +1041,12 @@ def admin_deliver_order(order_id):
         voice_meta = {"status": "text_only", "script": script,
                       "created_at": time.strftime("%Y-%m-%d %H:%M:%S")}
 
-    analysis["reviewed_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
-    order["analysis"] = analysis
-    order["analysis_draft"] = analysis
-    order["analysis_updated_at"] = analysis["reviewed_at"]
-    order["status"] = "analyzed"
+    if analysis_changed:
+        analysis["reviewed_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        order["analysis"] = analysis
+        order["analysis_draft"] = analysis
+        order["analysis_updated_at"] = analysis["reviewed_at"]
+        order["status"] = "analyzed"
     if voice_meta:
         order["voice"] = voice_meta
     DB.save_order(order_id, order)
@@ -1050,7 +1055,8 @@ def admin_deliver_order(order_id):
         "ok": True,
         "order_id": order_id,
         "status": order["status"],
-        "analysis_updated_at": order["analysis_updated_at"],
+        "analysis_updated_at": order.get("analysis_updated_at"),
+        "analysis_changed": analysis_changed,
         "voice": order.get("voice"),
         "dashboard_url": "/dashboard.html?order=%s&t=%s" % (order_id, order.get("access_token", "")),
     })
