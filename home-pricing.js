@@ -122,21 +122,20 @@
     ".codo-pf-wa svg{width:19px;height:19px;fill:#04160c}",
     ".codo-pf-note{margin:10px 0 0;font-size:14px;color:rgba(236,236,234,.5);text-align:center}",
     ".why-wait-question{pointer-events:none!important}",
-    ".contact-panel{position:relative;z-index:3}",
     "@media(max-width:820px){.codo-pf-cards{grid-template-columns:minmax(0,1fr)}}",
 
     /* ---- reading and contrast pass: sizes, colours, spacing. No text changes. ---- */
     "@media(min-width:768px){.contact-eyebrow{font-size:13px!important}}",
     ".contact-eyebrow{font-size:13px!important;color:#4b504c!important;letter-spacing:0!important}",
     ".contact-form-note{font-size:13px!important;color:#4b504c!important;line-height:1.7!important}",
-    ".contact-details h2{letter-spacing:0!important;line-height:1.28!important}",
+    ".contact-details h2{letter-spacing:0!important;line-height:1.6!important}",
     ".contact-number,.contact-email{letter-spacing:0!important}",
     "a.notch-order-cta{font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important;font-size:13px!important;direction:rtl!important}",
     ".brand-capabilities-row p{font-size:13px!important;line-height:1.65!important}",
     ".site-credit,.site-credit a{font-size:12px!important}",
-    ".hero-folder-row .gf-sheet-head{flex-direction:column!important;align-items:flex-start!important;gap:3px!important;direction:rtl!important;text-align:right!important;white-space:normal!important;max-width:calc(100% - 12px)!important;overflow-wrap:anywhere!important}",
-    ".hero-folder-row .gf-sheet-name{font-size:13px!important;line-height:1.35!important;white-space:normal!important;max-width:100%!important;overflow-wrap:anywhere!important}",
-    ".hero-folder-row .gf-sheet-meta{font-size:12px!important;line-height:1.35!important;white-space:normal!important;opacity:1!important;max-width:100%!important;overflow-wrap:anywhere!important}",
+    ".hero-folder-row .gf-sheet-head{flex-direction:column!important;align-items:flex-start!important;gap:4px!important;direction:rtl!important;text-align:right!important;white-space:normal!important;top:8px!important;left:10px!important;right:10px!important;width:auto!important;max-width:none!important;height:auto!important;overflow:visible!important}",
+    ".hero-folder-row .gf-sheet-name{font-size:13px!important;line-height:1.4!important;white-space:normal!important;max-width:100%!important;overflow-wrap:anywhere!important;margin:0!important}",
+    ".hero-folder-row .gf-sheet-meta{font-size:12px!important;line-height:1.4!important;white-space:normal!important;opacity:1!important;max-width:100%!important;overflow-wrap:anywhere!important;margin:0!important;font-weight:500!important}",
     ".hero-folder-row .gf-label{direction:rtl!important;text-align:right!important}",
     "a.hero-projects-cta{direction:rtl!important;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important;font-size:13px!important}",
     ".codo-pf-open{direction:rtl!important;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important}",
@@ -148,7 +147,9 @@
     ".codo-pf-card p{line-height:1.7!important}",
     /* the question's 60 question marks collapse to the one the sentence needs */
     ".why-wait-punctuation{letter-spacing:0!important}",
-    ".why-wait-question{letter-spacing:0!important}",
+    ".why-wait-question{letter-spacing:0!important;line-height:1.5!important;padding-bottom:.18em!important;overflow:visible!important}",
+    ".why-wait-question>span{overflow:visible!important}",
+    ".why-wait-time{overflow:visible!important;line-height:1.5!important;padding-bottom:.12em!important}",
     ".why-wait-question>span:first-child{margin-inline-end:.14em}",
     ".why-wait-time{letter-spacing:0!important}",
     "@media(max-width:767px){.why-wait-question{font-size:clamp(26px,8vw,44px)!important;line-height:1.35!important}}"
@@ -388,6 +389,23 @@
     });
   }
 
+  /* the heading's tashkeel and tatweel are what collide with the next line; the words stay */
+  function tidyContactHeading() {
+    var h = document.querySelector(".contact-details h2");
+    if (!h || h.getAttribute("data-codo-tidy") === "1") return;
+    h.setAttribute("data-codo-tidy", "1");
+    var walk = function (node) {
+      Array.prototype.forEach.call(node.childNodes, function (n) {
+        if (n.nodeType === 3) {
+          n.nodeValue = n.nodeValue.replace(/[\u0640\u064B-\u0652\u0670\u06D6-\u06ED]/g, "");
+        } else if (n.nodeType === 1 && n.tagName !== "BR") {
+          walk(n);
+        }
+      });
+    };
+    walk(h);
+  }
+
   /* the headline rendered sixty question marks in a 3000px row; one is the sentence */
   function tidyQuestion() {
     var p = document.querySelector(".why-wait-punctuation");
@@ -399,6 +417,13 @@
     p.style.letterSpacing = "0";
     p.style.display = "inline";
     if (p.firstElementChild) p.firstElementChild.style.display = "inline";
+  }
+
+  function tidyEmail() {
+    var a = document.querySelector(".contact-email");
+    if (!a) return;
+    var text = a.textContent.trim();
+    if (text && text !== text.toLowerCase()) a.textContent = text.toLowerCase();
   }
 
   /* the English chip pointed at a route this export does not have */
@@ -418,6 +443,8 @@
     projectLinksNewTab();
     dropDeadLanguageChip();
     tidyQuestion();
+    tidyContactHeading();
+    tidyEmail();
     var n = 0;
     var timer = setInterval(function () {
       n += 1;
@@ -425,6 +452,8 @@
       projectLinksNewTab();
       dropDeadLanguageChip();
       tidyQuestion();
+    tidyContactHeading();
+    tidyEmail();
       freeContactForm();
       if (n === 6) jumpToPricing();
       if (n > 40) {
