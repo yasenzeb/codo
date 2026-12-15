@@ -109,56 +109,48 @@
               <legend class="fieldset-title"><span data-i18n="lblProjectDesc">بريف المشروع</span><span class="req" aria-hidden="true">*</span></legend>
               <p class="brief-lead" data-i18n="briefLead">اكتب اللي في دماغك أو سجّله بصوتك. الكلام ده هو اللي بنبني عليه تحليل طلبك، والرسالة الصوتية اللي هتوصلك.</p>
 
-              <div class="segmented" role="tablist" aria-label="طريقة كتابة البريف">
-                <button type="button" class="seg-btn active" id="briefTabType" role="tab" aria-selected="true" aria-controls="briefPaneType" data-i18n="briefTabType">أكتب</button>
-                <button type="button" class="seg-btn" id="briefTabVoice" role="tab" aria-selected="false" aria-controls="briefPaneVoice" data-i18n="briefTabVoice">سجّل صوتك</button>
-              </div>
-
-              <div class="brief-pane" id="briefPaneType" role="tabpanel" aria-labelledby="briefTabType">
+              <!-- The writing box. The mic lives inside it, the way a voice-note button sits in a chat bar. -->
+              <div class="composer" id="briefComposer">
                 <textarea id="projectDescription" maxlength="6000" class="textarea brief-area" placeholder="مثال: عندي مطعم صغير في الكردي، المشكلة إن الناس بتسألني على المنيو في الواتساب طول اليوم ومش عارف أرد على الكل، وعايز موقع يعرض المنيو والأسعار ويستقبل الطلبات، وكمان يبين إننا مطعم نضيف ومحترم"></textarea>
-                <div class="brief-foot">
-                  <span class="brief-foot-hint" data-i18n="projectDescFoot">اكتب براحتك، كل ما كتبت أكتر كل ما التحليل يبقى أدق.</span>
-                  <span class="brief-count"><bdi dir="ltr"><span id="briefCount">0</span> / 6000</bdi></span>
-                </div>
-                <ul class="brief-prompts">
-                  <li data-i18n="briefPrompt1">إيه المشكلة اللي عايز تحلها؟</li>
-                  <li data-i18n="briefPrompt2">إيه اللي محتاجه في الموقع بالظبط؟</li>
-                  <li data-i18n="briefPrompt3">إيه شكل الشغل اللي في دماغك؟</li>
-                </ul>
-              </div>
 
-              <div class="brief-pane" id="briefPaneVoice" role="tabpanel" aria-labelledby="briefTabVoice" hidden>
-                <div class="rec" id="rec">
-                  <button type="button" class="rec-btn" id="recBtn">
-                    <span class="rec-btn-icon" aria-hidden="true">
-                      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-                    </span>
-                    <span class="rec-btn-text">
-                      <span class="rec-btn-label" id="recBtnLabel" data-i18n="recStart">سجّل بريفك بصوتك</span>
-                      <span class="rec-btn-sub" id="recBtnSub" data-i18n="recStartSub">اضغط، اتكلم براحتك، وبعدها إحنا بنسمع التسجيل بنفسنا.</span>
-                    </span>
-                  </button>
-
-                  <div class="rec-live" id="recLive" hidden>
+                <div class="composer-voice">
+                  <span class="mic-timer" id="recLive" hidden>
                     <span class="rec-dot" aria-hidden="true"></span>
                     <span class="rec-time" id="recTime" dir="ltr">0:00</span>
                     <span class="rec-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-                    <button type="button" class="btn btn-stop" id="recStop" data-i18n="recStop">إيقاف</button>
-                  </div>
-
-                  <div class="rec-done" id="recDone" hidden>
-                    <audio id="recPlayback" controls preload="metadata"></audio>
-                    <div class="rec-done-foot">
-                      <span class="rec-len" id="recLen"></span>
-                      <button type="button" class="btn btn-outline btn-sm" id="recReset" data-i18n="recReset">امسح وسجّل تاني</button>
-                    </div>
-                  </div>
-
-                  <p class="rec-note" id="recNote" hidden></p>
-                  <p class="rec-hint" data-i18n="recHint">التسجيل بيتبعت مع الطلب، ومش بيتنشر في أي مكان. أطول مدة دقيقتين.</p>
+                  </span>
+                  <button type="button" class="mic mic-stop" id="recStop" hidden>
+                    <span class="visually-hidden" data-i18n="recStop">إيقاف التسجيل</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+                  </button>
+                  <button type="button" class="mic" id="recBtn">
+                    <span class="visually-hidden" data-i18n="recStart">سجّل بريفك بصوتك</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                  </button>
                 </div>
               </div>
 
+              <div class="brief-player" id="recDone" hidden>
+                <audio id="recPlayback" controls preload="metadata"></audio>
+                <span class="rec-len" id="recLen"></span>
+                <button type="button" class="rec-del" id="recReset">
+                  <span class="visually-hidden" data-i18n="recReset">امسح وسجّل تاني</span>
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
+                </button>
+              </div>
+
+              <div class="brief-foot">
+                <span class="brief-foot-hint" data-i18n="projectDescFoot">اكتب براحتك، كل ما كتبت أكتر كل ما التحليل يبقى أدق.</span>
+                <span class="brief-count"><bdi dir="ltr"><span id="briefCount">0</span> / 6000</bdi></span>
+              </div>
+              <ul class="brief-prompts">
+                <li data-i18n="briefPrompt1">إيه المشكلة اللي عايز تحلها؟</li>
+                <li data-i18n="briefPrompt2">إيه اللي محتاجه في الموقع بالظبط؟</li>
+                <li data-i18n="briefPrompt3">إيه شكل الشغل اللي في دماغك؟</li>
+              </ul>
+
+              <p class="rec-note" id="recNote" hidden></p>
+              <p class="rec-hint" data-i18n="recHint">اضغط المايك واتكلم براحتك، إحنا بنسمع التسجيل بنفسنا. التسجيل بيتبعت مع الطلب ومش بيتنشر في أي مكان، وأطول مدة دقيقتين.</p>
               <p class="error-msg" id="briefError" hidden data-i18n="errBrief">اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.</p>
             </fieldset>
 

@@ -62,7 +62,7 @@ const I18N = {
     recStartSub: "Tap, talk freely, and we listen to it ourselves.",
     recStop: "Stop",
     recReset: "Delete and record again",
-    recHint: "The recording is sent with your order and is never published. Two minutes max.",
+    recHint: "Tap the mic and talk freely, we listen to the recording ourselves. It is sent with your order and is never published. Two minutes max.",
     recDenied: "The browser did not give microphone access. Allow it from the address bar, or type your brief instead.",
     recUnsupported: "This browser cannot record audio. Type your brief instead.",
     recTooLong: "We stopped at two minutes. That is plenty.",
@@ -131,7 +131,7 @@ const I18N = {
     recStartSub: "اضغط، اتكلم براحتك، وبعدها إحنا بنسمع التسجيل بنفسنا.",
     recStop: "إيقاف",
     recReset: "امسح وسجّل تاني",
-    recHint: "التسجيل بيتبعت مع الطلب، ومش بيتنشر في أي مكان. أطول مدة دقيقتين.",
+    recHint: "اضغط المايك واتكلم براحتك، إحنا بنسمع التسجيل بنفسنا. التسجيل بيتبعت مع الطلب ومش بيتنشر في أي مكان، وأطول مدة دقيقتين.",
     recDenied: "المتصفح مش سامح بالميكروفون. اسمح له من شريط العنوان، أو اكتب بريفك بدالها.",
     recUnsupported: "المتصفح ده مش بيسجّل صوت. اكتب بريفك بدالها.",
     recTooLong: "وقفناه عند دقيقتين، وده كفاية.",
@@ -559,24 +559,6 @@ let recStream = null;
 let recTick = null;
 let recStartedAt = 0;
 
-function briefTab(mode) {
-  const isVoice = mode === "voice";
-  const tabType = document.getElementById("briefTabType");
-  const tabVoice = document.getElementById("briefTabVoice");
-  const paneType = document.getElementById("briefPaneType");
-  const paneVoice = document.getElementById("briefPaneVoice");
-  if (tabType) { tabType.classList.toggle("active", !isVoice); tabType.setAttribute("aria-selected", String(!isVoice)); }
-  if (tabVoice) { tabVoice.classList.toggle("active", isVoice); tabVoice.setAttribute("aria-selected", String(isVoice)); }
-  if (paneType) paneType.hidden = isVoice;
-  if (paneVoice) paneVoice.hidden = !isVoice;
-  const err = document.getElementById("briefError");
-  if (err) err.hidden = true;
-}
-
-const tabTypeBtn = document.getElementById("briefTabType");
-const tabVoiceBtn = document.getElementById("briefTabVoice");
-if (tabTypeBtn) tabTypeBtn.addEventListener("click", () => briefTab("type"));
-if (tabVoiceBtn) tabVoiceBtn.addEventListener("click", () => briefTab("voice"));
 
 function recNote(text) {
   const note = document.getElementById("recNote");
@@ -600,16 +582,14 @@ function pickRecorderMime() {
 }
 
 function setRecState(state) {
-  const btn = document.getElementById("recBtn");
+  const mic = document.getElementById("recBtn");
+  const stop = document.getElementById("recStop");
   const live = document.getElementById("recLive");
   const done = document.getElementById("recDone");
-  const label = document.getElementById("recBtnLabel");
-  const sub = document.getElementById("recBtnSub");
-  if (btn) btn.hidden = state !== "idle";
+  if (mic) mic.hidden = state !== "idle";
+  if (stop) stop.hidden = state !== "recording";
   if (live) live.hidden = state !== "recording";
   if (done) done.hidden = state !== "done";
-  if (label) label.textContent = I18N[state.lang] ? I18N[state.lang].recStart : "Record your brief";
-  if (sub) sub.textContent = I18N[state.lang] ? I18N[state.lang].recStartSub : "";
 }
 
 function stopTracks() {
@@ -754,7 +734,6 @@ businessForm.addEventListener("submit", async (e) => {
 
   const typedBrief = String((document.getElementById("projectDescription") || {}).value || "").trim();
   if (!brief.blob && typedBrief.length < MIN_BRIEF_CHARS) {
-    briefTab("type");
     if (briefErr) briefErr.hidden = false;
     const area = document.getElementById("projectDescription");
     if (area) area.focus();
