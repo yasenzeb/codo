@@ -4038,6 +4038,24 @@ def contact_message():
     return jsonify({"ok": True, "mailed": True, "id": entry_id})
 
 
+@app.route("/api/admin/contact/<entry_id>", methods=["DELETE"])
+def admin_contact_delete(entry_id):
+    """Drop one stored message (a test, or one already answered)."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    if not re.match(r"^[A-Za-z0-9_\-]{4,40}$", entry_id or ""):
+        return jsonify({"ok": False, "error": "bad_id"}), 400
+    try:
+        Store.delete("contact:%s" % entry_id)
+        ids = Store.get("contact_ids") or []
+        if isinstance(ids, list):
+            Store.set("contact_ids", [i for i in ids if i != entry_id])
+    except Exception:
+        return jsonify({"ok": False, "error": "store"}), 503
+    return jsonify({"ok": True, "deleted": entry_id})
+
+
 @app.route("/api/admin/contact", methods=["GET"])
 def admin_contact_messages():
     """Every message the site's form took, newest first."""
