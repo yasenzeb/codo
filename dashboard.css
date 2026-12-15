@@ -349,6 +349,13 @@ html.dark .theme-toggle .moon{display:none}
 .status-meta-row dt{color:rgb(var(--muted-foreground))}
 .status-meta-row dd{font-weight:600;color:rgb(var(--foreground));text-align:end}
 .status-meta-row dd bdi{word-break:break-all}
+.status-next{
+  display:flex;align-items:flex-start;gap:8px;
+  margin-top:4px;padding-top:12px;
+  border-top:1px solid var(--hairline);
+  font-size:13px;line-height:1.85;color:rgb(var(--muted-foreground));
+}
+.status-next-icon{display:inline-flex;flex:0 0 auto;margin-top:.42em;color:rgb(var(--sage))}
 
 /* ---------------------------------------------------------------- buttons */
 .btn{
