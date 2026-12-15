@@ -140,13 +140,15 @@
 
               <div class="field">
                 <label class="field-label" for="bizName"><span data-i18n="lblBizName">اسم النشاط</span><span class="req" aria-hidden="true">*</span></label>
-                <input class="input" type="text" id="bizName" required autocomplete="organization" placeholder="مثال: مطعم الكردي" />
+                <input class="input" type="text" id="bizName" required autocomplete="organization" placeholder="مثال: مطعم الكردي" aria-describedby="bizNameError" />
+                <p class="error-msg" id="bizNameError" hidden></p>
                 <p class="field-hint" data-i18n="hintBizName">الاسم اللي عملاؤك يعرفوك بيه.</p>
               </div>
 
               <div class="field">
                 <label class="field-label" for="custName"><span data-i18n="lblCustomerName">اسمك</span><span class="req" aria-hidden="true">*</span></label>
-                <input class="input" type="text" id="custName" maxlength="60" required autocomplete="name" placeholder="مثال: أحمد" />
+                <input class="input" type="text" id="custName" maxlength="60" required autocomplete="name" placeholder="مثال: أحمد" aria-describedby="custNameError" />
+                <p class="error-msg" id="custNameError" hidden></p>
                 <p class="field-hint" data-i18n="customerNameHint">عرفنا عليك — بننادي باسمك في الرسالة الصوتية اللي هتوصلك.</p>
               </div>
 
@@ -206,6 +208,7 @@
                 </button>
               </div>
 
+              <p class="error-msg brief-error" id="briefError" hidden data-i18n="errBrief">اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.</p>
               <div class="brief-foot">
                 <span class="brief-foot-hint" data-i18n="projectDescFoot">اكتب براحتك، كل ما كتبت أكتر كل ما التحليل يبقى أدق.</span>
                 <span class="brief-count"><bdi dir="ltr"><span id="briefCount">0</span> / 6000</bdi></span>
@@ -218,7 +221,6 @@
 
               <p class="rec-note" id="recNote" hidden></p>
               <p class="rec-hint" data-i18n="recHint">اضغط المايك واتكلم براحتك، إحنا بنسمع التسجيل بنفسنا. التسجيل بيتبعت مع الطلب ومش بيتنشر في أي مكان، وأطول مدة دقيقتين.</p>
-              <p class="error-msg" id="briefError" hidden data-i18n="errBrief">اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.</p>
             </fieldset>
 
             <details class="optional-block" id="optionalBlock">
