@@ -1028,12 +1028,11 @@ def parse_order_payload(data):
     phone = clean(data.get("phone"), 20).replace(" ", "")
     if not EGYPT_PHONE.match(phone):
         return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
-    # The email is how the order is found again and how the customer proves it is theirs,
-    # so it is required now: a clear Arabic line instead of a silently anonymous order.
+    # The phone and WhatsApp are enough to reach a customer, so the email is optional:
+    # a quick buy asks for a name and a number, nothing else. When it is given it still
+    # has to look like an email, and it still carries the confirmation code.
     email = clean(data.get("email"), 120)
-    if not email:
-        return None, "الإيميل مطلوب: عشان نقدر نرجّعلك طلبك في أي وقت، وتبعتلك كود تأكيد."
-    if not EMAIL_RE.match(email):
+    if email and not EMAIL_RE.match(email):
         return None, "الإيميل شكله مش مظبوط. اكتبه صح زي name@domain.com"
 
     socials_in = data.get("socials") if isinstance(data.get("socials"), dict) else {}
@@ -1187,8 +1186,18 @@ def admin_orders():
             "analysis_updated_at": order.get("analysis_updated_at"),
             "payment_status": order.get("payment_status", ""),
             "created_at": order.get("created_at", ""),
+            "chat": order.get("chat_meta") or _chat_meta_for(order_id),
         })
     return jsonify({"ok": True, "orders": rows})
+
+
+def _chat_meta_for(order_id):
+    """Orders created before the summary existed still need one row that reads right."""
+    try:
+        meta = chat_meta(load_chat(order_id))
+    except Exception:
+        return None
+    return meta if meta.get("count") else None
 
 
 @app.route("/api/admin/test-telegram", methods=["POST"])
@@ -1302,7 +1311,12 @@ def submit_order():
 
     # The code goes out with the order saved already: a mail problem can never cost the
     # customer their order, and they can ask for another code from the dashboard.
-    code_sent, retry_after, code_reason = issue_verification_code(order, client_id)
+    if email:
+        code_sent, retry_after, code_reason = issue_verification_code(order, client_id)
+    else:
+        # Nothing to verify and nobody to mail: the order is still saved, and the device
+        # that placed it keeps its link.
+        code_sent, retry_after, code_reason = False, 0, "no_email"
 
     # The mail is the watcher's trigger. It never blocks the customer: any failure is
     # swallowed, the order stays, and the admin record says whether it went out.
@@ -1326,6 +1340,27 @@ def submit_order():
     # From now on this device is the customer: the same browser opens the order with no
     # link at all, and "my orders" lists what it placed.
     return set_client_cookie(response, client_id)
+
+
+def reader_owns_order(order):
+    """Does this reader own this order?
+
+    The emailed code proves ownership. An order placed with no email has no code to prove:
+    its own secret link is the proof, and it is the only thing that customer has. A bare
+    device cookie is still not enough to open someone else's order.
+    """
+    if not order:
+        return False
+    if is_admin():
+        return True
+    if not (order.get("email") or "").strip():
+        token = request.args.get("t", "")
+        if not token:
+            body = request.get_json(silent=True)
+            if isinstance(body, dict):
+                token = str(body.get("t") or "")[:200]
+        return bool(token and same_secret(token, order.get("access_token")))
+    return email_is_verified(order.get("email"))
 
 
 def order_for_reader(order_id):
@@ -1414,7 +1449,7 @@ def get_order(order_id):
         return jsonify({"ok": True, "order": view, "viewer": "admin"})
     # The dashboard opens only for a confirmed email. Until then the customer gets just
     # what the code screen needs, so nothing of the order is readable before verifying.
-    if not email_is_verified(order.get("email")):
+    if not reader_owns_order(order):
         return jsonify({"ok": True, "viewer": "customer", "order": {
             "id": order.get("id", ""),
             "business_name": order.get("business_name", ""),
@@ -1781,8 +1816,9 @@ def order_brief_audio(order_id):
     if not Store.configured():
         return jsonify({"ok": False, "error": "Store not configured"}), 503
     # Nothing is stored for an order whose email is not confirmed yet. An unconfirmed order
-    # is a free token, and a token must not buy storage.
-    if not email_is_verified(order.get("email")):
+    # is a free token, and a token must not buy storage. An order with no email has its own
+    # secret link instead, and holding it is what opens the upload.
+    if not reader_owns_order(order):
         return jsonify({
             "ok": False,
             "error": "verify_email_first",
@@ -2097,6 +2133,24 @@ def validate_analysis(data):
     return clean, None
 
 
+@app.route("/api/admin/orders/<order_id>/analysis-draft", methods=["POST"])
+def admin_save_analysis_draft(order_id):
+    """Keep a draft the reviewer is still writing. The customer sees nothing until publish."""
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    draft, error = validate_analysis(request.get_json(silent=True))
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+    order["analysis_draft"] = draft
+    DB.save_order(order_id, order)
+    return jsonify({"ok": True, "order_id": order_id,
+                    "saved_at": time.strftime("%Y-%m-%d %H:%M:%S")})
+
+
 @app.route("/api/admin/orders/<order_id>/approve-analysis", methods=["POST"])
 def admin_approve_analysis(order_id):
     """Publish the draft to the customer. Only this approval flips what they can read."""
@@ -2387,8 +2441,41 @@ def load_chat(order_id):
     return [m for m in stored if isinstance(m, dict) and (m.get("text") or m.get("file"))]
 
 
+def chat_meta(messages):
+    """What the inbox needs from a chat without opening it: who spoke last, and how many
+    customer messages are still waiting for an answer."""
+    kept = [m for m in (messages or []) if isinstance(m, dict)]
+    last = kept[-1] if kept else {}
+    pending = 0
+    for message in reversed(kept):
+        if message.get("from") == "codo":
+            break
+        if message.get("text") or message.get("file"):
+            pending += 1
+    text = str(last.get("text") or "").strip()
+    if not text and last.get("file"):
+        text = "[ملف] " + str((last.get("file") or {}).get("name") or "")
+    return {
+        "last_at": str(last.get("at") or ""),
+        "last_from": "codo" if last.get("from") == "codo" else ("customer" if last else ""),
+        "last_text": text[:160],
+        "pending": pending,
+        "count": len(kept),
+    }
+
+
 def save_chat(order_id, messages):
-    Store.set(_chat_key(order_id), {"messages": messages[-CHAT_MAX_MESSAGES:]})
+    kept = messages[-CHAT_MAX_MESSAGES:]
+    Store.set(_chat_key(order_id), {"messages": kept})
+    # A small summary on the order itself: the inbox sorts and badges by it, and reading
+    # every chat to draw one table row is not free.
+    try:
+        order = DB.get_order(order_id)
+        if order:
+            order["chat_meta"] = chat_meta(kept)
+            DB.save_order(order_id, order)
+    except Exception:
+        pass
 
 
 def chat_view(messages):
@@ -2529,7 +2616,7 @@ def order_chat(order_id):
     if request.method == "GET":
         # The dashboard already waits for the emailed code, but the API is what holds the
         # conversation: until the address is confirmed, the link reads nothing of it.
-        if not is_admin() and not email_is_verified(order.get("email")):
+        if not reader_owns_order(order):
             return jsonify({"ok": True, "messages": [], "email_verified": False, "locked": True})
         return jsonify({"ok": True, "messages": chat_view(load_chat(order_id))})
 
@@ -2626,7 +2713,7 @@ def order_chat_upload(order_id):
         return jsonify({"ok": False, "error": "Storage is not configured"}), 503
     # Same rule as the brief: no stored bytes for an order whose email is not confirmed.
     order = DB.get_order(order_id) or {}
-    if not email_is_verified(order.get("email")):
+    if not reader_owns_order(order):
         return jsonify({
             "ok": False,
             "error": "verify_email_first",
@@ -2726,7 +2813,7 @@ def order_chat_file(order_id, file_id):
     if not (reader or admin_key_ok()):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     # Same rule as the conversation: a link whose address is unconfirmed downloads nothing.
-    if reader and not is_admin() and not email_is_verified(reader.get("email")):
+    if reader and not reader_owns_order(reader):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     return chat_file_response(order_id, file_id)
 
