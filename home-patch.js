@@ -169,7 +169,7 @@
       covers: "الـ500 بتغطي: الاستضافة، تجديد الدومين، النسخ الاحتياطي، التعديلات البسيطة (صور، أسعار، كلام)، ودعم على واتساب.",
       stop: "لو وقفت الاشتراك: الموقع بيفضل شغال وملكك.",
       delivery: "التسليم: 5–7 أيام من استلام المحتوى",
-      example: { text: "kadry1.com", href: "https://kadry1.com", label: "مثال من شغلنا:" }
+      example: { text: "kadry1.com", href: "https://kadry1.com", label: "كادري اتعمل بالباقة دي فعلاً:" }
     },
     {
       id: 3000,
@@ -268,7 +268,7 @@
     }
 
     var cta = el("a", "codo-card-cta", "اطلب الباقة دي");
-    cta.href = ORDER + "?plan=" + plan.id;
+    cta.href = ORDER + "?plan=" + plan.id + "&quick=1";
     card.appendChild(cta);
     return card;
   }
@@ -293,7 +293,7 @@
       files.setAttribute("role", "list");
       PLANS.forEach(function (plan, i) {
         var sheet = el("a", "gf-sheet");
-        sheet.href = ORDER + "?plan=" + plan.id;
+        sheet.href = ORDER + "?plan=" + plan.id + "&quick=1";
         sheet.setAttribute("role", "listitem");
         sheet.style.setProperty("--sheet-i", String(i));
         var head = el("span", "gf-sheet-head");
