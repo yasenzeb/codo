@@ -174,8 +174,18 @@
     "#identity .brand-capability-copy{opacity:1!important;transform:none!important}",
     /* the fixed header is 64px tall, so every anchor stops clear of it */
     "#pricing,#contact,#work,#why-wait,#identity{scroll-margin-top:96px!important}",
-    "#pricing[data-open='1'] .codo-pf-panel{width:min(1180px,calc(100vw - 48px))!important;margin-inline:calc((100% - min(1180px,calc(100vw - 48px)))/2)!important}",
-    "#pricing[data-open='1'] .codo-pf-cards{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))!important}",
+    /* the opened folder widens into a card, so the packages sit inside it instead of floating on the black */
+    ".codo-pf-slot[data-open]{width:min(1180px,calc(100vw - 40px))!important;max-width:min(1180px,calc(100vw - 40px))!important}",
+    ".codo-pf-slot[data-open] .codo-pf-panel{position:relative!important;width:100%!important;margin:16px auto 0!important;padding:30px 26px 34px!important;background:#f4f4f2;border-radius:26px;box-shadow:0 18px 44px rgba(0,0,0,.3)}",
+    ".codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
+    "@media(max-width:899px){.codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:minmax(0,1fr)!important}}",
+    ".codo-pf-slot[data-open] .codo-pf-head p{color:#33333a!important}",
+    ".codo-pf-slot[data-open] .codo-pf-note{color:#5b5b62!important}",
+    ".codo-pf-slot[data-open] .codo-pf-foot p{color:#33333a!important}",
+    "#pricing[data-open] .gf-title{max-width:100%!important;box-sizing:border-box!important;padding-inline:14px!important;overflow-wrap:anywhere!important}",
+    ".codo-pf-close{position:absolute;top:12px;inset-inline-start:12px;display:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(20,20,22,.14);background:#fff;color:#1b1b1d;cursor:pointer;padding:0;z-index:3}",
+    ".codo-pf-slot[data-open] .codo-pf-close{display:inline-flex}",
+    ".codo-pf-close svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}",
     "#why-wait .why-wait-statement h3,#why-wait .why-wait-call{position:relative!important;z-index:2!important}",
     "@keyframes codoFlowIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}",
     "#why-wait .codo-in{animation:codoFlowIn .7s cubic-bezier(.22,.61,.36,1) both}"
@@ -295,12 +305,21 @@
     var openBtn = el("button", "codo-pf-open", "افتح الباقات");
     openBtn.type = "button";
 
+    var closeBtn = el("button", "codo-pf-close");
+    closeBtn.type = "button";
+    closeBtn.setAttribute("aria-label", "اقفل الباقات");
+    closeBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    closeBtn.addEventListener("click", function (e) { e.stopPropagation(); setOpen(false); });
+    panel.appendChild(closeBtn);
+
     function setOpen(open) {
       if (open) {
         slot.setAttribute("data-open", "1");
         folder.setAttribute("data-open", "1");
         folder.setAttribute("aria-expanded", "true");
         openBtn.textContent = "اقفل الباقات";
+        var fm = folder.querySelector(".gf-meta");
+        if (fm) fm.textContent = "اقفل الفولدر";
         setTimeout(function () {
           var r = panel.getBoundingClientRect();
           if (r.top < 60 || r.top > window.innerHeight - 120) {
@@ -312,6 +331,8 @@
         folder.removeAttribute("data-open");
         folder.setAttribute("aria-expanded", "false");
         openBtn.textContent = "افتح الباقات";
+        var fm2 = folder.querySelector(".gf-meta");
+        if (fm2) fm2.textContent = "افتح الفولدر. 4 باقات على قد شغلك.";
       }
     }
     folder.addEventListener("click", function (e) {
