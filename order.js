@@ -45,6 +45,8 @@ const I18N = {
     verifyResend: "Send me another code",
     verifyResendIn: "Another code in {{s}}s",
     verifyResent: "A new code is on its way.",
+    verifyUploadingBrief: "Uploading your recording...",
+    verifyBriefSaved: "Your recording is in.",
     verifyMailFailed: "The code did not go out. Try the button again.",
     verifyWait: "Wait {{s}}s before asking for another code.",
     verifyLimit: "Too many codes asked for on this email. Try again in an hour.",
@@ -133,6 +135,8 @@ const I18N = {
     verifyResend: "ابعتلي كود تاني",
     verifyResendIn: "كود تاني بعد {{s}} ثانية",
     verifyResent: "الكود الجديد في السكة.",
+    verifyUploadingBrief: "بنرفع تسجيلك...",
+    verifyBriefSaved: "تسجيلك وصل.",
     verifyMailFailed: "الكود ما اتبعتش. جرّب الزرار تاني.",
     verifyWait: "استنى {{s}} ثانية قبل ما تطلب كود تاني.",
     verifyLimit: "طلبت أكواد كتير على الإيميل ده. جرّب تاني بعد ساعة.",
@@ -731,6 +735,10 @@ if (recResetBtn) recResetBtn.addEventListener("click", () => resetRecording());
 
 // The audio goes in after the order exists: the upload needs the order's own token, and
 // the order must never be lost because a recording failed.
+// Nothing is stored for an order whose email is not confirmed yet, so the server holds the
+// recording back until the code is in. This flag says "held back", not "broken".
+let briefPendingVerify = false;
+
 async function uploadBrief(orderId, dashboardUrl) {
   if (!brief.blob) return true;
   let token = "";
@@ -745,6 +753,11 @@ async function uploadBrief(orderId, dashboardUrl) {
       },
       body: brief.blob
     });
+    if (res.status === 403) {
+      let body = null;
+      try { body = await res.json(); } catch (err) {}
+      if (body && body.error === "verify_email_first") { briefPendingVerify = true; return false; }
+    }
     return res.ok;
   } catch (err) {
     return false;
@@ -890,6 +903,7 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
   };
 
   const wrap = make("div", "confirm");
+  let warnNode = null;
 
   const head = make("div", "confirm-head");
   const icon = make("span", "confirm-icon");
@@ -1002,6 +1016,20 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
       confirmBtn.hidden = true;
       resendBtn.hidden = true;
       if (resendTimer) { clearInterval(resendTimer); resendTimer = null; }
+      // The recording was held back until the code was confirmed: it goes in now.
+      if (brief.blob && briefPendingVerify) {
+        briefPendingVerify = false;
+        verifyMsg.textContent = dict.verifyOk + " " + dict.verifyUploadingBrief;
+        uploadBrief(orderId, url).then((ok) => {
+          if (ok) {
+            verifyMsg.textContent = dict.verifyOk + " " + dict.verifyBriefSaved;
+            if (warnNode && warnNode.parentNode) warnNode.parentNode.removeChild(warnNode);
+          } else {
+            verifyMsg.classList.add("is-error");
+            verifyMsg.textContent = dict.verifyOk + " " + dict.briefUploadFailed;
+          }
+        });
+      }
       return;
     }
     const reason = out.data.error || "";
@@ -1054,8 +1082,9 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
 
   wrap.appendChild(make("p", "confirm-note", "هنراجع طلبك ونجهّز التحليل. أول ما يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + "."));
 
-  if (briefOk === false) {
-    wrap.appendChild(make("p", "confirm-warn", I18N[state.lang].briefUploadFailed));
+  if (briefOk === false && !briefPendingVerify) {
+    warnNode = make("p", "confirm-warn", I18N[state.lang].briefUploadFailed);
+    wrap.appendChild(warnNode);
   }
 
   const linkBox = make("div", "confirm-link");

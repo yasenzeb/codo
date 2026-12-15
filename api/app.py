@@ -58,6 +58,19 @@ VERIFY_ATTEMPTS = 5
 VERIFY_RESEND_SECONDS = 60
 VERIFY_MAIL_SUBJECT = "كود تأكيد الإيميل — codo"
 
+# --------------------------------------------------------------------------- storage budget
+# One system-wide ceiling on what the store holds. Every order payload and every uploaded
+# byte (a client's brief, a chat file, a voice note) is counted into the same number, so a
+# burst of empty orders hits the same wall as a burst of attachments instead of quietly
+# filling the free tier. The counter is seeded once with a conservative estimate of what
+# was already stored before it existed; STORAGE_SEED_BYTES can be raised from the Vercel
+# dashboard, and STORAGE_CAP_BYTES sets the ceiling itself.
+STORAGE_USAGE_KEY = "storage:bytes"
+STORAGE_CAP_BYTES = int(os.environ.get("STORAGE_CAP_BYTES") or (400 * 1024 * 1024))
+STORAGE_SEED_BYTES = int(os.environ.get("STORAGE_SEED_BYTES") or (8 * 1024 * 1024))
+STORAGE_UPLOAD_STOP = 0.90   # at or above this share of the cap no new upload is stored
+STORAGE_ORDER_STOP = 0.97    # at or above this share new orders are refused
+
 
 # --------------------------------------------------------------------------- config
 def load_config():
@@ -275,6 +288,91 @@ class Store:
             Store._kv_cmd("EXPIRE", key, int(seconds))
 
 
+# --------------------------------------------------------------------------- storage budget
+def storage_used():
+    """Bytes the store is holding right now, or None when the store cannot answer.
+
+    The number lives in one key. It is seeded once with STORAGE_SEED_BYTES, because what
+    was stored before the counter existed cannot be re-measured without reading every
+    order and every attachment back.
+    """
+    try:
+        used = Store.get(STORAGE_USAGE_KEY)
+    except Exception:
+        return None
+    try:
+        used = int(used or 0)
+    except (TypeError, ValueError):
+        used = 0
+    if used <= 0:
+        used = STORAGE_SEED_BYTES
+        try:
+            Store.set(STORAGE_USAGE_KEY, used)
+        except Exception:
+            pass
+    return used
+
+
+def storage_add(nbytes):
+    """Count bytes in. A store that cannot answer is never allowed to break the write."""
+    nbytes = int(nbytes or 0)
+    if nbytes <= 0:
+        return
+    used = storage_used()
+    if used is None:
+        return
+    try:
+        Store.set(STORAGE_USAGE_KEY, used + nbytes)
+    except Exception:
+        pass
+
+
+def storage_free(nbytes):
+    """Count bytes back out when something is deleted."""
+    nbytes = int(nbytes or 0)
+    if nbytes <= 0:
+        return
+    used = storage_used()
+    if used is None:
+        return
+    try:
+        Store.set(STORAGE_USAGE_KEY, max(0, used - nbytes))
+    except Exception:
+        pass
+
+
+def storage_share():
+    """How full the store is (0.0 and up), or None when it cannot be measured."""
+    used = storage_used()
+    if used is None or STORAGE_CAP_BYTES <= 0:
+        return None
+    return used / float(STORAGE_CAP_BYTES)
+
+
+def storage_upload_blocked():
+    share = storage_share()
+    return share is not None and share >= STORAGE_UPLOAD_STOP
+
+
+def storage_orders_blocked():
+    share = storage_share()
+    return share is not None and share >= STORAGE_ORDER_STOP
+
+
+STORAGE_FULL_UPLOAD = {
+    "ok": False,
+    "error": "storage_full",
+    "error_ar": "مساحة المرفقات اتملت مؤقتاً. كلّمنا على واتساب وهناخد ملفك هناك.",
+    "error_en": "Attachment storage is full right now. Send it to us on WhatsApp instead.",
+}
+STORAGE_FULL_ORDER = {
+    "ok": False,
+    "error": "storage_full",
+    "error_ar": "استقبال الطلبات متوقف مؤقتاً (مساحة التخزين اتملت). كلّمنا على واتساب.",
+    "error_en": "Orders are paused: storage is full. Message us on WhatsApp.",
+}
+
+
 def slugify(text):
     """ASCII slug for order ids and lookups. Arabic names fall back to a short hash."""
     raw = (text or "").lower().strip()
@@ -382,6 +480,21 @@ def block_cross_site_admin_writes():
 
 
 # --------------------------------------------------------------------------- auth
+def same_secret(given, expected):
+    """Constant-time comparison that can never raise.
+
+    Both sides go in as UTF-8 bytes: compare_digest refuses str arguments that are not
+    plain ASCII, so a token with an Arabic letter in it used to be a 500. It is a wrong
+    token, and it has to answer like one.
+    """
+    if not expected:
+        return False
+    try:
+        return hmac.compare_digest(str(given or "").encode("utf-8"), str(expected).encode("utf-8"))
+    except Exception:
+        return False
+
+
 def _session_key():
     cfg = load_config()
     key = cfg["session_secret"] or cfg["admin_password"]
@@ -407,7 +520,7 @@ def session_valid(token):
     if not exp.isdigit() or int(exp) < time.time():
         return False
     expected = _sign(exp)
-    return bool(expected) and hmac.compare_digest(sig, expected)
+    return bool(expected) and same_secret(sig, expected)
 
 
 def auth_configured():
@@ -426,6 +539,19 @@ def require_admin():
     return None
 
 
+def require_admin_or_key():
+    """Admin authority for the delete routes: the session cookie, or ADMIN_PASSWORD as a key.
+
+    The owner answers orders from a script as well as from the panel, so these routes take
+    the same key the chat routes take, and a wrong key is counted like a failed login.
+    """
+    if not auth_configured():
+        return jsonify({"ok": False, "error": "Dashboard login is not configured (ADMIN_PASSWORD)."}), 503
+    if not admin_key_ok():
+        return jsonify({"ok": False, "error": "Unauthorized"}), 401
+    return None
+
+
 def make_client_value(client_id):
     """The cookie value: the identity, signed so a made-up one cannot pass."""
     signature = _sign("client:%s" % client_id)
@@ -440,7 +566,7 @@ def read_client_value(value):
     if not re.match(r"^[A-Za-z0-9_\-]{16,60}$", client_id):
         return ""
     expected = _sign("client:%s" % client_id)
-    if not expected or not hmac.compare_digest(signature, expected):
+    if not same_secret(signature, expected):
         return ""
     return client_id
 
@@ -550,7 +676,7 @@ def read_recovery_token(token):
         return ""
     raw, signature = token.rsplit(".", 1)
     expected = _sign("recover:%s" % raw)
-    if not expected or not hmac.compare_digest(signature, expected):
+    if not same_secret(signature, expected):
         return ""
     try:
         padded = raw + "=" * (-len(raw) % 4)
@@ -745,7 +871,7 @@ def admin_key_ok():
     ip = client_ip()
     if store_failures_count("fail:key:%s" % ip) >= 8:
         return False
-    if hmac.compare_digest(provided.encode("utf-8"), load_config()["admin_password"].encode("utf-8")):
+    if same_secret(provided, load_config()["admin_password"]):
         return True
     store_failures("fail:key:%s" % ip, 8)
     return False
@@ -989,7 +1115,7 @@ def admin_login():
         return jsonify({"ok": False, "error": "Too many attempts. Try again later."}), 429
     data = request.get_json(silent=True) or {}
     password = str(data.get("password") or "")
-    if not hmac.compare_digest(password.encode("utf-8"), load_config()["admin_password"].encode("utf-8")):
+    if not same_secret(password, load_config()["admin_password"]):
         note_login_failure(ip)
         return jsonify({"ok": False, "error": "Wrong password"}), 401
     resp = make_response(jsonify({"ok": True}))
@@ -1109,6 +1235,10 @@ def submit_order():
         }), 503
     if not rate_limit("submit", client_ip(), 5, 60) or not rate_limit("submit-hour", client_ip(), 20, 3600):
         return jsonify({"ok": False, "error": "Too many submissions. Please try again later."}), 429
+    # The store has one ceiling for everything it holds. When it is nearly full, taking a
+    # new order is what has to stop first: an order nobody can fill is worth nothing.
+    if storage_orders_blocked():
+        return jsonify(STORAGE_FULL_ORDER), 503
 
     data = request.get_json(silent=True)
     payload, error = parse_order_payload(data)
@@ -1141,6 +1271,8 @@ def submit_order():
 
     DB.save_order(order_id, order)
     remember_order(order_id, order)
+    # An order with no activity still takes space, so it is counted like one.
+    storage_add(len(json.dumps(order, ensure_ascii=False)))
 
     # The code goes out with the order saved already: a mail problem can never cost the
     # customer their order, and they can ask for another code from the dashboard.
@@ -1187,7 +1319,7 @@ def order_for_reader(order_id):
         body = request.get_json(silent=True)
         if isinstance(body, dict):
             token = str(body.get("t") or "")[:200]
-    if token and hmac.compare_digest(token, str(order.get("access_token", ""))):
+    if token and same_secret(token, order.get("access_token")):
         return order
     client_id = current_client_id()
     if client_id and order.get("client_id") == client_id:
@@ -1445,7 +1577,7 @@ def order_verify(order_id):
         Store.delete(_verify_key(client_id))
         Store.delete(_verify_email_key(email))
         return finish_client(jsonify({"ok": False, "error": "too_many"}), client_id, fresh_device, 400)
-    if not hmac.compare_digest(_code_hash(code, email), str(record.get("hash") or "")):
+    if not same_secret(_code_hash(code, email), record.get("hash")):
         record["attempts"] = int(record.get("attempts") or 0) + 1
         left = max(0, VERIFY_ATTEMPTS - record["attempts"])
         try:
@@ -1566,6 +1698,30 @@ BRIEF_MIMES = {
 MAX_BRIEF_BYTES = 4 * 1024 * 1024  # Vercel caps a function request body at 4.5 MB
 
 
+def audio_looks_right(mime, raw):
+    """The bytes have to be audio, not just be labelled audio: a Content-Type is a claim.
+
+    Every recorder in use writes one of these containers, so a real recording passes and
+    anything that only says it is audio does not.
+    """
+    head = raw[:16]
+    if head[:4] == b"\x1aE\xdf\xa3":                       # EBML: webm / matroska
+        return mime in ("audio/webm", "video/webm")
+    if head[:4] == b"OggS":                                   # ogg / opus
+        return mime == "audio/ogg"
+    if head[4:8] == b"ftyp":                                  # mp4 / m4a / 3gp
+        return mime in ("audio/mp4", "audio/x-m4a", "audio/aac", "audio/3gpp")
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":         # wav
+        return mime in ("audio/wav", "audio/x-wav")
+    if head[:3] == b"ID3":                                    # mp3 with an ID3 tag
+        return mime == "audio/mpeg"
+    if len(head) >= 2 and head[0] == 0xFF and (head[1] & 0xE0) == 0xE0:   # mp3 / adts aac
+        return mime in ("audio/mpeg", "audio/aac")
+    if head[:5] == b"#!AMR":                                  # amr
+        return mime == "audio/amr"
+    return False
+
+
 def _brief_key(order_id):
     return "brief:%s" % order_id
 
@@ -1598,6 +1754,17 @@ def order_brief_audio(order_id):
 
     if not Store.configured():
         return jsonify({"ok": False, "error": "Store not configured"}), 503
+    # Nothing is stored for an order whose email is not confirmed yet. An unconfirmed order
+    # is a free token, and a token must not buy storage.
+    if not email_is_verified(order.get("email")):
+        return jsonify({
+            "ok": False,
+            "error": "verify_email_first",
+            "error_ar": "أكّد إيميلك الأول، وبعدين التسجيل بيترفع لوحده.",
+            "error_en": "Confirm your email first; the recording uploads right after.",
+        }), 403
+    if storage_upload_blocked():
+        return jsonify(STORAGE_FULL_UPLOAD), 507
     if not rate_limit("brief", client_ip(), 6, 3600):
         return jsonify({"ok": False, "error": "Too many uploads. Please try again later."}), 429
 
@@ -1609,6 +1776,13 @@ def order_brief_audio(order_id):
     mime = (request.headers.get("Content-Type") or "").split(";")[0].strip().lower()
     if mime not in BRIEF_MIMES:
         return jsonify({"ok": False, "error": "Unsupported audio type"}), 415
+    if not audio_looks_right(mime, raw):
+        return jsonify({
+            "ok": False,
+            "error": "not_audio",
+            "error_ar": "الملف ده مش تسجيل صوتي.",
+            "error_en": "That file is not an audio recording.",
+        }), 415
     try:
         seconds = int(float(request.headers.get("X-Audio-Seconds") or 0))
     except (TypeError, ValueError):
@@ -1623,10 +1797,13 @@ def order_brief_audio(order_id):
         "size": len(raw),
         "created_at": stamp,
     }
+    previous = _stored_brief(order_id) or {}
+    previous_size = int(previous.get("size") or 0)
     try:
         Store.set(_brief_key(order_id), stored)
     except Exception:
         return jsonify({"ok": False, "error": "Could not save the recording"}), 500
+    storage_add(len(raw) - previous_size)
 
     order["brief_audio"] = {
         "status": "ready", "mime": mime, "seconds": seconds,
@@ -1637,6 +1814,33 @@ def order_brief_audio(order_id):
     except Exception:
         pass
     return jsonify({"ok": True, "brief_audio": order["brief_audio"]})
+
+
+@app.route("/api/admin/orders/<order_id>/brief-audio", methods=["DELETE"])
+def admin_delete_brief(order_id):
+    """Take the client's own recording down, without touching the order or its analysis.
+
+    The recording is the client's voice: it stays only while it is useful, and the owner
+    has to be able to remove it on request.
+    """
+    blocked = require_admin_or_key()
+    if blocked:
+        return blocked
+    order = DB.get_order(order_id)
+    if not order:
+        return jsonify({"ok": False, "error": "Order not found"}), 404
+    stored = _stored_brief(order_id) or {}
+    try:
+        Store.delete(_brief_key(order_id))
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not delete the recording"}), 500
+    storage_free(int(stored.get("size") or 0))
+    order["brief_audio"] = None
+    try:
+        DB.save_order(order_id, order)
+    except Exception:
+        pass
+    return jsonify({"ok": True, "order_id": order_id, "brief_audio": None})
 
 
 def _delivery_payload():
@@ -1716,11 +1920,14 @@ def admin_deliver_order(order_id):
         except Exception:
             return jsonify({"ok": False, "error": "audio could not be read"}), 400
         now = time.strftime("%Y-%m-%d %H:%M:%S")
+        previous_voice = _stored_voice(order_id) or {}
+        previous_voice_bytes = len(str(previous_voice.get("data") or "")) * 3 // 4
         Store.set(_voice_key(order_id), {
             "mime": mime,
             "data": base64.b64encode(audio).decode("ascii"),
             "created_at": now,
         })
+        storage_add(len(audio) - previous_voice_bytes)
         voice_meta = {"status": "ready", "mime": mime, "duration": round(duration, 1),
                       "script": script, "created_at": now}
     elif script:
@@ -1758,10 +1965,12 @@ def admin_delete_voice(order_id):
     order = DB.get_order(order_id)
     if not order:
         return jsonify({"ok": False, "error": "Order not found"}), 404
+    previous_voice = _stored_voice(order_id) or {}
     try:
         Store.delete(_voice_key(order_id))
     except Exception:
         pass
+    storage_free(len(str(previous_voice.get("data") or "")) * 3 // 4)
     order["voice"] = None
     DB.save_order(order_id, order)
     return jsonify({"ok": True, "order_id": order_id})
@@ -1956,6 +2165,19 @@ def delete_order_api(order_id):
     if not DB.get_order(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     order = DB.get_order(order_id) or {}
+    # Everything this order holds goes back to the budget with it.
+    freed = len(json.dumps(order, ensure_ascii=False)) if order else 0
+    for key in ("brief:%s" % order_id, "voice:%s" % order_id):
+        try:
+            blob = Store.get(key) or {}
+            freed += int(blob.get("size") or 0) or (len(str(blob.get("data") or "")) * 3 // 4)
+        except Exception:
+            pass
+    try:
+        for item in chat_file_index(order_id):
+            freed += int(item.get("size") or 0)
+    except Exception:
+        pass
     DB.delete_order(order_id)
     forget_order(order_id, order)
     # The voice note, the client's own brief and the chat are their own keys: deleting
@@ -1972,6 +2194,7 @@ def delete_order_api(order_id):
         Store.delete(_chat_files_key(order_id))
     except Exception:
         pass
+    storage_free(freed)
     return jsonify({"ok": True, "message": "Order deleted"})
 
 
@@ -2100,8 +2323,10 @@ def chat_file_mime(filename, declared):
 
 
 def chat_file_looks_right(mime, raw):
-    """Cheap sanity check on an image: a file claiming to be one must start like one."""
+    """Cheap sanity check: a file claiming to be an image or a recording must start like one."""
     kind = CHAT_FILE_TYPES.get(mime, ("file", ""))[0]
+    if kind == "audio":
+        return audio_looks_right(mime, raw)
     if kind != "image":
         return True
     for magic, magic_mime in IMAGE_MAGIC:
@@ -2328,8 +2553,13 @@ def admin_order_chat(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
 
     if request.method == "GET":
+        # "files" is every upload that no message carries yet: an upload whose message
+        # never went through is invisible in the thread, and it still takes space, so the
+        # panel gets the list and can remove one.
         return jsonify({"ok": True, "order_id": order_id,
-                        "messages": chat_view(load_chat(order_id))})
+                        "messages": chat_view(load_chat(order_id)),
+                        "files": [chat_file_meta(f) for f in chat_file_index(order_id)
+                                  if not f.get("used")]})
 
     if not Store.configured():
         return jsonify({"ok": False, "error": "Storage is not configured"}), 503
@@ -2368,6 +2598,17 @@ def order_chat_upload(order_id):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     if not Store.configured():
         return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    # Same rule as the brief: no stored bytes for an order whose email is not confirmed.
+    order = DB.get_order(order_id) or {}
+    if not email_is_verified(order.get("email")):
+        return jsonify({
+            "ok": False,
+            "error": "verify_email_first",
+            "error_ar": "أكّد إيميلك الأول وبعدين ابعت الملف.",
+            "error_en": "Confirm your email first, then send the file.",
+        }), 403
+    if storage_upload_blocked():
+        return jsonify(STORAGE_FULL_UPLOAD), 507
     if not rate_limit("chatfile", client_ip(), 40, 600):
         return jsonify({"ok": False, "error": "Too many uploads. Try again in a few minutes."}), 429
 
@@ -2411,6 +2652,7 @@ def order_chat_upload(order_id):
         save_chat_file_index(order_id, files)
     except Exception:
         return jsonify({"ok": False, "error": "Could not save the file"}), 500
+    storage_add(len(raw))
 
     return jsonify({"ok": True, "file": chat_file_meta(entry)})
 
@@ -2476,6 +2718,48 @@ def admin_order_chat_file(order_id, file_id):
     return chat_file_response(order_id, file_id)
 
 
+@app.route("/api/admin/orders/<order_id>/chat/file/<file_id>", methods=["DELETE"])
+def admin_delete_chat_file(order_id, file_id):
+    """Remove one attachment for good: the bytes, the index entry, and the link a message
+    still carries to it. One file at a time, so an order's quota can be freed without
+    deleting the whole order."""
+    blocked = require_admin_or_key()
+    if blocked:
+        return blocked
+    if not re.match(r"^[A-Za-z0-9_\-]{4,60}$", file_id or ""):
+        return jsonify({"ok": False, "error": "File not found"}), 404
+    files = chat_file_index(order_id)
+    entry = next((f for f in files if f.get("id") == file_id), None)
+    if not entry:
+        return jsonify({"ok": False, "error": "File not found"}), 404
+    try:
+        Store.delete(_chat_file_key(order_id, file_id))
+    except Exception:
+        return jsonify({"ok": False, "error": "Could not delete the file"}), 500
+    try:
+        save_chat_file_index(order_id, [f for f in files if f.get("id") != file_id])
+    except Exception:
+        pass
+    # A message that carried it stops pointing at bytes that are gone; a message that was
+    # only the file keeps its place in the thread with a short note instead of vanishing.
+    try:
+        messages = load_chat(order_id)
+        changed = False
+        for m in messages:
+            meta = m.get("file")
+            if isinstance(meta, dict) and meta.get("id") == file_id:
+                m["file"] = None
+                if not m.get("text"):
+                    m["text"] = "[المرفق اتشال]"
+                changed = True
+        if changed:
+            save_chat(order_id, messages)
+    except Exception:
+        pass
+    storage_free(int(entry.get("size") or 0))
+    return jsonify({"ok": True, "order_id": order_id, "file_id": file_id})
+
+
 # --------------------------------------------------------------------------- telegram webhook
 @app.route("/api/telegram-webhook", methods=["POST"])
 def telegram_webhook():
@@ -2484,7 +2768,7 @@ def telegram_webhook():
     if not expected:
         return jsonify({"ok": False, "error": "Webhook is not configured"}), 503
     provided = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-    if not hmac.compare_digest(provided, expected):
+    if not same_secret(provided, expected):
         return jsonify({"ok": False, "error": "Unauthorized"}), 401
 
     update = request.get_json(silent=True) or {}
