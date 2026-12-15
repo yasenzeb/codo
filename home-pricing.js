@@ -123,7 +123,36 @@
     ".codo-pf-note{margin:10px 0 0;font-size:14px;color:rgba(236,236,234,.5);text-align:center}",
     ".why-wait-question{pointer-events:none!important}",
     ".contact-panel{position:relative;z-index:3}",
-    "@media(max-width:820px){.codo-pf-cards{grid-template-columns:minmax(0,1fr)}}"
+    "@media(max-width:820px){.codo-pf-cards{grid-template-columns:minmax(0,1fr)}}",
+
+    /* ---- reading and contrast pass: sizes, colours, spacing. No text changes. ---- */
+    "@media(min-width:768px){.contact-eyebrow{font-size:13px!important}}",
+    ".contact-eyebrow{font-size:13px!important;color:#4b504c!important;letter-spacing:0!important}",
+    ".contact-form-note{font-size:13px!important;color:#4b504c!important;line-height:1.7!important}",
+    ".contact-details h2{letter-spacing:0!important;line-height:1.28!important}",
+    ".contact-number,.contact-email{letter-spacing:0!important}",
+    "a.notch-order-cta{font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important;font-size:13px!important;direction:rtl!important}",
+    ".brand-capabilities-row p{font-size:13px!important;line-height:1.65!important}",
+    ".site-credit,.site-credit a{font-size:12px!important}",
+    ".hero-folder-row .gf-sheet-head{flex-direction:column!important;align-items:flex-start!important;gap:3px!important;direction:rtl!important;text-align:right!important;white-space:normal!important}",
+    ".hero-folder-row .gf-sheet-name{font-size:13px!important;line-height:1.35!important;white-space:normal!important}",
+    ".hero-folder-row .gf-sheet-meta{font-size:12px!important;line-height:1.35!important;white-space:normal!important;opacity:1!important}",
+    ".hero-folder-row .gf-label{direction:rtl!important;text-align:right!important}",
+    "a.hero-projects-cta{direction:rtl!important;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important;font-size:13px!important}",
+    ".codo-pf-open{direction:rtl!important;font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important}",
+    ".codo-pf-badge,.codo-pf-currency,.codo-pf-total,.codo-pf-note,.codo-pf-amount,.codo-pf-once,.codo-pf-monthly,.codo-pf-cta{font-family:thmanyahSans,var(--font-thmanyah-sans),system-ui,sans-serif!important}",
+    ".codo-pf-badge{font-size:12.5px!important}",
+    ".codo-pf-note{font-size:13px!important}",
+    ".codo-pf-card h3{line-height:1.5!important}",
+    ".codo-pf-card li{line-height:1.7!important}",
+    ".codo-pf-card p{line-height:1.7!important}",
+    /* the question's 60 question marks collapse to the one the sentence needs */
+    ".why-wait-punctuation{letter-spacing:0!important}",
+    ".why-wait-question{letter-spacing:0!important}",
+    ".why-wait-question>span:first-child{margin-inline-end:.14em}",
+    ".why-wait-time{letter-spacing:0!important}",
+    "@media(max-width:767px){.why-wait-question{font-size:clamp(26px,8vw,44px)!important;line-height:1.35!important}}"
+
   ].join("");
 
   function el(tag, cls, text) {
@@ -359,6 +388,19 @@
     });
   }
 
+  /* the headline rendered sixty question marks in a 3000px row; one is the sentence */
+  function tidyQuestion() {
+    var p = document.querySelector(".why-wait-punctuation");
+    if (!p || p.getAttribute("data-codo-tidy") === "1") return;
+    p.setAttribute("data-codo-tidy", "1");
+    while (p.children.length > 1) p.removeChild(p.lastElementChild);
+    p.style.position = "static";
+    p.style.width = "auto";
+    p.style.letterSpacing = "0";
+    p.style.display = "inline";
+    if (p.firstElementChild) p.firstElementChild.style.display = "inline";
+  }
+
   /* the English chip pointed at a route this export does not have */
   function dropDeadLanguageChip() {
     Array.prototype.forEach.call(document.querySelectorAll('a.notch-language, a[hreflang="en"][href="/en"]'), function (a) {
@@ -375,12 +417,14 @@
     wireAnchors();
     projectLinksNewTab();
     dropDeadLanguageChip();
+    tidyQuestion();
     var n = 0;
     var timer = setInterval(function () {
       n += 1;
       build();
       projectLinksNewTab();
       dropDeadLanguageChip();
+      tidyQuestion();
       freeContactForm();
       if (n === 6) jumpToPricing();
       if (n > 40) {
