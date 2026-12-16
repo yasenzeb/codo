@@ -179,9 +179,11 @@
     ".codo-pf-slot[data-open] .codo-pf-panel{position:relative!important;width:100%!important;margin:16px auto 0!important;padding:30px 26px 34px!important;background:#f4f4f2;border-radius:26px;box-shadow:0 18px 44px rgba(0,0,0,.3)}",
     ".codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
     "@media(max-width:899px){.codo-pf-slot[data-open] .codo-pf-cards{grid-template-columns:minmax(0,1fr)!important}}",
-    /* the sheet's label is the pocket's top edge: on the narrow layout the sheet sits 12px
-       below the pocket, so the folder front covers the bottom half of the label. Lift it clear. */
+    /* the sheet's label is the pocket's top edge: the sheet sits below the front of the pocket,
+       so the front covers the label. Lift the sheet until the whole label clears the edge:
+       18px on the narrow layout, 39px where the folder is wide and its pocket tab is deeper. */
     "@media(max-width:767px){#pricing .codo-pf .gf-sheet{transform:translate3d(0,-25px,0) rotate(-1deg)!important}}",
+    "@media(min-width:768px){#pricing .codo-pf .gf-sheet{transform:translate3d(0,-46px,0) rotate(-1deg)!important}}",
     /* mobile menu: a plain button in the header and a sheet of the five destinations */
     ".codo-menu-btn{display:none;position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;align-items:center;justify-content:center;border:1px solid rgba(20,20,22,.12);border-radius:14px;background:#fff;color:#1b1b1d;cursor:pointer;padding:0;z-index:35}",
     ".codo-menu-btn span{display:block;width:20px;height:2px;background:currentColor;border-radius:2px;position:relative}",
