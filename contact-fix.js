@@ -9,7 +9,7 @@
   var CSS = [
     "#why-wait{position:relative!important;overflow:clip!important;height:auto!important;min-height:0!important}",
     "main{overflow-x:clip!important}",
-    "#why-wait .why-wait-stage{position:relative!important;top:auto!important;height:auto!important;min-height:0!important;display:block!important;place-items:stretch!important;overflow:visible!important;padding:110px 5vw 80px!important;isolation:auto!important}",
+    "#why-wait .why-wait-stage{position:relative!important;top:auto!important;height:auto!important;min-height:0!important;display:block!important;place-items:stretch!important;overflow:clip!important;padding:110px 5vw 80px!important;isolation:auto!important}",
     "#why-wait .why-wait-question{position:relative!important;inset:auto!important;transform:none!important;opacity:1!important;width:100%!important;margin:0 auto!important;z-index:auto!important;pointer-events:none!important}",
     "#why-wait .why-wait-statement{position:relative!important;inset:auto!important;opacity:1!important;display:block!important;min-height:0!important;height:auto!important;padding:56px 0 0!important;margin:0 auto!important;width:100%!important;pointer-events:auto!important;z-index:auto!important}",
     "#why-wait .contact-panel{position:relative!important;inset:auto!important;visibility:visible!important;display:grid!important;min-height:0!important;height:auto!important;max-height:none!important;width:100%!important;overflow:visible!important;transform:none!important;margin:72px 0 0!important;padding:64px max(5vw,24px)!important;border-radius:28px!important}",
@@ -17,6 +17,11 @@
     "#why-wait .contact-details>*,#why-wait .contact-form>*{transform:none!important;opacity:1!important}",
     "#why-wait .why-wait-phone-object{transform:none!important;opacity:1!important}",
     "#why-wait .why-wait-marks{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:none!important}",
+    /* the long row of question marks must never run past the screen edge */
+    "#why-wait .why-wait-question{overflow-x:clip!important;overflow-y:visible!important;max-width:100%!important}",
+    "#why-wait .why-wait-time{overflow-x:clip!important;overflow-y:visible!important;max-width:100%!important}",
+    "#why-wait .why-wait-punctuation{overflow-x:clip!important;max-width:100%!important}",
+    "#why-wait .why-wait-marks{overflow:clip!important}",
     "#why-wait .why-wait-stage>*{position:relative;z-index:1}",
     "#why-wait [data-floating-brand]{display:none!important}",
     ".brand-capability-copy{opacity:1!important;transform:none!important}",
