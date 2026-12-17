@@ -18,6 +18,10 @@ const I18N = {
     myRecoverTitle: "Cannot find your order?",
     myRecoverIntro: "Type the email you wrote on the order and we will send you a link that opens all your orders. The link works for 24 hours, and opening it links this device to them.",
     myEmailLabel: "Email",
+    workLabel: "Our work",
+    pricesLabel: "Prices",
+    templatesLabel: "Templates",
+    orderLabel: "Order your site",
     myRecoverSend: "Send the link",
     myRecoverSending: "Sending...",
     myRecoverSent: "If that email has orders with us, the link is on its way. Check the inbox.",
@@ -53,8 +57,12 @@ const I18N = {
     myEmptyText: "لو عملت طلب من موبايل تاني أو مسحت بيانات المتصفح، اكتب إيميلك تحت وهنبعتلك لينك يفتح طلباتك.",
     myOrderCta: "اطلب موقعك",
     myRecoverTitle: "مش لاقي طلبك؟",
-    myRecoverIntro: "اكتب الإيميل اللي كتبته في الطلب، وهنبعتلك عليه لينك يفتح كل طلباتك. اللينك شغال ٢٤ ساعة، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.",
+    myRecoverIntro: "اكتب الإيميل اللي كتبته في الطلب، وهنبعتلك عليه لينك يفتح كل طلباتك. اللينك شغال 24 ساعة، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.",
     myEmailLabel: "الإيميل",
+    workLabel: "شغلنا",
+    pricesLabel: "الأسعار",
+    templatesLabel: "القوالب",
+    orderLabel: "اطلب موقعك",
     myRecoverSend: "ابعت اللينك",
     myRecoverSending: "بيبعت...",
     myRecoverSent: "لو الإيميل ده عليه طلبات عندنا، اللينك في السكة. بص على الإنبوكس.",
@@ -247,7 +255,14 @@ async function recover(event) {
   const input = $("myEmail");
   const button = $("myRecoverBtn");
   const email = input ? input.value.trim() : "";
-  if (!email) return;
+  // The browser's own bubble is English; the page speaks Arabic. So the form is
+  // novalidate and the check happens here, with the page's own words.
+  if (!email) { setRecoverStatus(dict.myRecoverBadEmail, true); if (input) input.focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(email)) {
+    setRecoverStatus(dict.myRecoverBadEmail, true);
+    if (input) input.focus();
+    return;
+  }
   if (button) button.disabled = true;
   setRecoverStatus(dict.myRecoverSending, false);
   try {

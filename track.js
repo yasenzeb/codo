@@ -29,3 +29,13 @@
   if (document.readyState === "complete") later();
   else window.addEventListener("load", later);
 })();
+
+/* The packages folder lives in its own file so the page markup itself stays untouched. */
+(function () {
+  if (window.__codoPricing) return;
+  window.__codoPricing = true;
+  var s = document.createElement("script");
+  s.src = "./home-pricing.js";
+  s.defer = true;
+  (document.head || document.documentElement).appendChild(s);
+})();

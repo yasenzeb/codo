@@ -114,3 +114,115 @@ html .brand-questions-panel{direction:ltr}
 
 /* no English version exists: the language switch is not shown anywhere */
 a.notch-language{display:none !important}
+
+/* ==========================================================================
+   #identity (brand story) - static, always-legible layout.
+   Replaces the pinned 10-screen scroll sequence: every panel now sits in
+   normal flow, fully opaque, so no scroll position can show an empty stage
+   or ghost text. Scoped to #identity only.
+   ========================================================================== */
+#identity.brand-story-sequence{
+  height:auto;
+  min-height:0;
+  padding:clamp(96px,16vh,170px) 0 clamp(64px,9vh,110px);
+  overflow:visible;
+  color:#1d1d1f;
+}
+#identity .brand-story-stage.wahba-brand-intro{
+  position:relative;
+  height:auto;
+  min-height:0;
+  overflow:visible;
+  padding:0;
+  display:block;
+}
+#identity .brand-story-stage>.brand-intro-statement{
+  position:relative;
+  z-index:2;
+  margin:0 auto;
+  max-width:1180px;
+  padding:0 clamp(20px,5vw,60px);
+  color:#1d1d1f;
+}
+#identity .brand-scene-light,
+#identity .brand-emitter-pool{display:none}
+#identity .brand-capabilities-anchor{position:relative;top:0;display:block;height:0}
+#identity .brand-capabilities-row,
+#identity .brand-name-panel,
+#identity .brand-questions-panel{
+  display:grid;
+  position:relative;
+  inset:auto;
+  top:auto;
+  left:auto;
+  right:auto;
+  bottom:auto;
+  transform:none;
+  visibility:visible;
+  pointer-events:auto;
+  width:100%;
+  margin:clamp(40px,6vh,76px) auto 0;
+}
+#identity .brand-capabilities-row{max-width:1060px;padding:0 clamp(20px,5vw,40px);gap:clamp(18px,2.4vw,42px)}
+#identity .brand-name-panel{max-width:1040px;padding:0 clamp(20px,5vw,40px)}
+#identity .brand-questions-panel{max-width:1040px;padding:0 clamp(20px,5vw,40px);gap:clamp(18px,3vh,34px)}
+#identity .brand-capability-copy,
+#identity .brand-name-definition{opacity:1}
+#identity .brand-capability-slot{display:none}
+#identity .brand-name-slot .brand-reduced-letter{display:block;width:100%;height:100%}
+#identity .brand-name-slot .brand-reduced-letter img{display:block;width:100%;height:100%;object-fit:contain}
+#identity .brand-last-letter img{display:block;width:100%;height:100%;object-fit:contain}
+#identity .brand-last-letter{opacity:1}
+#identity .brand-name-definition h3{color:#1d1d1f;text-shadow:none}
+#identity .brand-name-definition p{color:#656569}
+#identity .brand-question-base{opacity:1;clip-path:none}
+#identity .brand-question-prefix{opacity:1;width:auto;overflow:visible}
+#identity .brand-question-word{
+  color:#1d1d1f;
+  white-space:normal;
+  width:auto;
+  max-width:100%;
+  line-height:1.2;
+  font-size:clamp(30px,min(6.2vw,9.4svh),96px);
+  padding-inline:0;
+}
+#identity .brand-question-prefix-what{font-size:.55em}
+#identity .brand-question-slot{background-repeat:no-repeat;background-position:center;background-size:contain}
+#identity .brand-question-row:first-child .brand-question-slot{background-image:url(../../../../brand/letters/tile-c.webp)}
+#identity .brand-question-row:last-child .brand-question-slot{background-image:url(../../../../brand/letters/tile-d.webp)}
+@media (max-width:767px){
+  #identity.brand-story-sequence{padding:170px 0 56px}
+  #identity .brand-capabilities-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+  #identity .brand-question-row{grid-template-columns:clamp(64px,20vw,104px) minmax(0,1fr);gap:clamp(12px,3vw,20px)}
+  #identity .brand-question-word{font-size:clamp(26px,7.6vw,40px)}
+  #identity .brand-name-row{grid-template-columns:clamp(40px,12vw,64px) minmax(0,1fr);gap:14px}
+}
+
+/* the section's original scroll choreography still runs in the chunk; these
+   !important floors keep every element in the legible static state above
+   whatever inline style it writes. Scoped to #identity only. */
+#identity.brand-story-sequence{background-color:#fafafa!important;height:auto!important}
+#identity .brand-story-stage.wahba-brand-intro{background:#fafafa!important;position:relative!important;height:auto!important;overflow:visible!important}
+#identity [data-intro-reveal],
+#identity [data-intro-copy]{opacity:1!important;transform:none!important}
+#identity .brand-shared-icon,
+#identity .brand-icon-morph,
+#identity .brand-question-mover,
+#identity .brand-icon-original,
+#identity .brand-letter-face{transform:none!important}
+#identity .brand-shared-icon{opacity:1!important}
+#identity .brand-icon-original{opacity:1!important}
+#identity .brand-letter-face{opacity:0!important}
+#identity .brand-capability-copy,
+#identity .brand-name-definition,
+#identity .brand-name-row,
+#identity .brand-last-letter,
+#identity .brand-question-word{opacity:1!important}
+#identity .brand-name-definition h3{color:#1d1d1f!important;text-shadow:none!important}
+#identity .brand-name-definition p{color:#656569!important}
+#identity .brand-question-word{color:#1d1d1f!important}
+#identity .brand-question-base{opacity:1!important;clip-path:none!important}
+#identity .brand-question-prefix{opacity:1!important;width:auto!important}
+#identity .brand-capabilities-row,
+#identity .brand-name-panel,
+#identity .brand-questions-panel{position:relative!important;inset:auto!important;transform:none!important;visibility:visible!important;opacity:1!important}

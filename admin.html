@@ -30,7 +30,7 @@
     <div class="dash-toolbar">
       <div>
         <h1 class="dash-h1">الطلبات</h1>
-        <p class="dash-lede"><span id="ordersCount">0</span> طلب، الأحدث أولًا.</p>
+        <p class="dash-lede"><span id="ordersCount">0</span> طلب، واللي محتاج ردك الأول. <span class="dash-pendingcount" id="pendingCount" hidden></span></p>
       </div>
       <button type="button" class="dash-btn dash-btn-ghost" id="refreshBtn">تحديث</button>
     </div>
@@ -47,13 +47,13 @@
       </div>
       <div class="visit-sources" id="vSources"></div>
       <div class="visit-chart" id="vChart"></div>
-      <p class="visit-note" id="vNote">آخر ١٤ يوم.</p>
+      <p class="visit-note" id="vNote">آخر 14 يوم.</p>
     </div>
     <div class="dash-table-wrap">
       <table class="dash-table">
         <thead>
           <tr>
-            <th>النشاط</th><th>النوع</th><th>الهاتف</th><th>التاريخ</th><th>التحليل</th><th>الحالة</th>
+            <th>النشاط</th><th>النوع</th><th>الهاتف</th><th>آخر رسالة</th><th>التاريخ</th><th>التحليل</th><th>الحالة</th>
           </tr>
         </thead>
         <tbody id="ordersBody"></tbody>
@@ -98,8 +98,9 @@
 
     <div class="dash-card" id="chatAdminCard">
       <h2 class="dash-h2">شات العميل</h2>
-      <p class="dash-lede">رسايل العميل من لوحته بتيجي على الإيميل، وبترد عليه من هنا. الرد بيظهر عنده لوحده في نفس الصفحة.</p>
+      <p class="dash-lede">الرد اللي بتكتبه هنا بيتحفظ في لوحة العميل بس، ومش بيوصله إشعار. عشان الرد يوصله فعلاً، ابعتله واتساب من الزرار اللي تحت.</p>
       <div class="dash-chat-list" id="dChatList"></div>
+      <div class="dash-chat-actions" id="dChatWa"></div>
       <p class="dash-empty" id="dChatEmpty" hidden>لسه مفيش رسايل من العميل.</p>
       <form id="dChatForm" class="dash-chat-form">
         <textarea id="dChatInput" rows="2" maxlength="1000" placeholder="اكتب ردك للعميل..."></textarea>
@@ -110,18 +111,57 @@
 
     <div class="dash-card" id="deliverCard">
       <h2 class="dash-h2">تسليم التحليل والفويس للعميل</h2>
-      <p class="dash-lede">الصق التحليل بصيغة JSON، وارفع ملف الفويس (wav أو mp3)، والنص اللي اتقال. أول ما تحفظ، العميل بيشوفهم في لوحة تحليله على طول.</p>
-      <form id="deliverForm" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
-        <label style="font-size:13px;font-weight:600" for="deliverAnalysis">التحليل (JSON)</label>
-        <textarea id="deliverAnalysis" rows="10" spellcheck="false" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);font-family:ui-monospace,monospace;font-size:12.5px;line-height:1.6;direction:ltr;text-align:left" placeholder='{"score": 74, "growth_potential": 68, "ai_summary": {"ar": "..."}}'></textarea>
-        <label style="font-size:13px;font-weight:600" for="deliverAudio">ملف الفويس (اختياري)</label>
-        <input id="deliverAudio" type="file" accept="audio/*" style="font-size:13px" />
-        <label style="font-size:13px;font-weight:600" for="deliverScript">النص اللي اتقال في الفويس</label>
-        <textarea id="deliverScript" rows="4" style="width:100%;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,.18);font-family:inherit;font-size:13.5px;line-height:1.8"></textarea>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-          <button type="submit" id="deliverBtn" style="height:42px;padding:0 20px;border-radius:10px;border:0;background:#1d1d1f;color:#faf9f6;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">سلّم للعميل</button>
-          <p id="deliverMsg" style="margin:0;font-size:13px;line-height:1.7"></p>
+      <p class="dash-lede">اكتب التحليل في الحقول، دوس "معاينة" تشوفه زي ما العميل هيشوفه، وبعدها "انشر للعميل". النشر بس هو اللي بيخلي العميل يشوفه، و"حفظ مسودة" بيسيبك ترجع تكمل بعدين.</p>
+      <form id="deliverForm" class="deliver-form" novalidate>
+        <div class="deliver-row">
+          <label class="deliver-field">
+            <span>التقييم (من 100)</span>
+            <input type="number" id="dScore" min="0" max="100" step="1" value="50" inputmode="numeric"/>
+          </label>
+          <label class="deliver-field">
+            <span>إمكانية النمو (من 100)</span>
+            <input type="number" id="dGrowth" min="0" max="100" step="1" value="50" inputmode="numeric"/>
+          </label>
         </div>
+
+        <label class="deliver-field">
+          <span>ملخص التحليل</span>
+          <textarea id="dSummary" rows="5" placeholder="اكتب ملخص واضح لصاحب النشاط: إيه اللي شايفه، وإيه أهم حاجة يعملها."></textarea>
+        </label>
+
+        <div class="deliver-row deliver-row-swot">
+          <label class="deliver-field"><span>نقاط القوة (سطر لكل نقطة)</span><textarea id="dStrengths" rows="4"></textarea></label>
+          <label class="deliver-field"><span>نقاط الضعف (سطر لكل نقطة)</span><textarea id="dWeaknesses" rows="4"></textarea></label>
+          <label class="deliver-field"><span>الفرص (سطر لكل فرصة)</span><textarea id="dOpportunities" rows="4"></textarea></label>
+          <label class="deliver-field"><span>التهديدات (سطر لكل تهديد)</span><textarea id="dThreats" rows="4"></textarea></label>
+        </div>
+
+        <div class="deliver-row">
+          <label class="deliver-field"><span>خطة العمل (سطر لكل خطوة)</span><textarea id="dPlan" rows="5"></textarea></label>
+          <label class="deliver-field"><span>نصائح SEO (سطر لكل نصيحة)</span><textarea id="dSeo" rows="5"></textarea></label>
+        </div>
+
+        <div class="deliver-row">
+          <label class="deliver-field"><span>المدة</span><input type="text" id="dTimeline" placeholder="مثال: أسبوعين"/></label>
+          <label class="deliver-field"><span>التكلفة</span><input type="text" id="dInvestment" placeholder="مثال: 1500 جنيه"/></label>
+        </div>
+
+        <label class="deliver-field">
+          <span>ملف الفويس (اختياري)</span>
+          <input id="deliverAudio" type="file" accept="audio/*"/>
+        </label>
+        <label class="deliver-field">
+          <span>النص اللي اتقال في الفويس</span>
+          <textarea id="deliverScript" rows="3"></textarea>
+        </label>
+
+        <div class="deliver-actions">
+          <button type="button" id="deliverPreviewBtn" class="dash-btn dash-btn-ghost">معاينة</button>
+          <button type="button" id="deliverDraftBtn" class="dash-btn dash-btn-ghost">حفظ مسودة</button>
+          <button type="submit" id="deliverBtn" class="dash-btn dash-btn-primary" disabled>انشر للعميل</button>
+        </div>
+        <p id="deliverMsg" class="dash-lede" role="status" aria-live="polite"></p>
+        <div id="deliverPreview" class="deliver-preview" hidden></div>
       </form>
     </div>
   </section>
