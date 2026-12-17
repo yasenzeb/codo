@@ -14,159 +14,6 @@ const STATUS_AR = {
 const stateOf = (row) => (row.status === "analyzed" || row.has_analysis ? "analyzed" : (row.status || "pending_analysis"));
 const label = (row) => STATUS_AR[row.status] || STATUS_AR[stateOf(row)] || row.status || "—";
 
-// ---- Cairo time, phone links, Arabic labels -------------------------------------------
-// Every timestamp the API returns is UTC ("YYYY-MM-DD HH:MM:SS"); the chat already shows
-// Cairo time, so the table and the detail head do too.
-function cairoStamp(value) {
-  const match = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(value || ""));
-  if (!match) return String(value || "—");
-  const when = new Date(Date.UTC(+match[1], +match[2] - 1, +match[3], +match[4], +match[5]));
-  if (Number.isNaN(when.getTime())) return String(value || "—");
-  try {
-    return new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Africa/Cairo", day: "2-digit", month: "2-digit", year: "numeric",
-      hour: "2-digit", minute: "2-digit", hour12: false,
-    }).format(when).replace(",", "");
-  } catch (err) {
-    return String(value || "—");
-  }
-}
-
-function phoneIntl(phone) {
-  const digits = String(phone || "").replace(/[^\d+]/g, "").replace(/^\+/, "");
-  if (!digits) return "";
-  if (digits.startsWith("20")) return digits;
-  if (digits.startsWith("0")) return "20" + digits.slice(1);
-  return digits;
-}
-
-function waHref(phone, text) {
-  const n = phoneIntl(phone);
-  if (!n) return "";
-  return "https://wa.me/" + n + (text ? "?text=" + encodeURIComponent(text) : "");
-}
-
-function telHref(phone) {
-  const n = String(phone || "").replace(/[^\d+]/g, "");
-  return n ? "tel:" + n : "";
-}
-
-// The reply typed into the dashboard only lands on the customer's own page; these two
-// buttons are the way it actually reaches him.
-function contactButtons(phone, text, big) {
-  const box = document.createElement("div");
-  box.className = "dash-contact" + (big ? " dash-contact-lg" : "");
-  const wa = waHref(phone, text);
-  if (wa) {
-    const a = document.createElement("a");
-    a.className = "dash-contact-btn is-wa";
-    a.href = wa;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.textContent = big ? "كلّمه واتساب" : "واتساب";
-    a.title = "افتح واتساب وابعت للعميل";
-    a.addEventListener("click", (ev) => ev.stopPropagation());
-    box.appendChild(a);
-  }
-  const tel = telHref(phone);
-  if (tel) {
-    const a = document.createElement("a");
-    a.className = "dash-contact-btn";
-    a.href = tel;
-    a.textContent = big ? "اتصل " + (phone || "") : "اتصال";
-    a.addEventListener("click", (ev) => ev.stopPropagation());
-    box.appendChild(a);
-  }
-  return box;
-}
-
-const PAYMENT_AR = { unpaid: "لسه ما دفعش", paid: "مدفوع", refunded: "اترجعت", pending: "قيد الدفع" };
-function paymentLabel(value) {
-  const key = String(value || "").toLowerCase();
-  return PAYMENT_AR[key] || (value ? String(value) : "—");
-}
-
-// The order page sends its questions in English; this inbox is Arabic.
-const QUESTION_AR = {
-  "What type of business are you?": "نوع النشاط",
-  "Where do your customers come from?": "عملاؤك بيجوك منين؟",
-  "What is your biggest challenge?": "أكبر مشكلة عندك",
-  "When do you want to launch?": "عايز تنزّل الشغل إمتى؟",
-  "Where are you in the process?": "واقف فين دلوقتي؟",
-  "What budget are you working with?": "الميزانية",
-  "الباقة": "الباقة",
-};
-function questionLabel(value) {
-  const text = String(value || "").trim();
-  if (!text) return "سؤال";
-  return QUESTION_AR[text] || text.replace(/\s*\?+\s*$/, "") || "سؤال";
-}
-// The order page sends its option labels in English; this inbox is Arabic.
-const ANSWER_AR = {
-  "Restaurant": "مطعم", "Fashion": "ملابس وأزياء", "Clinic": "عيادة", "Corporate": "شركة",
-  "Startup": "مشروع جديد", "Other": "حاجة تانية",
-  "Instagram": "انستجرام", "Facebook": "فيسبوك", "TikTok": "تيك توك", "WhatsApp": "واتساب",
-  "Google": "جوجل", "Offline": "من غير نت",
-  "Sales & Revenue": "البيع والإيراد", "Brand Image": "شكل البراند", "Customer Trust": "ثقة العملاء",
-  "Manual Processes": "شغل يدوي كتير", "Outdated Website": "موقع قديم",
-  "ASAP": "بأسرع وقت", "Within 2 weeks": "في خلال أسبوعين", "Within a month": "في خلال شهر",
-  "Flexible timeline": "مش مستعجل",
-  "Just researching": "لسه بدور", "Ready to start soon": "جاهز أبدأ قريب",
-  "Need a proposal today": "محتاج عرض سعر النهاردة",
-  "Quick purchase": "شراء سريع",
-  "Less than 800 EGP": "أقل من 800 جنيه", "800 to 1,500 EGP": "من 800 لـ 1500",
-  "1,500 to 3,000 EGP": "من 1500 لـ 3000", "More than 3,000 EGP": "أكتر من 3000",
-};
-
-function answerText(value) {
-  if (Array.isArray(value)) {
-    return value.filter(Boolean).map((x) => ANSWER_AR[x] || x).join("، ");
-  }
-  let text = String(value == null ? "" : value).trim();
-  // Orders placed before the list fix stored the raw repr: ['WhatsApp', 'TikTok'].
-  const repr = /^\[(.*)\]$/.exec(text);
-  if (repr) {
-    text = repr[1].split(",")
-      .map((x) => x.trim().replace(/^['"]|['"]$/g, ""))
-      .filter(Boolean)
-      .join("، ");
-  }
-  return text.split("، ").map((x) => ANSWER_AR[x] || x).join("، ");
-}
-
-function messageCell(row) {
-  const td = document.createElement("td");
-  td.className = "dash-msgcell";
-  const chat = row.chat || null;
-  if (!chat || !chat.count) {
-    const none = document.createElement("span");
-    none.className = "dash-msg-none";
-    none.textContent = "مفيش رسايل";
-    td.appendChild(none);
-    return td;
-  }
-  const pending = Number(chat.pending || 0);
-  const who = document.createElement("span");
-  who.className = "dash-msg-who" + (pending ? " is-pending" : "");
-  who.textContent = pending ? "محتاج ردك" : (chat.last_from === "codo" ? "آخر رد منك" : "آخر رسالة");
-  td.appendChild(who);
-  const text = document.createElement("span");
-  text.className = "dash-msg-text";
-  text.textContent = String(chat.last_text || "").slice(0, 70);
-  td.appendChild(text);
-  if (pending) {
-    const badge = document.createElement("span");
-    badge.className = "dash-unread";
-    badge.textContent = String(pending);
-    badge.title = pending + " رسالة من العميل مستنية ردك";
-    td.appendChild(badge);
-  }
-  return td;
-}
-
-let currentOrder = null;
-
-
 async function api(path, opts) {
   const res = await fetch(path, Object.assign({ credentials: "same-origin" }, opts || {}));
   let body = {};
@@ -181,10 +28,7 @@ async function boot() {
     $("loginError").hidden = false;
     return show("loginView");
   }
-  if (s.ok && s.body && s.body.authenticated === true) {
-    loadOrders().then(startAutoRefresh);
-    return;
-  }
+  if (s.ok && s.body && s.body.authenticated === true) return loadOrders();
   show("loginView");
 }
 
@@ -193,28 +37,13 @@ async function loadOrders() {
   if (r.status === 401 || r.status === 403) return show("loginView");
   if (!r.ok || !r.body.ok) return fail("مش قادر أجيب الطلبات. جرّب تحديث الصفحة.");
   loadVisits();
-  const rows = (r.body.orders || []).slice();
-  // A customer waiting for an answer is the only row that matters, so it goes first.
-  rows.sort((a, b) => {
-    const pa = Number((a.chat && a.chat.pending) || 0) > 0 ? 1 : 0;
-    const pb = Number((b.chat && b.chat.pending) || 0) > 0 ? 1 : 0;
-    if (pa !== pb) return pb - pa;
-    return String(b.created_at || "").localeCompare(String(a.created_at || ""));
-  });
+  const rows = r.body.orders || [];
   $("ordersCount").textContent = String(rows.length);
-  const waiting = rows.filter((row) => Number((row.chat && row.chat.pending) || 0) > 0).length;
-  const counter = $("pendingCount");
-  if (counter) {
-    counter.textContent = waiting ? waiting + " محتاج ردك" : "";
-    counter.hidden = !waiting;
-  }
   const body = $("ordersBody");
   body.innerHTML = "";
   rows.forEach((row) => {
     const tr = document.createElement("tr");
     tr.dataset.id = row.id;
-    if (Number((row.chat && row.chat.pending) || 0) > 0) tr.classList.add("is-pending");
-
     const name = document.createElement("td");
     const strong = document.createElement("span");
     strong.className = "dash-name";
@@ -226,58 +55,27 @@ async function loadOrders() {
       sub.textContent = row.email;
       name.appendChild(sub);
     }
-    const type = document.createElement("td");
-    type.textContent = ANSWER_AR[row.business_type] || row.business_type || "—";
-
-    const phone = document.createElement("td");
-    phone.className = "dash-phonecell";
-    const num = document.createElement("span");
-    num.className = "dash-phone";
-    num.dir = "ltr";
-    num.textContent = row.phone || "—";
-    phone.appendChild(num);
-    if (row.phone) phone.appendChild(contactButtons(row.phone, "أهلاً " + (row.business_name || "") + "، بخصوص طلبك في codo:"));
-
-    const msg = messageCell(row);
-    const date = document.createElement("td");
-    date.dir = "ltr";
-    date.className = "dash-date";
-    date.textContent = cairoStamp(row.created_at);
-
+    const type = document.createElement("td"); type.textContent = row.business_type || "—";
+    const phone = document.createElement("td"); phone.textContent = row.phone || "—";
+    const date = document.createElement("td"); date.dir = "ltr"; date.textContent = row.created_at || "—";
     const analysis = document.createElement("td");
     const pill = document.createElement("span");
     pill.className = "dash-pill";
     pill.dataset.state = stateOf(row);
     pill.textContent = row.has_analysis ? "جاهز" : "لسه";
     analysis.appendChild(pill);
-
     const status = document.createElement("td");
     const sp = document.createElement("span");
     sp.className = "dash-pill";
     sp.dataset.state = stateOf(row);
     sp.textContent = label(row);
     status.appendChild(sp);
-
-    [name, type, phone, msg, date, analysis, status].forEach((td) => tr.appendChild(td));
+    [name, type, phone, date, analysis, status].forEach((td) => tr.appendChild(td));
     tr.addEventListener("click", () => openOrder(row.id));
     body.appendChild(tr);
   });
   $("ordersEmpty").hidden = rows.length > 0;
   show("listView");
-}
-
-// The inbox checks itself every few seconds: an order that just wrote does not wait for
-// someone to press تحديث.
-let refreshTimer = null;
-function startAutoRefresh() {
-  if (refreshTimer) clearInterval(refreshTimer);
-  refreshTimer = setInterval(() => {
-    if (document.visibilityState !== "visible") return;
-    if ($("listView").hidden) return;
-    const active = document.activeElement;
-    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) return;
-    loadOrders();
-  }, 12000);
 }
 
 function fail(msg) { $("errorText").textContent = msg; show("errorView"); }
@@ -509,192 +307,56 @@ function renderBriefAdmin(o) {
 }
 
 // ===== deliver an analysis + voice to the customer =====
-// Fields instead of a JSON blob: the reviewer writes Arabic sentences, presses معاينة to
-// see exactly what the customer will read, and only then publishes. حفظ مسودة keeps the
-// work without showing it to anyone.
-function linesToList(text) {
-  return String(text || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-}
-function listToLines(value) {
-  if (!value) return [];
-  if (Array.isArray(value)) return value;
-  if (typeof value === "object") return value.ar || value.en || [];
-  return [String(value)];
-}
-
-function collectAnalysis() {
-  const num = (id, fallback) => {
-    const el = $(id);
-    const n = Number(el ? el.value : NaN);
-    if (!isFinite(n)) return fallback;
-    return Math.min(100, Math.max(0, Math.round(n)));
-  };
-  const analysis = {
-    score: num("dScore", 50),
-    growth_potential: num("dGrowth", 50),
-    ai_summary: { ar: String($("dSummary").value || "").trim() },
-    swot: {
-      ar: {
-        strengths: linesToList($("dStrengths").value),
-        weaknesses: linesToList($("dWeaknesses").value),
-        opportunities: linesToList($("dOpportunities").value),
-        threats: linesToList($("dThreats").value),
-      },
-    },
-    action_plan: { ar: linesToList($("dPlan").value) },
-    seo_tips: { ar: linesToList($("dSeo").value) },
-  };
-  const timeline = String($("dTimeline").value || "").trim();
-  const investment = String($("dInvestment").value || "").trim();
-  if (timeline) analysis.timeline = timeline;
-  if (investment) analysis.investment = investment;
-  return analysis;
-}
-
 function fillDeliverForm(o) {
   const form = $("deliverForm");
   if (!form) return;
   form.dataset.orderId = o.id;
-  const a = o.analysis || o.analysis_draft || {};
-  const swot = (a.swot && (a.swot.ar || a.swot)) || {};
-  const summary = a.ai_summary && typeof a.ai_summary === "object"
-    ? (a.ai_summary.ar || a.ai_summary.en || "")
-    : (a.ai_summary || "");
-  $("dScore").value = a.score !== undefined && a.score !== null ? String(a.score) : "50";
-  $("dGrowth").value = a.growth_potential !== undefined && a.growth_potential !== null ? String(a.growth_potential) : "50";
-  $("dSummary").value = String(summary || "");
-  $("dStrengths").value = listToLines(swot.strengths).join("\n");
-  $("dWeaknesses").value = listToLines(swot.weaknesses).join("\n");
-  $("dOpportunities").value = listToLines(swot.opportunities).join("\n");
-  $("dThreats").value = listToLines(swot.threats).join("\n");
-  $("dPlan").value = listToLines(a.action_plan).join("\n");
-  $("dSeo").value = listToLines(a.seo_tips).join("\n");
-  $("dTimeline").value = a.timeline || "";
-  $("dInvestment").value = a.investment || "";
-  $("deliverScript").value = (o.voice && o.voice.script) || "";
-  $("deliverAudio").value = "";
+  const area = $("deliverAnalysis");
+  const source = o.analysis || o.analysis_draft || null;
+  if (area) area.value = source ? JSON.stringify(source, null, 2) : "";
+  const script = $("deliverScript");
+  if (script) script.value = (o.voice && o.voice.script) || "";
+  const audio = $("deliverAudio");
+  if (audio) audio.value = "";
   const msg = $("deliverMsg");
   if (msg) { msg.textContent = ""; msg.style.color = ""; }
-  const preview = $("deliverPreview");
-  if (preview) { preview.hidden = true; preview.innerHTML = ""; }
-  const publish = $("deliverBtn");
-  if (publish) publish.disabled = true;
-}
-
-function renderPreview(a) {
-  const box = $("deliverPreview");
-  if (!box) return;
-  box.innerHTML = "";
-  const title = document.createElement("p");
-  title.className = "deliver-preview-title";
-  title.textContent = "كده العميل هيشوف التحليل:";
-  box.appendChild(title);
-
-  const metrics = document.createElement("div");
-  metrics.className = "dash-metrics";
-  [["التقييم", a.score], ["إمكانية النمو", a.growth_potential]].forEach((pair) => {
-    const d = document.createElement("div");
-    d.className = "dash-metric";
-    const label = document.createElement("span");
-    label.textContent = pair[0];
-    const value = document.createElement("strong");
-    value.textContent = pair[1] + "/100";
-    d.appendChild(label); d.appendChild(value);
-    metrics.appendChild(d);
-  });
-  box.appendChild(metrics);
-
-  const summary = a.ai_summary && a.ai_summary.ar;
-  if (summary) {
-    const p = document.createElement("p");
-    p.className = "dash-body";
-    p.textContent = summary;
-    box.appendChild(p);
-  }
-
-  const swot = (a.swot && a.swot.ar) || {};
-  const grid = document.createElement("div");
-  grid.className = "dash-swot";
-  listBlock(grid, "نقاط القوة", swot.strengths);
-  listBlock(grid, "نقاط الضعف", swot.weaknesses);
-  listBlock(grid, "الفرص", swot.opportunities);
-  listBlock(grid, "التهديدات", swot.threats);
-  if (grid.children.length) box.appendChild(grid);
-
-  const extra = document.createElement("div");
-  extra.className = "dash-swot dash-h2-spaced";
-  listBlock(extra, "خطة العمل", (a.action_plan && a.action_plan.ar) || []);
-  listBlock(extra, "نصائح SEO", (a.seo_tips && a.seo_tips.ar) || []);
-  if (extra.children.length) box.appendChild(extra);
-
-  box.hidden = false;
 }
 
 (function wireDeliverForm() {
   const form = $("deliverForm");
   if (!form) return;
-  const msg = $("deliverMsg");
-  const setMsg = (text, tone) => {
-    if (!msg) return;
-    msg.textContent = text || "";
-    msg.style.color = tone === "err" ? "#a72d25" : tone === "ok" ? "#1f6f3f" : "";
-  };
-
-  const previewBtn = $("deliverPreviewBtn");
-  if (previewBtn) previewBtn.addEventListener("click", () => {
-    const analysis = collectAnalysis();
-    const hasText = String(analysis.ai_summary.ar || "").trim() ||
-      analysis.action_plan.ar.length || analysis.seo_tips.ar.length ||
-      analysis.swot.ar.strengths.length || analysis.swot.ar.weaknesses.length;
-    if (!hasText) {
-      setMsg("التحليل فاضي. اكتب الملخص أو خطة العمل الأول.", "err");
-      return;
-    }
-    renderPreview(analysis);
-    const publish = $("deliverBtn");
-    if (publish) publish.disabled = false;
-    setMsg("دي المعاينة. لو تمام، دوس \"انشر للعميل\".", "ok");
-  });
-
-  const draftBtn = $("deliverDraftBtn");
-  if (draftBtn) draftBtn.addEventListener("click", async () => {
-    const id = form.dataset.orderId;
-    if (!id) return;
-    draftBtn.disabled = true;
-    setMsg("بنحفظ المسودة...", "");
-    const res = await api("/api/admin/orders/" + encodeURIComponent(id) + "/analysis-draft", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(collectAnalysis()),
-    });
-    draftBtn.disabled = false;
-    if (!res.ok || !res.body.ok) {
-      setMsg((res.body && res.body.error) || "المسودة ما اتحفظتش.", "err");
-      return;
-    }
-    setMsg("المسودة اتحفظت. العميل مش شايفها لحد ما تنشر.", "ok");
-  });
-
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const id = form.dataset.orderId;
     const btn = $("deliverBtn");
-    if (!id || (btn && btn.disabled)) return;
+    const msg = $("deliverMsg");
+    if (!id) return;
+    let parsed;
+    try {
+      parsed = JSON.parse($("deliverAnalysis").value);
+    } catch (e) {
+      msg.style.color = "#a72d25";
+      msg.textContent = "التحليل مش JSON صح.";
+      return;
+    }
     const fd = new FormData();
-    fd.append("analysis", JSON.stringify(collectAnalysis()));
+    fd.append("analysis", JSON.stringify(parsed));
     const file = $("deliverAudio").files[0];
     if (file) fd.append("voice_audio", file);
     const script = $("deliverScript").value.trim();
     if (script) fd.append("voice_script", script);
-    if (btn) btn.disabled = true;
-    setMsg("بينشر...", "");
+    btn.disabled = true;
+    msg.style.color = "";
+    msg.textContent = "بيسلّم...";
     const res = await api("/api/admin/orders/" + encodeURIComponent(id) + "/deliver", { method: "POST", body: fd });
+    btn.disabled = false;
     if (!res.ok || !res.body.ok) {
-      if (btn) btn.disabled = false;
-      setMsg((res.body && res.body.error) || "النشر ما تمش.", "err");
+      msg.style.color = "#a72d25";
+      msg.textContent = (res.body && res.body.error) || "التسليم ما تمش.";
       return;
     }
-    setMsg("اتنشر. العميل هيشوفه في لوحته.", "ok");
+    msg.style.color = "#1f6f3f";
+    msg.textContent = "اتسلّم. العميل هيشوفه في لوحته.";
     openOrder(id);
   });
 })();
@@ -839,29 +501,6 @@ async function loadAdminChat(id) {
     return;
   }
   renderAdminChat(r.body.messages || [], id, r.body.files || []);
-  renderChatWhatsApp(r.body.messages || []);
-}
-
-// The dashboard reply stays inside the dashboard. This is the button that puts it in the
-// customer's WhatsApp, quoting the message he is answering.
-function renderChatWhatsApp(messages) {
-  const box = $("dChatWa");
-  if (!box) return;
-  box.innerHTML = "";
-  const phone = (currentOrder && currentOrder.phone) || "";
-  const lastCustomer = [...messages].reverse().find((m) => m.from !== "codo");
-  const text = lastCustomer && lastCustomer.text
-    ? "أهلاً " + ((currentOrder && currentOrder.customer_name) || "") + "، ردًا على رسالتك في codo: " + String(lastCustomer.text).slice(0, 300)
-    : "أهلاً " + ((currentOrder && currentOrder.customer_name) || "") + "، بخصوص طلبك في codo:";
-  const href = waHref(phone, text);
-  if (!href) return;
-  const a = document.createElement("a");
-  a.className = "dash-contact-btn is-wa";
-  a.href = href;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
-  a.textContent = lastCustomer ? "رد على واتساب (آخر رسالة منه)" : "كلّمه على واتساب";
-  box.appendChild(a);
 }
 
 (function wireChatForm() {
@@ -897,54 +536,30 @@ async function openOrder(id) {
   const r = await api("/api/admin/orders/" + encodeURIComponent(id));
   if (!r.ok || !r.body.ok || !r.body.order) return fail("مش قادر أفتح الطلب ده.");
   const o = r.body.order;
-  currentOrder = o;
   $("dBusinessName").textContent = o.business_name || o.id;
-  $("dMeta").textContent = [o.business_type_ar || o.business_type, cairoStamp(o.created_at)].filter(Boolean).join(" · ");
+  $("dMeta").textContent = [o.business_type, o.created_at].filter(Boolean).join(" · ");
   const st = $("dStatus");
   st.dataset.state = stateOf(o);
   st.textContent = label(o);
 
-  // The two ways a reply actually reaches the customer, right at the top of the order.
-  const oldContact = $("dContact");
-  if (oldContact) oldContact.remove();
-  const head = document.querySelector(".dash-detail-head");
-  if (head && o.phone) {
-    const contact = document.createElement("div");
-    contact.id = "dContact";
-    contact.appendChild(contactButtons(o.phone, "أهلاً " + (o.customer_name || "") + "، بخصوص طلبك في codo (" + (o.business_name || "") + "):", true));
-    head.appendChild(contact);
-  }
-
   const facts = $("dFacts"); facts.innerHTML = "";
   fact(facts, "اسم العميل", o.customer_name);
   fact(facts, "الهاتف", o.phone);
-  fact(facts, "الإيميل", o.email || "مكتبش إيميل");
+  fact(facts, "الإيميل", o.email);
   fact(facts, "إنستجرام", o.socials && o.socials.instagram);
   fact(facts, "تيك توك", o.socials && o.socials.tiktok);
   fact(facts, "فيسبوك", o.socials && o.socials.facebook);
   fact(facts, "الميزانية", o.budget_range);
-  fact(facts, "القالب", o.template);
   fact(facts, "الجمهور", o.target_audience);
   fact(facts, "المنافسين", o.competitors);
   fact(facts, "الألوان", o.preferred_colors);
   fact(facts, "موقع موجود", o.has_existing_website ? (o.existing_website_url || "نعم") : null);
-  fact(facts, "حالة الدفع", paymentLabel(o.payment_status));
-  fact(facts, "آخر تحديث للتحليل", o.analysis_updated_at ? cairoStamp(o.analysis_updated_at) : null);
+  fact(facts, "حالة الدفع", o.payment_status);
+  fact(facts, "آخر تحديث للتحليل", o.analysis_updated_at);
 
   $("dDescription").textContent = o.project_description || "—";
   const answers = $("dAnswers"); answers.innerHTML = "";
-  (o.answers || []).forEach((pair) => {
-    const text = answerText(pair && pair.answer);
-    if (!text) return;
-    const dt = document.createElement("dt");
-    dt.textContent = questionLabel(pair && pair.question);
-    const dd = document.createElement("dd");
-    // A Latin answer inside an RTL line throws its punctuation to the wrong end.
-    const bdi = document.createElement("bdi");
-    bdi.textContent = text;
-    dd.appendChild(bdi);
-    answers.appendChild(dt); answers.appendChild(dd);
-  });
+  (o.answers || []).forEach((pair) => fact(answers, pair.question || "سؤال", pair.answer));
 
   renderAnalysis(o);
   renderVoiceAdmin(o);

@@ -7,7 +7,6 @@
 <title>اطلب موقعك — تصميم مواقع ومتاجر إلكترونية للمحلات والبراندات الصغيرة | codo</title>
 <meta name="description" content="اطلب موقع أو متجر إلكتروني لنشاطك في مصر: خمس أسئلة سريعة، عرض سعر واضح، وتسليم سريع. كودو بيعمل مواقع ومتاجر للمحلات والبراندات الصغيرة، من 800 جنيه." />
 <link rel="canonical" href="https://codo1.vercel.app/order.html" />
-<link rel="icon" href="brand/favicon.png" type="image/png" sizes="64x64"/>
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="codo" />
 <meta property="og:locale" content="ar_EG" />
@@ -17,11 +16,6 @@
 <meta property="og:image" content="https://codo1.vercel.app/projects/vexis/desktop-home.webp" />
 <meta name="twitter:card" content="summary_large_image" />
 <script>(()=>{let t;try{t=localStorage.getItem('wahbrix-theme')}catch{}document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'})()</script>
-<link rel="preload" href="./_next/static/site/media/thmanyahsans_Regular.p.0ip8ziwypg5ml.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./_next/static/site/media/thmanyahsans_Medium.p.28wgf2fo5q4l7.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./_next/static/site/media/thmanyahsans_Bold.p.0vi26u1p0-lts.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./_next/static/site/media/thmanyahserifdisplay_Regular-s.p.2bmyi8666wiks.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" href="./_next/static/site/media/thmanyahserifdisplay_Bold-s.p.1z8tk29wt7u5k.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="./_next/static/site/chunks/3n-0oc0dphpsq.css" />
 <link rel="stylesheet" href="./_next/static/site/chunks/3j5yuuc7hpfak.css" />
 <link rel="stylesheet" href="order.css" />
@@ -40,13 +34,6 @@
       </a>
       <span class="order-bar-divider" aria-hidden="true"></span>
       <span class="order-bar-title">طلب مشروع</span>
-      <nav class="order-bar-nav" aria-label="القائمة الرئيسية">
-        <a href="./index.html">الرئيسية</a>
-        <a href="./projects.html">شغلنا</a>
-        <a href="./index.html#pricing">الأسعار</a>
-        <a href="./templates.html">القوالب</a>
-        <a href="./myorders.html">طلباتي</a>
-      </nav>
       <a class="order-back" href="./index.html">رجوع للموقع</a>
     </div>
   </header>
@@ -146,15 +133,13 @@
 
               <div class="field">
                 <label class="field-label" for="bizName"><span data-i18n="lblBizName">اسم النشاط</span><span class="req" aria-hidden="true">*</span></label>
-                <input class="input" type="text" id="bizName" required autocomplete="organization" placeholder="مثال: مطعم الكردي" aria-describedby="bizNameError" />
-                <p class="error-msg" id="bizNameError" hidden></p>
+                <input class="input" type="text" id="bizName" required autocomplete="organization" placeholder="مثال: مطعم الكردي" />
                 <p class="field-hint" data-i18n="hintBizName">الاسم اللي عملاؤك يعرفوك بيه.</p>
               </div>
 
               <div class="field">
                 <label class="field-label" for="custName"><span data-i18n="lblCustomerName">اسمك</span><span class="req" aria-hidden="true">*</span></label>
-                <input class="input" type="text" id="custName" maxlength="60" required autocomplete="name" placeholder="مثال: أحمد" aria-describedby="custNameError" />
-                <p class="error-msg" id="custNameError" hidden></p>
+                <input class="input" type="text" id="custName" maxlength="60" required autocomplete="name" placeholder="مثال: أحمد" />
                 <p class="field-hint" data-i18n="customerNameHint">عرفنا عليك — بننادي باسمك في الرسالة الصوتية اللي هتوصلك.</p>
               </div>
 
@@ -214,7 +199,6 @@
                 </button>
               </div>
 
-              <p class="error-msg brief-error" id="briefError" hidden data-i18n="errBrief">اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.</p>
               <div class="brief-foot">
                 <span class="brief-foot-hint" data-i18n="projectDescFoot">اكتب براحتك، كل ما كتبت أكتر كل ما التحليل يبقى أدق.</span>
                 <span class="brief-count"><bdi dir="ltr"><span id="briefCount">0</span> / 6000</bdi></span>
@@ -227,6 +211,7 @@
 
               <p class="rec-note" id="recNote" hidden></p>
               <p class="rec-hint" data-i18n="recHint">اضغط المايك واتكلم براحتك، إحنا بنسمع التسجيل بنفسنا. التسجيل بيتبعت مع الطلب ومش بيتنشر في أي مكان، وأطول مدة دقيقتين.</p>
+              <p class="error-msg" id="briefError" hidden data-i18n="errBrief">اكتب أو سجّل بريف مشروعك الأول، ده اللي بنبني عليه كل حاجة.</p>
             </fieldset>
 
             <details class="optional-block" id="optionalBlock">
