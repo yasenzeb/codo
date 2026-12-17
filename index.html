@@ -1324,6 +1324,56 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 <style>/* The contact form must never depend on an animation to be usable: the panel's reveal is a nicety, and when the script that runs it failed the whole panel stayed at opacity 0. */
 .why-wait:not([data-animated="true"]) .contact-panel{opacity:1 !important;visibility:visible !important}
 a.notch-language{display:none !important}</style>
+
+<style id="codo-motion-fallback-style">
+html[data-motion-fallback="true"] .mf-reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
+html[data-motion-fallback="true"] .mf-reveal.mf-in{opacity:1;transform:none}
+html[data-motion-fallback="true"] .why-wait{height:auto}
+html[data-motion-fallback="true"] .why-wait-stage{position:relative;height:auto;min-height:0;padding-block:80px}
+html[data-motion-fallback="true"] .why-wait-statement{position:relative;inset:auto;opacity:1;padding:40px 5vw}
+html[data-motion-fallback="true"] .why-wait-punctuation>span{opacity:1}
+html[data-motion-fallback="true"] .why-wait-marks{display:none}
+html[data-motion-fallback="true"] .contact-panel{position:relative;inset:auto;max-height:none;opacity:1!important;visibility:visible!important}
+html[data-motion-fallback="true"] .floating-brand-position{opacity:.7}
+</style>
+<script id="codo-motion-fallback">
+(function(){
+  if (window.__codoFallbackTried) return; window.__codoFallbackTried = true;
+  function motionAlive(){
+    return !!document.querySelector('[data-motion-ready]') ||
+           !!document.querySelector('#why-wait[data-animated="true"]');
+  }
+  function activate(){
+    if (document.documentElement.getAttribute('data-motion-fallback') === 'true') return;
+    if (motionAlive()) return;
+    document.documentElement.setAttribute('data-motion-fallback','true');
+    var sel = '.hero-technology-folder, .gf-root, .brand-story-sequence > *, .brand-capabilities-row > *, .why-wait-question, .why-wait-statement > h3, .contact-details > *, .contact-form > *';
+    var targets = Array.prototype.slice.call(document.querySelectorAll(sel));
+    targets.forEach(function(el){
+      el.style.removeProperty('opacity');
+      el.style.removeProperty('transform');
+      el.style.removeProperty('visibility');
+      el.classList.add('mf-reveal');
+    });
+    function show(el){ el.classList.add('mf-in'); }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(e){ if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+      targets.forEach(function(el){ io.observe(el); });
+    } else {
+      targets.forEach(show);
+    }
+    targets.forEach(function(el){
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.95 && r.bottom > 0) show(el);
+    });
+  }
+  setTimeout(activate, 2500);
+  setTimeout(activate, 7000);
+  window.addEventListener('load', function(){ setTimeout(activate, 2500); });
+})();
+</script>
 <script src="./track.js" defer></script>
 <script src="./contact.js" defer></script>
 </body></html>
