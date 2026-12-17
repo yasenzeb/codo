@@ -1326,10 +1326,8 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
 a.notch-language{display:none !important}</style>
 
 <style id="codo-motion-fallback-style">
-html[data-motion-fallback="true"] .mf-reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1)}
-html[data-motion-fallback="true"] .mf-reveal.mf-in{opacity:1;transform:none}
-html[data-motion-fallback="true"] .mf-w{display:inline-block;opacity:0;transform:translateY(.55em);transition:opacity .5s cubic-bezier(.2,.8,.2,1),transform .5s cubic-bezier(.2,.8,.2,1)}
-html[data-motion-fallback="true"] .mf-w.mf-in{opacity:1;transform:none}
+html[data-motion-fallback="true"] .mf-anim{animation:codoRise .62s cubic-bezier(.2,.8,.2,1) both}
+@keyframes codoRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 html[data-motion-fallback="true"] .why-wait{height:auto}
 html[data-motion-fallback="true"] .why-wait-stage{position:relative;height:auto;min-height:0;padding-block:80px}
 html[data-motion-fallback="true"] .why-wait-statement{position:relative;inset:auto;opacity:1;padding:40px 5vw}
@@ -1345,81 +1343,43 @@ html[data-motion-fallback="true"] .floating-brand-position{opacity:.7}
     return !!document.querySelector('[data-motion-ready]') ||
            !!document.querySelector('#why-wait[data-animated="true"]');
   }
-  function wrapWords(root){
-    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-      acceptNode: function(n){
-        if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-        var p = n.parentNode;
-        if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE') return NodeFilter.FILTER_REJECT;
-        if (p.classList && (p.classList.contains('mf-w') || p.classList.contains('why-wait-punctuation'))) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    var nodes = [], n;
-    while ((n = walker.nextNode())) nodes.push(n);
-    nodes.forEach(function(node){
-      var parts = node.nodeValue.split(/(\s+)/);
-      var frag = document.createDocumentFragment();
-      parts.forEach(function(part){
-        if (!part) return;
-        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
-        var sp = document.createElement('span');
-        sp.className = 'mf-w';
-        sp.textContent = part;
-        frag.appendChild(sp);
-      });
-      node.parentNode.replaceChild(frag, node);
-    });
-    return Array.prototype.slice.call(root.querySelectorAll('.mf-w'));
-  }
-  function playWords(words, baseDelay){
-    words.forEach(function(w, i){
-      var d = Math.min(900, i * 45) + (baseDelay || 0);
-      setTimeout(function(){ w.classList.add('mf-in'); }, d);
+  function run(items){
+    items.forEach(function(el, i){
+      if (el.classList.contains('mf-anim')) return;
+      el.style.animationDelay = Math.min(720, i * 45) + 'ms';
+      el.classList.add('mf-anim');
     });
   }
   function activate(){
     if (document.documentElement.getAttribute('data-motion-fallback') === 'true') return;
     if (motionAlive()) return;
     document.documentElement.setAttribute('data-motion-fallback','true');
-
-    // hero words first
-    var heroTitle = document.querySelector('.forge-title-word, #hero-title');
-    if (heroTitle) playWords(wrapWords(heroTitle), 80);
-
-    // headings and statements: reveal word by word when they come into view
-    var textRoots = Array.prototype.slice.call(document.querySelectorAll(
-      '.brand-story-sequence h2, .brand-story-sequence .wb-studio, .brand-capabilities-row h3, section h2, section h3, .contact-details h2'
-    ));
-    var blocks = Array.prototype.slice.call(document.querySelectorAll(
-      '.hero-technology-folder, .gf-root, .brand-story-sequence > *, .brand-capabilities-row > *, .contact-details > *, .contact-form > *'
-    ));
-    blocks.forEach(function(el){
-      el.style.removeProperty('opacity');
-      el.style.removeProperty('transform');
-      el.style.removeProperty('visibility');
-      el.classList.add('mf-reveal');
+    var hero = Array.prototype.slice.call(document.querySelectorAll('#hero-title .forge-title-word'));
+    if (hero.length) run(hero);
+    var groups = [];
+    Array.prototype.forEach.call(document.querySelectorAll('section'), function(sec){
+      var items = Array.prototype.slice.call(sec.querySelectorAll('[data-intro-reveal]'));
+      if (!items.length) {
+        items = Array.prototype.slice.call(sec.querySelectorAll(':scope > *'));
+        items = items.filter(function(el){ return el.offsetHeight > 8; });
+      }
+      if (items.length) groups.push({el: sec, items: items});
     });
-    var io = ('IntersectionObserver' in window) ? new IntersectionObserver(function(entries){
+    if (!('IntersectionObserver' in window)) { groups.forEach(function(g){ run(g.items); }); return; }
+    var io = new IntersectionObserver(function(entries){
       entries.forEach(function(e){
         if (!e.isIntersecting) return;
-        var el = e.target;
-        if (el.classList.contains('mf-reveal')) el.classList.add('mf-in');
-        var words = el.__mfWords || (el.__mfWords = wrapWords(el));
-        playWords(words, 0);
-        io.unobserve(el);
+        var g = e.target.__mfGroup; if (g) run(g.items);
+        io.unobserve(e.target);
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 }) : null;
-    var targets = blocks.concat(textRoots);
-    if (io) targets.forEach(function(el){ io.observe(el); });
-    targets.forEach(function(el){
-      var r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight * 0.92 && r.bottom > 0) {
-        if (el.classList.contains('mf-reveal')) el.classList.add('mf-in');
-        var words = el.__mfWords || (el.__mfWords = wrapWords(el));
-        playWords(words, 0);
-      }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.05 });
+    groups.forEach(function(g){
+      g.el.__mfGroup = g;
+      io.observe(g.el);
+      var r = g.el.getBoundingClientRect();
+      if (r.top < window.innerHeight * 0.85 && r.bottom > 0) run(g.items);
     });
+    // nothing may stay hidden: if an element never animates it is already visible anyway
   }
   setTimeout(activate, 1200);
   setTimeout(activate, 5000);
