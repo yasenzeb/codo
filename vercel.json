@@ -46,6 +46,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "wa/**",
+      "use": "@vercel/static"
+    },
+    {
       "src": "_next/**",
       "use": "@vercel/static"
     },
