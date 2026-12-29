@@ -609,6 +609,18 @@ def set_client_cookie(resp, client_id):
     return resp
 
 
+def phone_key(phone):
+    """One shape for a phone number, so +201012345678 and 01012345678 are the same person."""
+    digits = re.sub(r"\D", "", str(phone or ""))
+    if not digits:
+        return ""
+    return "0" + digits[-10:]
+
+
+def _phone_index_key(phone):
+    return "phone:%s" % phone_key(phone)
+
+
 def _client_index_key(client_id):
     return "client:%s" % client_id
 
@@ -777,6 +789,19 @@ def email_is_verified(email):
         return bool(Store.get(_email_ok_key(email)))
     except StoreNotConfigured:
         return False
+
+
+def order_is_open(order):
+    """Whether the customer may use this order's dashboard.
+
+    An order with an email on it opens once that email is confirmed. An order placed
+    without an email has nothing to confirm, so it opens for its own device and its own
+    link: the cookie or the order link is the identity.
+    """
+    email = ((order or {}).get("email") or "").strip()
+    if not email:
+        return True
+    return email_is_verified(email)
 
 
 def bind_email_orders_to_client(email, client_id):
@@ -1026,12 +1051,11 @@ def parse_order_payload(data):
     phone = clean(data.get("phone"), 20).replace(" ", "")
     if not EGYPT_PHONE.match(phone):
         return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
-    # The email is how the order is found again and how the customer proves it is theirs,
-    # so it is required now: a clear Arabic line instead of a silently anonymous order.
-    email = clean(data.get("email"), 120)
-    if not email:
-        return None, "الإيميل مطلوب: عشان نقدر نرجّعلك طلبك في أي وقت، وتبعتلك كود تأكيد."
-    if not EMAIL_RE.match(email):
+    # The email is optional. When it is there it is checked, and it is what the customer
+    # uses to find the order again; without one the device cookie and the phone number
+    # are how the order is reached.
+    email = clean(data.get("email"), 120).strip().lower()
+    if email and not EMAIL_RE.match(email):
         return None, "الإيميل شكله مش مظبوط. اكتبه صح زي name@domain.com"
 
     socials_in = data.get("socials") if isinstance(data.get("socials"), dict) else {}
@@ -1358,6 +1382,11 @@ def submit_order():
 
     DB.save_order(order_id, order)
     remember_order(order_id, order)
+    # The phone is how an order is found again when the customer wrote no email.
+    try:
+        _append_index(_phone_index_key(order.get("phone")), order_id)
+    except Exception:
+        pass
     # An order with no activity still takes space, so it is counted like one.
     storage_add(len(json.dumps(order, ensure_ascii=False)))
 
@@ -1455,7 +1484,8 @@ def customer_order_view(order):
     if not view.get("analysis"):
         view["analysis"] = None
     view["payment_status"] = order_payment_status(order)
-    view["email_verified"] = email_is_verified(order.get("email"))
+    view["email_verified"] = order_is_open(order)
+    view["email_required"] = bool((order.get("email") or "").strip())
     cost = str(order.get("cost") or "").strip()
     if cost and cost != UNQUOTED_COST:
         view["cost"] = cost
@@ -1472,10 +1502,11 @@ def get_order(order_id):
     if is_admin():
         view = dict(order)
         view["email_verified"] = email_is_verified(order.get("email"))
+        view["email_required"] = bool((order.get("email") or "").strip())
         return jsonify({"ok": True, "order": view, "viewer": "admin"})
-    # The dashboard opens only for a confirmed email. Until then the customer gets just
-    # what the code screen needs, so nothing of the order is readable before verifying.
-    if not email_is_verified(order.get("email")):
+    # The dashboard opens only for a confirmed email, and only when the order has one:
+    # an order placed without an email is reached by its own device or its own link.
+    if not order_is_open(order):
         return jsonify({"ok": True, "viewer": "customer", "order": {
             "id": order.get("id", ""),
             "business_name": order.get("business_name", ""),
@@ -1595,6 +1626,49 @@ def my_recover():
     if ids:
         send_recovery_email(email, len(ids))
     return jsonify({"ok": True})
+
+
+@app.route("/api/my/recover-phone", methods=["POST"])
+def my_recover_phone():
+    """Open the orders placed with this phone, on this device.
+
+    No email anywhere: the number written on the order is the key, and opening it binds
+    the orders to this device the same way the email link does.
+    """
+    if not Store.configured():
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    data = request.get_json(silent=True) or {}
+    phone = clean(data.get("phone"), 20).replace(" ", "")
+    if not EGYPT_PHONE.match(phone):
+        return jsonify({"ok": False, "error": "bad_phone"}), 400
+    if not rate_limit("recover-phone-ip", client_ip(), 10, 3600) or \
+            not rate_limit("recover-phone", phone_key(phone), 10, 3600):
+        return jsonify({"ok": False, "error": "too_many"}), 429
+    ids = _index_ids(_phone_index_key(phone))
+    if not ids:
+        # Orders placed before the phone index existed still have to be findable. The
+        # scan is short and runs once per phone: whatever it finds is indexed below.
+        wanted = phone_key(phone)
+        for order_id in DB.order_ids()[-30:]:
+            order = DB.get_order(order_id) or {}
+            if phone_key(order.get("phone")) == wanted:
+                ids.append(order_id)
+                try:
+                    _append_index(_phone_index_key(phone), order_id)
+                except Exception:
+                    pass
+    if not ids:
+        return jsonify({"ok": True, "orders": [], "recovered": True})
+    client_id, fresh_device = ensure_client_id()
+    for order_id in ids:
+        try:
+            bind_order_to_client(order_id, client_id)
+            _append_index(_client_index_key(client_id), order_id)
+        except Exception:
+            pass
+    return finish_client(
+        jsonify({"ok": True, "orders": my_orders_payload(ids), "recovered": True}),
+        client_id, fresh_device)
 
 
 # --------------------------------------------------------------------------- email code
@@ -1843,7 +1917,7 @@ def order_brief_audio(order_id):
         return jsonify({"ok": False, "error": "Store not configured"}), 503
     # Nothing is stored for an order whose email is not confirmed yet. An unconfirmed order
     # is a free token, and a token must not buy storage.
-    if not email_is_verified(order.get("email")):
+    if not order_is_open(order):
         return jsonify({
             "ok": False,
             "error": "verify_email_first",
@@ -2590,7 +2664,7 @@ def order_chat(order_id):
     if request.method == "GET":
         # The dashboard already waits for the emailed code, but the API is what holds the
         # conversation: until the address is confirmed, the link reads nothing of it.
-        if not is_admin() and not email_is_verified(order.get("email")):
+        if not is_admin() and not order_is_open(order):
             return jsonify({"ok": True, "messages": [], "email_verified": False, "locked": True})
         return jsonify({"ok": True, "messages": chat_view(load_chat(order_id))})
 
@@ -2687,7 +2761,7 @@ def order_chat_upload(order_id):
         return jsonify({"ok": False, "error": "Storage is not configured"}), 503
     # Same rule as the brief: no stored bytes for an order whose email is not confirmed.
     order = DB.get_order(order_id) or {}
-    if not email_is_verified(order.get("email")):
+    if not order_is_open(order):
         return jsonify({
             "ok": False,
             "error": "verify_email_first",
@@ -2787,7 +2861,7 @@ def order_chat_file(order_id, file_id):
     if not (reader or admin_key_ok()):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     # Same rule as the conversation: a link whose address is unconfirmed downloads nothing.
-    if reader and not is_admin() and not email_is_verified(reader.get("email")):
+    if reader and not is_admin() and not order_is_open(reader):
         return jsonify({"ok": False, "error": "Order not found"}), 404
     return chat_file_response(order_id, file_id)
 

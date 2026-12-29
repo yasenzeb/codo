@@ -822,11 +822,13 @@ businessForm.addEventListener("submit", async (e) => {
   const emailEl = document.getElementById("bizEmail");
   const emailVal = String((emailEl && emailEl.value) || "").trim();
   const emailErr = document.getElementById("emailError");
-  const emailOk = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailVal);
+  // The email is optional: it is checked only when something was written in it. Without
+  // one the order still goes through, and the device cookie or the phone number finds it.
+  const emailOk = !emailVal || /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailVal);
   if (!emailOk) {
     if (emailErr) emailErr.hidden = false;
     if (emailEl) emailEl.focus();
-    logOrderAttempt(emailVal ? "invalid_email" : "missing_email");
+    logOrderAttempt("invalid_email");
     return;
   }
   if (emailErr) emailErr.hidden = true;
@@ -1091,14 +1093,18 @@ function showOrderSaved(orderId, url, pickupCode, briefOk, verify, email) {
     verifyMsg.textContent = dict.verifyMailFailed;
   });
 
-  if (verify && verify.sent) {
-    startResendClock(verify.retry_after || 60);
-  } else {
-    verifyMsg.classList.add("is-error");
-    verifyMsg.textContent = I18N[state.lang].verifyMailFailed;
-    resendBtn.disabled = false;
+  // No email on the order means there is no code to type: the order is already open on
+  // this device and by its link, so the code box does not appear at all.
+  if (emailShown) {
+    if (verify && verify.sent) {
+      startResendClock(verify.retry_after || 60);
+    } else {
+      verifyMsg.classList.add("is-error");
+      verifyMsg.textContent = I18N[state.lang].verifyMailFailed;
+      resendBtn.disabled = false;
+    }
+    wrap.appendChild(verifyBox);
   }
-  wrap.appendChild(verifyBox);
 
   wrap.appendChild(make("p", "confirm-note", "هنراجع طلبك ونجهّز التحليل. أول ما يبقى جاهز هتلاقيه على لينك طلبك، وهنكلّمك على واتساب على الرقم اللي كتبته. ولو مستعجل، كلّمنا إنت على " + CODO_WHATSAPP_DISPLAY + "."));
 

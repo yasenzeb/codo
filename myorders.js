@@ -13,7 +13,7 @@ const I18N = {
     mySubRecovered: "We found your orders. This device is linked to them now, so next time you open this page they are here.",
     mySubEmpty: "Nothing from this device yet.",
     myEmptyTitle: "No orders on this device yet",
-    myEmptyText: "If you ordered from another phone or cleared your browser, type your email below and we will send you a link that opens your orders.",
+    myEmptyText: "If you ordered from another phone or cleared your browser, type your email or your phone number below and we will open your orders.",
     myOrderCta: "Start your order",
     myRecoverTitle: "Cannot find your order?",
     myRecoverIntro: "Type the email you wrote on the order and we will send you a link that opens all your orders. The link works for 24 hours, and opening it links this device to them.",
@@ -24,7 +24,14 @@ const I18N = {
     myRecoverBadEmail: "That email does not look right. Check it and try again.",
     myRecoverTooMany: "Too many tries. Give it an hour and try again.",
     myRecoverFailed: "The link did not go out. Try again in a moment.",
-    myRecoverHint: "Did not write an email on the order? Message us on WhatsApp with your order number and we will find it.",
+    myRecoverHint: "Did not write an email on the order? Type the phone number you wrote and your order opens here at once.",
+    myPhoneIntro: "Did not write an email on the order? Type the phone number you wrote and your order opens on this device at once.",
+    myPhoneLabel: "Phone number",
+    myPhoneSend: "Open my orders",
+    myPhoneOpening: "Looking for your order...",
+    myPhoneFound: "Found it. This device is linked to your order now.",
+    myPhoneNone: "No order with this number yet. Check the number, or start your order.",
+    myPhoneBad: "That does not look like an Egyptian mobile number. Try 01xxxxxxxxx.",
     myErrorTitle: "We cannot load your orders right now",
     myErrorDesc: "The connection may have dropped, or the server paused for a moment. Try again.",
     retry: "Try again",
@@ -50,7 +57,7 @@ const I18N = {
     mySubRecovered: "لاقينا طلباتك. الجهاز ده بقى مربوط بيها، فكل مرة تفتح الصفحة هتلاقيها هنا.",
     mySubEmpty: "لسه مفيش حاجة من الجهاز ده.",
     myEmptyTitle: "لسه مفيش طلبات على الجهاز ده",
-    myEmptyText: "لو عملت طلب من موبايل تاني أو مسحت بيانات المتصفح، اكتب إيميلك تحت وهنبعتلك لينك يفتح طلباتك.",
+    myEmptyText: "لو عملت طلب من موبايل تاني أو مسحت بيانات المتصفح، اكتب إيميلك أو رقم الموبايل تحت وهنفتحلك طلباتك.",
     myOrderCta: "اطلب موقعك",
     myRecoverTitle: "مش لاقي طلبك؟",
     myRecoverIntro: "اكتب الإيميل اللي كتبته في الطلب، وهنبعتلك عليه لينك يفتح كل طلباتك. اللينك شغال ٢٤ ساعة، وأول ما تفتحه الجهاز بيفضل مربوط بطلباتك.",
@@ -61,7 +68,14 @@ const I18N = {
     myRecoverBadEmail: "الإيميل شكله مش مظبوط. راجعه وجرّب تاني.",
     myRecoverTooMany: "محاولات كتير. استنى ساعة وجرّب تاني.",
     myRecoverFailed: "اللينك ما اتبعتش. جرّب تاني بعد لحظة.",
-    myRecoverHint: "مكتبتش إيميل في الطلب؟ كلّمنا على واتساب برقم طلبك وهنجيبهولك.",
+    myRecoverHint: "مكتبتش إيميل في الطلب؟ اكتب رقم الموبايل اللي كتبته وطلبك هيفتح هنا على طول.",
+    myPhoneIntro: "مكتبتش إيميل في الطلب؟ اكتب رقم الموبايل اللي كتبته، وطلبك هيفتح على الجهاز ده على طول.",
+    myPhoneLabel: "رقم الموبايل",
+    myPhoneSend: "افتح طلباتي",
+    myPhoneOpening: "بندور على طلبك...",
+    myPhoneFound: "لقيته. الجهاز ده بقى مربوط بطلبك.",
+    myPhoneNone: "مفيش طلب بالرقم ده لسه. راجع الرقم، أو ابدأ طلبك.",
+    myPhoneBad: "ده مش شكل رقم موبايل مصري. اكتبه زي 01xxxxxxxxx.",
     myErrorTitle: "مش قادرين نجيب طلباتك دلوقتي",
     myErrorDesc: "النت ممكن يكون فصل، أو السيرفر خد بريك. جرّب تاني.",
     retry: "جرّب تاني",
@@ -234,11 +248,55 @@ async function loadOrders() {
   renderState(Boolean(data.recovered));
 }
 
-function setRecoverStatus(text, isError) {
-  const el = $("myRecoverStatus");
+function setStatus(id, text, isError) {
+  const el = $(id);
   if (!el) return;
   el.textContent = text || "";
   el.classList.toggle("is-error", Boolean(isError));
+}
+
+function setRecoverStatus(text, isError) {
+  setStatus("myRecoverStatus", text, isError);
+}
+
+async function recoverByPhone(event) {
+  event.preventDefault();
+  const dict = I18N[currentLang];
+  const input = $("myPhone");
+  const button = $("myPhoneBtn");
+  const phone = input ? input.value.replace(/\s+/g, "") : "";
+  if (!phone) return;
+  if (button) button.disabled = true;
+  setStatus("myPhoneStatus", dict.myPhoneOpening, false);
+  try {
+    const res = await fetch("/api/my/recover-phone", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phone })
+    });
+    let data = null;
+    try { data = await res.json(); } catch (err) {}
+    if (res.status === 400) {
+      setStatus("myPhoneStatus", dict.myPhoneBad, true);
+    } else if (res.status === 429) {
+      setStatus("myPhoneStatus", dict.myRecoverTooMany, true);
+    } else if (!res.ok || !data || !data.ok) {
+      setStatus("myPhoneStatus", dict.myRecoverFailed, true);
+    } else if (!Array.isArray(data.orders) || data.orders.length === 0) {
+      setStatus("myPhoneStatus", dict.myPhoneNone, true);
+    } else {
+      orders = data.orders;
+      renderOrders();
+      renderState(true);
+      setStatus("myPhoneStatus", dict.myPhoneFound, false);
+      if (input) input.value = "";
+    }
+  } catch (err) {
+    setStatus("myPhoneStatus", dict.myRecoverFailed, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
 
 async function recover(event) {
@@ -285,6 +343,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (ar) ar.addEventListener("click", () => setLanguage("ar"));
   const form = $("myRecoverForm");
   if (form) form.addEventListener("submit", recover);
+  const phoneForm = $("myPhoneForm");
+  if (phoneForm) phoneForm.addEventListener("submit", recoverByPhone);
   const retry = $("myRetry");
   if (retry) retry.addEventListener("click", loadOrders);
   loadOrders();

@@ -55,7 +55,7 @@
     <section class="card my-empty" id="myEmpty" hidden>
       <div class="card-content">
         <p class="my-empty-title" data-i18n="myEmptyTitle">لسه مفيش طلبات على الجهاز ده</p>
-        <p class="my-empty-text" data-i18n="myEmptyText">لو عملت طلب من موبايل تاني أو مسحت بيانات المتصفح، اكتب إيميلك تحت وهنبعتلك لينك يفتح طلباتك.</p>
+        <p class="my-empty-text" data-i18n="myEmptyText">لو عملت طلب من موبايل تاني أو مسحت بيانات المتصفح، اكتب إيميلك أو رقم الموبايل تحت وهنفتحلك طلباتك.</p>
         <a class="btn btn-primary" href="./order.html" data-i18n="myOrderCta">اطلب موقعك</a>
       </div>
     </section>
@@ -72,7 +72,13 @@
           <button class="btn btn-primary" type="submit" id="myRecoverBtn" data-i18n="myRecoverSend">ابعت اللينك</button>
         </form>
         <p class="chat-status" id="myRecoverStatus" role="status" aria-live="polite"></p>
-        <p class="my-hint" data-i18n="myRecoverHint">مكتبتش إيميل في الطلب؟ كلّمنا على واتساب برقم طلبك وهنجيبهولك.</p>
+        <p class="my-hint" data-i18n="myPhoneIntro">مكتبتش إيميل في الطلب؟ اكتب رقم الموبايل اللي كتبته، وطلبك هيفتح على الجهاز ده على طول.</p>
+        <form class="my-recover-form" id="myPhoneForm">
+          <label class="visually-hidden" for="myPhone" data-i18n="myPhoneLabel">رقم الموبايل</label>
+          <input class="chat-input" id="myPhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="01012345678" required>
+          <button class="btn btn-primary" type="submit" id="myPhoneBtn" data-i18n="myPhoneSend">افتح طلباتي</button>
+        </form>
+        <p class="chat-status" id="myPhoneStatus" role="status" aria-live="polite"></p>
       </div>
     </section>
 
