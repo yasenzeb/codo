@@ -6,16 +6,14 @@
   var TEXT = {
     ar: {
       sending: "بيتبعت…",
-      ok: "وصلت رسالتك. هرد عليك على الإيميل اللي كتبته.",
-      okLink: "كمّل بيانات المشروع",
+      ok: "وصلت رسالتك. بنوديك تكمل بيانات المشروع.",
       bad: "مش عارف أبعت الرسالة دلوقتي. جرّب تاني أو كلّمنا على واتساب.",
       invalid: "راجع الاسم والإيميل والرسالة.",
       limit: "بعتنالك رسايل كتير. جرّب بعد شوية."
     },
     en: {
       sending: "Sending…",
-      ok: "Got it. I'll reply to the email you left.",
-      okLink: "Continue to the project form",
+      ok: "Got it. Taking you to the project form.",
       bad: "Couldn't send that just now. Try again, or message me on WhatsApp.",
       invalid: "Check the name, email and message.",
       limit: "That's a lot of messages. Try again a little later."
@@ -71,14 +69,11 @@
       });
     }).then(function (out) {
       if (out.ok && out.data.ok) {
-        node.textContent = dict.ok + " ";
-        var link = document.createElement("a");
-        link.href = "./order.html";
-        link.textContent = dict.okLink;
-        link.style.textDecoration = "underline";
-        node.appendChild(link);
-        form.reset();
-        if (button) { button.disabled = true; button.textContent = lang() === "en" ? "Message sent" : "الرسالة وصلت"; }
+        // The visitor pressed send to get a site, not to read a receipt: the project form
+        // opens next with what they wrote already in it. Nothing left to click.
+        node.textContent = dict.ok;
+        var next = new URLSearchParams({ form: "1", name: payload.name, email: payload.email, message: payload.message });
+        window.location.href = "./order.html?" + next.toString();
         return;
       }
       if (button) button.disabled = false;

@@ -1019,12 +1019,10 @@ def parse_order_payload(data):
     customer_name = clean(data.get("customer_name"), 60)
     if len(customer_name) < 2:
         return None, "Your name is required"
-    # The brief is the one thing the analysis is built from. It may arrive typed now and
-    # as audio in a second request (brief_audio_planned), so a spoken-only order is valid.
+    # The brief is optional: a customer who only fills the basics still reaches us, and
+    # the analysis is written from whatever they gave. A typed brief and a recording are
+    # both welcome, and neither is required.
     project_description = clean(data.get("project_description"), 6000)
-    brief_planned = bool(data.get("brief_audio_planned"))
-    if len(project_description) < 20 and not brief_planned:
-        return None, "Project brief is required: write it or record it"
     phone = clean(data.get("phone"), 20).replace(" ", "")
     if not EGYPT_PHONE.match(phone):
         return None, "Invalid Egyptian phone number. Please enter a valid number (e.g. 010xxxxxxxx)"
@@ -1191,6 +1189,18 @@ def admin_orders():
     return jsonify({"ok": True, "orders": rows})
 
 
+@app.route("/api/admin/order-attempts", methods=["GET"])
+def admin_order_attempts():
+    blocked = require_admin()
+    if blocked:
+        return blocked
+    try:
+        attempts = Store.get(ORDER_ATTEMPTS_KEY)
+    except StoreNotConfigured:
+        return jsonify({"ok": False, "error": "Storage is not configured"}), 503
+    return jsonify({"ok": True, "attempts": attempts if isinstance(attempts, list) else []})
+
+
 @app.route("/api/admin/test-telegram", methods=["POST"])
 def admin_test_telegram():
     blocked = require_admin()
@@ -1251,6 +1261,55 @@ def bot_info_api():
                     "name": info.get("first_name"), "last_chat_id": last_chat})
 
 
+# --------------------------------------------------------------------------- rejected attempts
+ORDER_ATTEMPTS_KEY = "order_attempts"
+ORDER_ATTEMPTS_MAX = 200
+
+
+def log_order_attempt(phone, reason, stage="form", lang="ar"):
+    """Keep a refused order attempt: the number that tried, why it stopped and when.
+
+    A visitor who is turned away used to leave no trace at all, so an order that never
+    arrived looked exactly like one that was never started.
+    """
+    if not Store.configured():
+        return False
+    try:
+        entry = {
+            "at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "ts": int(time.time()),
+            "phone": clean(phone, 20),
+            "reason": clean(reason, 160),
+            "stage": clean(stage, 20),
+            "lang": clean(lang, 8),
+        }
+        attempts = Store.get(ORDER_ATTEMPTS_KEY)
+        if not isinstance(attempts, list):
+            attempts = []
+        attempts.append(entry)
+        Store.set(ORDER_ATTEMPTS_KEY, attempts[-ORDER_ATTEMPTS_MAX:])
+        return True
+    except Exception:
+        return False
+
+
+@app.route("/api/order-attempt", methods=["POST"])
+def order_attempt():
+    """A submit the form refused, recorded before anything was sent."""
+    if not rate_limit("attempt", client_ip(), 30, 3600):
+        return jsonify({"ok": False}), 429
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"ok": False}), 400
+    log_order_attempt(
+        data.get("phone"),
+        data.get("reason") or "unknown",
+        stage=data.get("stage") or "form",
+        lang=data.get("lang") or "ar",
+    )
+    return jsonify({"ok": True})
+
+
 @app.route("/api/submit-order", methods=["POST"])
 def submit_order():
     if not Store.configured():
@@ -1260,6 +1319,7 @@ def submit_order():
             "error_en": "Orders are temporarily unavailable: no order database is connected.",
         }), 503
     if not rate_limit("submit", client_ip(), 5, 60) or not rate_limit("submit-hour", client_ip(), 20, 3600):
+        log_order_attempt((request.get_json(silent=True) or {}).get("phone"), "rate_limited", stage="server")
         return jsonify({"ok": False, "error": "Too many submissions. Please try again later."}), 429
     # The store has one ceiling for everything it holds. When it is nearly full, taking a
     # new order is what has to stop first: an order nobody can fill is worth nothing.
@@ -1269,6 +1329,7 @@ def submit_order():
     data = request.get_json(silent=True)
     payload, error = parse_order_payload(data)
     if error:
+        log_order_attempt((data or {}).get("phone"), error, stage="server", lang=(data or {}).get("lang") or "ar")
         return jsonify({"ok": False, "error": error}), 400
 
     order_id = secrets.token_urlsafe(9)

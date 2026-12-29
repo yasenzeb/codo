@@ -593,7 +593,6 @@ bizPhoneInp.addEventListener("input", () => {
 // Nothing is transcribed here: the audio is stored as the client spoke it.
 const brief = { blob: null, mime: "", seconds: 0, url: "" };
 const MAX_BRIEF_SECONDS = 120;
-const MIN_BRIEF_CHARS = 20;
 
 let mediaRecorder = null;
 let recChunks = [];
@@ -764,6 +763,29 @@ async function uploadBrief(orderId, dashboardUrl) {
   }
 }
 
+// A refused submit leaves a trace on the server: the number that tried, why it stopped
+// and when. Until now a visitor who was turned away disappeared without a record, so an
+// order that never arrived looked exactly like one that was never started.
+function logOrderAttempt(reason) {
+  try {
+    const phone = String((bizPhoneInp && bizPhoneInp.value) || "").replace(/\s+/g, "").slice(0, 20);
+    fetch(CODO_API_BASE + "/api/order-attempt", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      keepalive: true,
+      body: JSON.stringify({ phone: phone, reason: reason, stage: "form", lang: state.lang }),
+    }).catch(function () {});
+  } catch (err) {}
+}
+
+// A field that is not on the page any more (an optional one that was dropped) reads as
+// empty instead of throwing: a missing element must never cost the customer their order.
+function fieldValue(id) {
+  const el = document.getElementById(id);
+  return el ? String(el.value || "").trim() : "";
+}
+
 businessForm.addEventListener("submit", async (e) => {
   e.preventDefault();
 
@@ -779,21 +801,18 @@ businessForm.addEventListener("submit", async (e) => {
     if (briefErr) { briefErr.textContent = I18N[state.lang].errName; briefErr.hidden = false; }
     if (bizEl && !String(bizEl.value || "").trim()) bizEl.focus();
     else if (nameEl) nameEl.focus();
+    logOrderAttempt("missing_name");
     return;
   }
   if (briefErr) { briefErr.textContent = I18N[state.lang].errBrief; briefErr.hidden = true; }
 
-  const typedBrief = String((document.getElementById("projectDescription") || {}).value || "").trim();
-  if (!brief.blob && typedBrief.length < MIN_BRIEF_CHARS) {
-    if (briefErr) briefErr.hidden = false;
-    const area = document.getElementById("projectDescription");
-    if (area) area.focus();
-    return;
-  }
+  // The brief is optional. A customer who only has a phone and a name still reaches us:
+  // the analysis is written from whatever they gave, and a short line is not a refusal.
 
   if (!isEgypt) {
     if (phoneError) phoneError.hidden = false;
     bizPhoneInp.focus();
+    logOrderAttempt("invalid_phone");
     return;
   }
 
@@ -807,6 +826,7 @@ businessForm.addEventListener("submit", async (e) => {
   if (!emailOk) {
     if (emailErr) emailErr.hidden = false;
     if (emailEl) emailEl.focus();
+    logOrderAttempt(emailVal ? "invalid_email" : "missing_email");
     return;
   }
   if (emailErr) emailErr.hidden = true;
@@ -836,12 +856,12 @@ businessForm.addEventListener("submit", async (e) => {
     project_description: document.getElementById("projectDescription").value.trim(),
     // Tells the API the brief is coming as audio, so a spoken-only order is valid.
     brief_audio_planned: Boolean(brief.blob),
-    budget_range: document.getElementById("budgetRange").value.trim(),
-    preferred_colors: document.getElementById("preferredColors").value.trim(),
-    target_audience: document.getElementById("targetAudience").value.trim(),
-    competitors: document.getElementById("competitors").value.trim(),
-    has_existing_website: document.getElementById("hasExistingWebsite").checked,
-    existing_website_url: document.getElementById("existingWebsiteUrl").value.trim(),
+    budget_range: fieldValue("budgetRange"),
+    preferred_colors: fieldValue("preferredColors"),
+    target_audience: fieldValue("targetAudience"),
+    competitors: fieldValue("competitors"),
+    has_existing_website: Boolean(document.getElementById("hasExistingWebsite") && document.getElementById("hasExistingWebsite").checked),
+    existing_website_url: fieldValue("existingWebsiteUrl"),
     answers: QUESTIONS.en.map((q, idx) => {
       const a = state.answers[idx];
       const otherText = String(state.other[idx] || "").trim();
@@ -1198,6 +1218,7 @@ function runLoadingSteps(payload){
           clearDraft();
           showOrderSaved(data.order_id, url, data.pickup_code, briefOk, data.verify || null, payload.email || "");
         } else {
+          logOrderAttempt("submit_failed: " + String(data.error || "").slice(0, 120));
           showOrderFallback(payload, data.error || "");
         }
       });
@@ -1251,7 +1272,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   businessForm.addEventListener("input", saveDraft);
 
-  if (state.step > 0) {
+  // A visitor who already wrote their idea on the homepage arrives with ?form=1: the form
+  // opens at once, with no quiz and no second click in between.
+  const wantsForm = (() => { try { return new URLSearchParams(location.search).get("form") === "1"; } catch (err) { return false; } })();
+  if (wantsForm) {
+    state.step = 0;
+    showFormView();
+    // The business type is answered by the quiz this visitor skipped, so its field is
+    // not shown instead of sitting there empty.
+    const typeField = document.getElementById("bizType");
+    const typeWrap = typeField ? typeField.closest(".field") : null;
+    if (typeWrap) typeWrap.hidden = true;
+  } else if (state.step > 0) {
     show("view-quiz");
     renderQuestion();
   }
