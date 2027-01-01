@@ -67,9 +67,6 @@ PAY_CODES = {
 # ===========================================================================
 VODAFONE_CASH = "01095817701"
 
-# رقم/عنوان إنستاباي (لسه مش متاح). سيبه فاضي وهيظهر للعميل "هيتبعت لك على واتساب".
-INSTAPAY_ADDRESS = ""
-
 OWNER_FALLBACK = "y2776970@gmail.com"
 RECEIPT_TYPES = {
     "image/jpeg": ".jpg",
@@ -95,7 +92,6 @@ def cfg():
             or VODAFONE_CASH
             or ""
         ).strip(),
-        "instapay": (os.environ.get("PAY_INSTAPAY_ADDRESS") or INSTAPAY_ADDRESS or "").strip(),
         "dry_run": (os.environ.get("PAY_DRY_RUN") or "").strip() == "1",
     }
 
@@ -300,52 +296,7 @@ def pay_lookup():
         "badge": entry["badge"],
         "rest_note": entry["rest_note"],
         "vodafone": cfg()["vodafone"],
-        "instapay": cfg()["instapay"],
     })
-
-
-@app.route("/api/pay/request", methods=["POST"])
-def pay_request():
-    """Method 1: the customer's own Vodafone Cash number reaches the owner's inbox."""
-    conf = cfg()
-    if not conf["dry_run"] and not (conf["smtp_user"] and conf["smtp_password"]):
-        return jsonify({"ok": False, "error": NOT_READY}), 503
-    if not rate_limit("request", client_ip(), 8):
-        return jsonify({"ok": False, "error": "بعتنالك طلبات كتير. جرّب بعد شوية أو كلّمنا واتساب."}), 429
-    data = request.get_json(silent=True) or {}
-    entry = find_code(data.get("code"))
-    if not entry:
-        return jsonify({"ok": False, "error": "الجلسة خلصت. اكتب الكود تاني."}), 400
-    phone = normalize_phone(data.get("phone"))
-    if phone is None:
-        return jsonify({"ok": False, "error": "اكتب رقم موبايل مصري صح، زي 01012345678"}), 400
-    if not phone:
-        return jsonify({"ok": False, "error": "اكتب رقم فودافون كاش اللي هتحوّل منه."}), 400
-
-    Store.remember("pay:req:%s" % time.strftime("%Y%m%d%H%M%S"), {
-        "kind": "cash-request", "code": entry["code"], "service": entry["service"],
-        "amount": entry["now"], "phone": phone, "at": now_text(), "ip": client_ip(),
-    })
-
-    ok = mail_owner(
-        "CODO PAY — طلب دفع من رقم العميل",
-        [
-            "طلب دفع جديد من صفحة الدفع.",
-            "",
-            "الخدمة: %s%s" % (entry["service"], (" — " + entry["details"]) if entry["details"] else ""),
-            "الكود: %s" % entry["code"],
-            "المطلوب دفعه دلوقتي: %s" % money(entry["now"]),
-            "المبلغ الأساسي: %s" % money(entry["total"]),
-            "الباقي: %s" % money(entry["rest"]),
-            "",
-            "رقم فودافون كاش اللي العميل هيحوّل منه: %s" % phone,
-            "الوقت: %s (القاهرة)" % now_text(),
-            "IP: %s" % client_ip(),
-        ],
-    )
-    if not ok:
-        return jsonify({"ok": False, "error": NOT_READY}), 503
-    return jsonify({"ok": True})
 
 
 @app.route("/api/pay/receipt", methods=["POST"])
@@ -425,5 +376,4 @@ def pay_health():
         "codes": len(PAY_CODES),
         "mail": bool(cfg()["smtp_password"]),
         "vodafone": bool(cfg()["vodafone"]),
-        "instapay": bool(cfg()["instapay"]),
     })
