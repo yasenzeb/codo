@@ -24,6 +24,8 @@
   var sumRest = document.getElementById("sumRest");
   var sumRestNote = document.getElementById("sumRestNote");
   var vodaNumber = document.getElementById("vodaNumber");
+  var instaNumber = document.getElementById("instaNumber");
+  var copyInstaBtn = document.getElementById("copyInstaBtn");
 
   var cashForm = document.getElementById("cashForm");
   var cashPhone = document.getElementById("cashPhone");
@@ -208,6 +210,7 @@
     if (data.rest_note) sumRestNote.textContent = data.rest_note;
     if (data.badge) document.getElementById("sumBadge").textContent = data.badge;
     vodaNumber.textContent = data.vodafone || "هيتبعت لك على واتساب";
+    if (instaNumber) instaNumber.textContent = data.instapay || "هيتبعت لك على واتساب";
 
     gateCard.classList.add("in", "gone");
     summaryCard.classList.add("on", "in");
@@ -334,25 +337,30 @@
       });
   });
 
-  /* ---------------- copy the number ---------------- */
-  copyBtn.addEventListener("click", function () {
-    var text = (vodaNumber.textContent || "").replace(/\D/g, "");
-    if (!text) return;
-    var done = function () {
-      copyBtn.textContent = "اتنسخ";
-      setTimeout(function () { copyBtn.textContent = "نسخ"; }, 1600);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { copyBtn.textContent = "اختاره بيدك"; });
-    } else {
-      var range = document.createRange();
-      range.selectNodeContents(vodaNumber);
-      var sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      try { document.execCommand("copy"); done(); } catch (e) { copyBtn.textContent = "اختاره بيدك"; }
-    }
-  });
+  /* ---------------- copy a destination ---------------- */
+  function wireCopy(button, target) {
+    if (!button || !target) return;
+    button.addEventListener("click", function () {
+      var text = (target.textContent || "").trim();
+      if (!text || text === "—" || text.indexOf("هيتبعت") === 0) return;
+      var done = function () {
+        button.textContent = "اتنسخ";
+        setTimeout(function () { button.textContent = "نسخ"; }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { button.textContent = "اختاره بيدك"; });
+      } else {
+        var range = document.createRange();
+        range.selectNodeContents(target);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        try { document.execCommand("copy"); done(); } catch (e) { button.textContent = "اختاره بيدك"; }
+      }
+    });
+  }
+  wireCopy(copyBtn, vodaNumber);
+  wireCopy(copyInstaBtn, instaNumber);
 
   /* ---------------- restore an unlocked code on reload ---------------- */
   (function restore() {

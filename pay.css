@@ -199,6 +199,24 @@ bdi{unicode-bidi:isolate}
 .method .field{margin-top:14px}
 .method-foot{margin-top:auto;padding-top:16px}
 
+.pay-strip{display:flex;align-items:center;gap:10px;margin-top:20px}
+.pay-logo{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  background:#fff;border-radius:10px;padding:5px 9px;height:40px;
+}
+.pay-logo img{height:22px;width:auto;display:block}
+.pay-logo.vf img{height:30px}
+.pay-logo.ip img{height:18px}
+.pay-logo.sm{height:28px;padding:3px 7px;border-radius:8px;margin-inline-end:6px;vertical-align:middle}
+.pay-logo.sm img{height:16px}
+.m-title{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.pay-rows{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.pay-row{
+  display:flex;align-items:center;gap:12px;
+  background:var(--card-2);border:1px dashed rgba(182,198,188,.45);border-radius:14px;padding:10px 12px;
+}
+.pay-row-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+.pay-dest{font-family:var(--latin);font-size:16px;font-weight:600;letter-spacing:.04em;color:var(--sage);word-break:break-all}
 .number-box{
   display:flex;align-items:center;gap:10px;margin-top:14px;
   background:var(--card-2);border:1px dashed rgba(182,198,188,.45);border-radius:14px;

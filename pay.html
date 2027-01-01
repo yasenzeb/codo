@@ -25,7 +25,11 @@
   <section class="hero">
     <span class="eyebrow"><i></i>دفع آمن</span>
     <h1>ادفع مشروعك <span>مع كودو.</span></h1>
-    <p>دخل كود الدفع اللي وصلك، هيظهر لك المبلغ والتفاصيل على طول. الدفع بفودافون كاش: تحوّل من رقمك، أو تحوّل على رقمنا وترفع الإيصال.</p>
+    <p>دخل كود الدفع اللي وصلك، هيظهر لك المبلغ والتفاصيل على طول. الدفع بفودافون كاش أو إنستاباي: تحوّل من رقمك، أو تحوّل على حسابنا وترفع الإيصال.</p>
+    <div class="pay-strip">
+      <span class="pay-logo vf"><img src="./pay-vodafone-cash.png" alt="فودافون كاش"/></span>
+      <span class="pay-logo ip"><img src="./pay-instapay.png" alt="إنستاباي"/></span>
+    </div>
   </section>
 
   <div class="ticker" aria-hidden="true">
@@ -111,7 +115,7 @@
           <div class="card-head">
             <span class="step-n">1</span>
             <div>
-              <h3>تحويل من رقمك</h3>
+              <h3 class="m-title"><span class="pay-logo sm"><img src="./pay-vodafone-cash.png" alt=""/></span>تحويل من رقمك</h3>
               <p class="m-desc">اكتب رقم فودافون كاش اللي هتحوّل منه، وإحنا بنبعتلك طلب الدفع على رقمك — بتأكده من موبايلك في دقيقة.</p>
             </div>
           </div>
@@ -145,15 +149,26 @@
           <div class="card-head">
             <span class="step-n">2</span>
             <div>
-              <h3>تحويل على رقم كودو</h3>
-              <p class="m-desc">حوّل المبلغ على الرقم ده من تطبيق فودافون كاش، وبعدين ارفع صورة الإيصال هنا.</p>
+              <h3 class="m-title"><span class="pay-logo sm"><img src="./pay-vodafone-cash.png" alt=""/></span><span class="pay-logo sm"><img src="./pay-instapay.png" alt=""/></span>تحويل على حساب كودو</h3>
+              <p class="m-desc">حوّل المبلغ على حساب كودو من فودافون كاش أو إنستاباي، وبعدين ارفع صورة الإيصال هنا.</p>
             </div>
           </div>
 
-          <div class="number-box">
-            <span class="amount-label">رقم فودافون كاش</span>
-            <bdi id="vodaNumber">—</bdi>
-            <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
+          <div class="pay-rows">
+            <div class="pay-row">
+              <div class="pay-row-body">
+                <span class="amount-label">فودافون كاش</span>
+                <bdi id="vodaNumber" class="pay-dest">—</bdi>
+              </div>
+              <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
+            </div>
+            <div class="pay-row">
+              <div class="pay-row-body">
+                <span class="amount-label">إنستاباي</span>
+                <bdi id="instaNumber" class="pay-dest">—</bdi>
+              </div>
+              <button class="copy-btn" id="copyInstaBtn" type="button">نسخ</button>
+            </div>
           </div>
 
           <form id="receiptForm" novalidate>
