@@ -6,7 +6,15 @@
       "use": "@vercel/python"
     },
     {
+      "src": "api/pay.py",
+      "use": "@vercel/python"
+    },
+    {
       "src": "index.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "pay.html",
       "use": "@vercel/static"
     },
     {
@@ -42,6 +50,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "*.png",
+      "use": "@vercel/static"
+    },
+    {
       "src": "robots.txt",
       "use": "@vercel/static"
     },
@@ -67,6 +79,14 @@
     }
   ],
   "routes": [
+    {
+      "src": "/api/pay/(.*)",
+      "dest": "api/pay.py"
+    },
+    {
+      "src": "/pay",
+      "dest": "/pay.html"
+    },
     {
       "src": "/api/(.*)",
       "dest": "api/app.py",

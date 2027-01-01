@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#050608"/>
+<title>الدفع — codo</title>
+<meta name="description" content="صفحة دفع كودو: دخل كود الدفع، شوف المبلغ والتفاصيل، وادفع بفودافون كاش."/>
+<meta name="robots" content="noindex, nofollow, noarchive"/>
+<link rel="icon" href="brand/favicon.png" type="image/png" sizes="64x64"/>
+<link rel="stylesheet" href="pay.css"/>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <a class="brandline" href="./index.html" aria-label="codo — الرئيسية">
+      <img src="./brand/dragon-mark.webp" alt="" width="512" height="512"/>
+      <span>codo</span>
+    </a>
+    <span class="top-tag">دفع</span>
+    <a class="back" href="./index.html">→ رجوع للرئيسية</a>
+  </header>
+
+  <section class="hero">
+    <span class="eyebrow"><i></i>دفع آمن</span>
+    <h1>ادفع مشروعك <span>مع كودو.</span></h1>
+    <p>دخل كود الدفع اللي وصلك، هيظهر لك المبلغ والتفاصيل على طول. حوّل المبلغ على رقم فودافون كاش بتاع كودو، وارفع صورة الإيصال — وهنأكد معاك على واتساب.</p>
+    <div class="pay-strip">
+      <span class="pay-logo vf"><img src="./pay-vodafone-cash.png" alt="فودافون كاش"/></span>
+      <span class="pay-strip-text">الدفع بفودافون كاش</span>
+    </div>
+  </section>
+
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span><b>codo</b> <em>·</em> دفع بفودافون كاش</span>
+      <span><b>01</b> تحويل من رقمك في دقيقتين</span>
+      <span><b>02</b> تحويل على رقم كودو ورفع الإيصال</span>
+      <span><b>03</b> تأكيد على واتساب</span>
+      <span><b>codo</b> <em>·</em> دفع بفودافون كاش</span>
+      <span><b>01</b> تحويل من رقمك في دقيقتين</span>
+      <span><b>02</b> تحويل على رقم كودو ورفع الإيصال</span>
+      <span><b>03</b> تأكيد على واتساب</span>
+    </div>
+  </div>
+
+  <main>
+    <!-- ===================== code gate ===================== -->
+    <section class="card gate reveal" id="gateCard" aria-labelledby="gateTitle">
+      <div class="card-head">
+        <span class="step-n">1</span>
+        <div>
+          <h2 id="gateTitle">كود الدفع</h2>
+          <p>الكود 4 أرقام، بيوصلك من كودو على واتساب. لو مش لاقيه، كلّمنا على 01061927815.</p>
+        </div>
+      </div>
+
+      <form id="gateForm" novalidate>
+        <div class="code-row" id="codeRow">
+          <input class="code-digit" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="الرقم الأول" data-i="0"/>
+          <input class="code-digit" type="tel" inputmode="numeric" maxlength="1" aria-label="الرقم الثاني" data-i="1"/>
+          <input class="code-digit" type="tel" inputmode="numeric" maxlength="1" aria-label="الرقم الثالث" data-i="2"/>
+          <input class="code-digit" type="tel" inputmode="numeric" maxlength="1" aria-label="الرقم الرابع" data-i="3"/>
+        </div>
+        <p class="code-hint">أرقام بس.</p>
+        <p class="err" id="gateErr" hidden></p>
+        <button class="btn btn-primary" id="gateBtn" type="submit">دخول</button>
+      </form>
+    </section>
+
+    <!-- ===================== summary ===================== -->
+    <section class="card summary reveal" id="summaryCard" aria-live="polite">
+      <div class="sum-top">
+        <div>
+          <span class="amount-label">الخدمة</span>
+          <h2 class="sum-service" id="sumService">—</h2>
+          <p class="sum-details" id="sumDetails" hidden></p>
+        </div>
+        <span class="sum-badge" id="sumBadge">مدفوع مقدمًا</span>
+      </div>
+
+      <div class="amounts">
+        <div class="amount">
+          <span class="amount-label">المبلغ الأساسي</span>
+          <span class="amount-value" id="sumTotal">—</span>
+          <span class="amount-note">قيمة الشغل كامل</span>
+        </div>
+        <div class="amount is-now">
+          <span class="amount-label" id="sumNowLabel">المطلوب دلوقتي</span>
+          <span class="amount-value" id="sumNow">—</span>
+          <span class="amount-note">اللي هتحوّله دلوقتي</span>
+        </div>
+        <div class="amount">
+          <span class="amount-label">الباقي عليك</span>
+          <span class="amount-value" id="sumRest">—</span>
+          <span class="amount-note">بعد التسليم</span>
+        </div>
+      </div>
+
+      <p class="rest-note" id="sumRestNote">تستلم الشغل كامل، والباقي بيتدفع بعد ما تشوفه شغّال.</p>
+    </section>
+
+    <!-- ===================== method: Vodafone Cash + receipt ===================== -->
+    <section class="methods" id="methods" aria-labelledby="methodsTitle">
+      <div class="methods-head">
+        <h2 id="methodsTitle">الدفع بفودافون كاش</h2>
+        <p>حوّل المبلغ على الرقم، وبعدها ارفع صورة الإيصال — بنراجع ونأكد معاك على واتساب في نفس اليوم.</p>
+      </div>
+
+      <article class="method">
+        <div class="method-brand">
+          <span class="pay-logo big"><img src="./pay-vodafone-cash.png" alt="فودافون كاش"/></span>
+          <div class="method-brand-text">
+            <span class="amount-label">المطلوب دفعه</span>
+            <bdi class="method-amount" id="methodAmount">—</bdi>
+          </div>
+        </div>
+
+        <ol class="method-steps">
+          <li><b>1</b><span>افتح تطبيق فودافون كاش أو اطلب <bdi>*9#</bdi>، وحوّل <bdi id="stepAmount">المبلغ</bdi> على الرقم اللي تحت.</span></li>
+          <li><b>2</b><span>خد صورة الإيصال أو سكرين من التحويل، وارفعها هنا.</span></li>
+          <li><b>3</b><span>هنراجع التحويل ونأكد معاك على واتساب <bdi>01061927815</bdi>.</span></li>
+        </ol>
+
+        <div class="pay-rows">
+          <div class="pay-row">
+            <div class="pay-row-body">
+              <span class="amount-label">رقم فودافون كاش</span>
+              <bdi id="vodaNumber" class="pay-dest">—</bdi>
+            </div>
+            <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
+          </div>
+        </div>
+
+        <form id="receiptForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="receiptFile">صورة الإيصال</label>
+            <label class="file-drop" id="fileDrop" for="receiptFile">
+              <strong id="fileDropTitle">اضغط وارفع صورة الإيصال</strong>
+              <span>صورة من فودافون كاش أو PDF — أقل من 4 ميجا.</span>
+              <span class="file-name" id="fileName" hidden></span>
+              <input type="file" id="receiptFile" accept="image/*,application/pdf"/>
+            </label>
+          </div>
+          <div class="field">
+            <label class="field-label" for="receiptPhone">رقمك (اختياري)</label>
+            <input class="input" id="receiptPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14"/>
+            <p class="field-hint">عشان نعرف نتواصل معاك لو الإيصال مش واضح.</p>
+          </div>
+          <p class="err" id="receiptErr" hidden></p>
+          <div class="method-foot">
+            <button class="btn btn-primary" id="receiptBtn" type="submit">ابعت الإيصال</button>
+          </div>
+        </form>
+
+        <div class="done" id="receiptDone">
+          <p class="done-title"><i>✓</i> وصلنا إيصالك.</p>
+          <p class="done-big">هنراجع التحويل ونتواصل معاك على واتساب.</p>
+          <p>لو مستعجل، ابعت الإيصال على واتساب <bdi>01061927815</bdi> وهنأكد في نفس اليوم.</p>
+        </div>
+      </article>
+    </section>
+
+    <div class="help reveal">
+      <p><b>محتاج مساعدة في الدفع؟</b><br/>كلّمنا على واتساب، بنرد في نفس اليوم.</p>
+      <a class="btn btn-outline" href="https://wa.me/201061927815" target="_blank" rel="noopener">كلّمنا واتساب</a>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <img src="./brand/dragon-mark.webp" alt=""/>
+    <span>codo</span>
+    <span class="dot"></span>
+    <span>دفع بفودافون كاش</span>
+    <span class="dot"></span>
+    <bdi>01061927815</bdi>
+  </footer>
+
+</div>
+<script src="pay.js" defer></script>
+</body>
+</html>
