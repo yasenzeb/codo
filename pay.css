@@ -190,7 +190,7 @@ bdi{unicode-bidi:isolate}
 .methods-head{margin:0 0 14px}
 .methods-head h2{font-family:var(--display);font-size:clamp(18px,2.4vw,22px);margin:0}
 .methods-head p{margin:6px 0 0;font-size:13px;color:var(--muted)}
-.methods-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,2vw,18px)}
+.methods-grid{display:grid;grid-template-columns:1fr;gap:clamp(12px,2vw,18px)}
 .method{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,2.6vw,26px)}
 .method h3{font-family:var(--display);font-size:17px;margin:0;font-weight:700}
 .method p.m-desc{margin:8px 0 0;font-size:13px;line-height:1.8;color:var(--muted)}
@@ -199,7 +199,17 @@ bdi{unicode-bidi:isolate}
 .method .field{margin-top:14px}
 .method-foot{margin-top:auto;padding-top:16px}
 
-.pay-strip{display:flex;align-items:center;gap:10px;margin-top:20px}
+.pay-strip{display:flex;align-items:center;gap:12px;margin-top:22px}
+.pay-strip-text{font-size:13px;color:var(--muted)}
+.pay-logo.big{height:66px;padding:10px 16px;border-radius:16px}
+.pay-logo.big img{height:48px}
+.method-brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.method-brand-text{display:flex;flex-direction:column;gap:2px}
+.method-amount{font-family:var(--latin);font-size:clamp(22px,3vw,28px);font-weight:600;color:var(--sage);letter-spacing:.01em}
+.method-steps{list-style:none;margin:0 0 18px;padding:0;display:flex;flex-direction:column;gap:10px}
+.method-steps li{display:flex;gap:10px;font-size:13.5px;line-height:1.8;color:var(--muted)}
+.method-steps li b{flex:none;width:20px;height:20px;border-radius:7px;border:1px solid var(--line-strong);display:grid;place-items:center;font-family:var(--latin);font-size:11px;color:var(--sage);font-weight:600;margin-top:3px}
+.method-steps bdi{color:var(--fg);font-family:var(--latin)}
 .pay-logo{
   display:inline-flex;align-items:center;justify-content:center;flex:none;
   background:#fff;border-radius:10px;padding:5px 9px;height:40px;

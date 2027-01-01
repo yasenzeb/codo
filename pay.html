@@ -25,10 +25,10 @@
   <section class="hero">
     <span class="eyebrow"><i></i>دفع آمن</span>
     <h1>ادفع مشروعك <span>مع كودو.</span></h1>
-    <p>دخل كود الدفع اللي وصلك، هيظهر لك المبلغ والتفاصيل على طول. الدفع بفودافون كاش أو إنستاباي: تحوّل من رقمك، أو تحوّل على حسابنا وترفع الإيصال.</p>
+    <p>دخل كود الدفع اللي وصلك، هيظهر لك المبلغ والتفاصيل على طول. حوّل المبلغ على رقم فودافون كاش بتاع كودو، وارفع صورة الإيصال — وهنأكد معاك على واتساب.</p>
     <div class="pay-strip">
       <span class="pay-logo vf"><img src="./pay-vodafone-cash.png" alt="فودافون كاش"/></span>
-      <span class="pay-logo ip"><img src="./pay-instapay.png" alt="إنستاباي"/></span>
+      <span class="pay-strip-text">الدفع بفودافون كاش</span>
     </div>
   </section>
 
@@ -36,11 +36,11 @@
     <div class="ticker-track">
       <span><b>codo</b> <em>·</em> دفع بفودافون كاش</span>
       <span><b>01</b> تحويل من رقمك في دقيقتين</span>
-      <span><b>02</b> تحويل على رقم كودو وإيصال</span>
+      <span><b>02</b> تحويل على رقم كودو ورفع الإيصال</span>
       <span><b>03</b> تأكيد على واتساب</span>
       <span><b>codo</b> <em>·</em> دفع بفودافون كاش</span>
       <span><b>01</b> تحويل من رقمك في دقيقتين</span>
-      <span><b>02</b> تحويل على رقم كودو وإيصال</span>
+      <span><b>02</b> تحويل على رقم كودو ورفع الإيصال</span>
       <span><b>03</b> تأكيد على واتساب</span>
     </div>
   </div>
@@ -101,105 +101,65 @@
       <p class="rest-note" id="sumRestNote">تستلم الشغل كامل، والباقي بيتدفع بعد ما تشوفه شغّال.</p>
     </section>
 
-    <!-- ===================== methods ===================== -->
+    <!-- ===================== method: Vodafone Cash + receipt ===================== -->
     <section class="methods" id="methods" aria-labelledby="methodsTitle">
       <div class="methods-head">
-        <h2 id="methodsTitle">اختار طريقة الدفع</h2>
-        <p>الطريقتين بفودافون كاش. اختار اللي أسهل لك.</p>
+        <h2 id="methodsTitle">الدفع بفودافون كاش</h2>
+        <p>حوّل المبلغ على الرقم، وبعدها ارفع صورة الإيصال — بنراجع ونأكد معاك على واتساب في نفس اليوم.</p>
       </div>
 
-      <div class="methods-grid">
-
-        <!-- method 1: customer's own number -->
-        <article class="method">
-          <div class="card-head">
-            <span class="step-n">1</span>
-            <div>
-              <h3 class="m-title"><span class="pay-logo sm"><img src="./pay-vodafone-cash.png" alt=""/></span>تحويل من رقمك</h3>
-              <p class="m-desc">اكتب رقم فودافون كاش اللي هتحوّل منه، وإحنا بنبعتلك طلب الدفع على رقمك — بتأكده من موبايلك في دقيقة.</p>
-            </div>
+      <article class="method">
+        <div class="method-brand">
+          <span class="pay-logo big"><img src="./pay-vodafone-cash.png" alt="فودافون كاش"/></span>
+          <div class="method-brand-text">
+            <span class="amount-label">المطلوب دفعه</span>
+            <bdi class="method-amount" id="methodAmount">—</bdi>
           </div>
+        </div>
 
-          <form id="cashForm" novalidate>
-            <div class="field">
-              <label class="field-label" for="cashPhone">رقم فودافون كاش</label>
-              <input class="input" id="cashPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14"/>
-              <p class="field-hint">الرقم اللي عليه فودافون كاش، وهو اللي هيوصله طلب الدفع.</p>
-            </div>
-            <p class="err" id="cashErr" hidden></p>
-            <div class="method-foot">
-              <button class="btn btn-primary" id="cashBtn" type="submit">ابعتلي طلب الدفع</button>
-            </div>
-          </form>
+        <ol class="method-steps">
+          <li><b>1</b><span>افتح تطبيق فودافون كاش أو اطلب <bdi>*9#</bdi>، وحوّل <bdi id="stepAmount">المبلغ</bdi> على الرقم اللي تحت.</span></li>
+          <li><b>2</b><span>خد صورة الإيصال أو سكرين من التحويل، وارفعها هنا.</span></li>
+          <li><b>3</b><span>هنراجع التحويل ونأكد معاك على واتساب <bdi>01061927815</bdi>.</span></li>
+        </ol>
 
-          <div class="done" id="cashDone">
-            <p class="done-title"><i>✓</i> طلب الدفع اتبعت.</p>
-            <p class="done-big">اتبع خطوات شركتك المحمول، قدامك دقيقتين.</p>
-            <ol class="steps">
-              <li><b>1</b><span>هتوصلك رسالة من فودافون كاش على الرقم اللي كتبته.</span></li>
-              <li><b>2</b><span>افتح الرسالة وأكد التحويل بالمبلغ المطلوب.</span></li>
-              <li><b>3</b><span>لو مفيش رسالة، افتح تطبيق أنا فودافون كاش أو اطلب <bdi>*9#</bdi> ووافق على الطلب.</span></li>
-            </ol>
-            <p>بعد ما تحوّل، ابعتلنا صورة التحويل على واتساب <bdi>01061927815</bdi> عشان نأكد ونسجّل الدفعة.</p>
+        <div class="pay-rows">
+          <div class="pay-row">
+            <div class="pay-row-body">
+              <span class="amount-label">رقم فودافون كاش</span>
+              <bdi id="vodaNumber" class="pay-dest">—</bdi>
+            </div>
+            <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
           </div>
-        </article>
+        </div>
 
-        <!-- method 2: transfer to codo number + receipt -->
-        <article class="method">
-          <div class="card-head">
-            <span class="step-n">2</span>
-            <div>
-              <h3 class="m-title"><span class="pay-logo sm"><img src="./pay-vodafone-cash.png" alt=""/></span><span class="pay-logo sm"><img src="./pay-instapay.png" alt=""/></span>تحويل على حساب كودو</h3>
-              <p class="m-desc">حوّل المبلغ على حساب كودو من فودافون كاش أو إنستاباي، وبعدين ارفع صورة الإيصال هنا.</p>
-            </div>
+        <form id="receiptForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="receiptFile">صورة الإيصال</label>
+            <label class="file-drop" id="fileDrop" for="receiptFile">
+              <strong id="fileDropTitle">اضغط وارفع صورة الإيصال</strong>
+              <span>صورة من فودافون كاش أو PDF — أقل من 4 ميجا.</span>
+              <span class="file-name" id="fileName" hidden></span>
+              <input type="file" id="receiptFile" accept="image/*,application/pdf"/>
+            </label>
           </div>
-
-          <div class="pay-rows">
-            <div class="pay-row">
-              <div class="pay-row-body">
-                <span class="amount-label">فودافون كاش</span>
-                <bdi id="vodaNumber" class="pay-dest">—</bdi>
-              </div>
-              <button class="copy-btn" id="copyBtn" type="button">نسخ</button>
-            </div>
-            <div class="pay-row">
-              <div class="pay-row-body">
-                <span class="amount-label">إنستاباي</span>
-                <bdi id="instaNumber" class="pay-dest">—</bdi>
-              </div>
-              <button class="copy-btn" id="copyInstaBtn" type="button">نسخ</button>
-            </div>
+          <div class="field">
+            <label class="field-label" for="receiptPhone">رقمك (اختياري)</label>
+            <input class="input" id="receiptPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14"/>
+            <p class="field-hint">عشان نعرف نتواصل معاك لو الإيصال مش واضح.</p>
           </div>
-
-          <form id="receiptForm" novalidate>
-            <div class="field">
-              <label class="field-label" for="receiptFile">صورة الإيصال</label>
-              <label class="file-drop" id="fileDrop" for="receiptFile">
-                <strong id="fileDropTitle">اضغط وارفع صورة الإيصال</strong>
-                <span>صورة من فودافون كاش أو PDF — أقل من 4 ميجا.</span>
-                <span class="file-name" id="fileName" hidden></span>
-                <input type="file" id="receiptFile" accept="image/*,application/pdf"/>
-              </label>
-            </div>
-            <div class="field">
-              <label class="field-label" for="receiptPhone">رقمك (اختياري)</label>
-              <input class="input" id="receiptPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="01xxxxxxxxx" maxlength="14"/>
-              <p class="field-hint">عشان نعرف نتواصل معاك لو الإيصال مش واضح.</p>
-            </div>
-            <p class="err" id="receiptErr" hidden></p>
-            <div class="method-foot">
-              <button class="btn btn-primary" id="receiptBtn" type="submit">ابعت الإيصال</button>
-            </div>
-          </form>
-
-          <div class="done" id="receiptDone">
-            <p class="done-title"><i>✓</i> وصلنا إيصالك.</p>
-            <p class="done-big">هنراجع التحويل ونتواصل معاك على واتساب.</p>
-            <p>لو مستعجل، ابعت الإيصال على واتساب <bdi>01061927815</bdi> وهنأكد في نفس اليوم.</p>
+          <p class="err" id="receiptErr" hidden></p>
+          <div class="method-foot">
+            <button class="btn btn-primary" id="receiptBtn" type="submit">ابعت الإيصال</button>
           </div>
-        </article>
+        </form>
 
-      </div>
+        <div class="done" id="receiptDone">
+          <p class="done-title"><i>✓</i> وصلنا إيصالك.</p>
+          <p class="done-big">هنراجع التحويل ونتواصل معاك على واتساب.</p>
+          <p>لو مستعجل، ابعت الإيصال على واتساب <bdi>01061927815</bdi> وهنأكد في نفس اليوم.</p>
+        </div>
+      </article>
     </section>
 
     <div class="help reveal">

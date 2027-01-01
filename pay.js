@@ -1,12 +1,8 @@
-/* codo — pay page. The code opens the amount; the two Vodafone Cash routes reach codo by mail. */
+/* codo — pay page. A code opens the amount; the customer transfers on Vodafone Cash and uploads the receipt. */
 (function () {
   "use strict";
 
-  var API = {
-    lookup: "/api/pay/lookup",
-    request: "/api/pay/request",
-    receipt: "/api/pay/receipt"
-  };
+  var API = { lookup: "/api/pay/lookup", receipt: "/api/pay/receipt" };
 
   var gateCard = document.getElementById("gateCard");
   var gateForm = document.getElementById("gateForm");
@@ -18,20 +14,17 @@
   var summaryCard = document.getElementById("summaryCard");
   var methods = document.getElementById("methods");
   var sumService = document.getElementById("sumService");
+  var sumDetails = document.getElementById("sumDetails");
+  var sumBadge = document.getElementById("sumBadge");
   var sumTotal = document.getElementById("sumTotal");
   var sumNow = document.getElementById("sumNow");
   var sumNowLabel = document.getElementById("sumNowLabel");
   var sumRest = document.getElementById("sumRest");
   var sumRestNote = document.getElementById("sumRestNote");
+  var methodAmount = document.getElementById("methodAmount");
+  var stepAmount = document.getElementById("stepAmount");
   var vodaNumber = document.getElementById("vodaNumber");
-  var instaNumber = document.getElementById("instaNumber");
-  var copyInstaBtn = document.getElementById("copyInstaBtn");
-
-  var cashForm = document.getElementById("cashForm");
-  var cashPhone = document.getElementById("cashPhone");
-  var cashErr = document.getElementById("cashErr");
-  var cashBtn = document.getElementById("cashBtn");
-  var cashDone = document.getElementById("cashDone");
+  var copyBtn = document.getElementById("copyBtn");
 
   var receiptForm = document.getElementById("receiptForm");
   var receiptFile = document.getElementById("receiptFile");
@@ -42,9 +35,8 @@
   var fileDrop = document.getElementById("fileDrop");
   var fileDropTitle = document.getElementById("fileDropTitle");
   var fileName = document.getElementById("fileName");
-  var copyBtn = document.getElementById("copyBtn");
 
-  var code = "";          // the code that unlocked the page
+  var code = "";
   var busy = false;
 
   /* ---------------- reveal on scroll ---------------- */
@@ -101,8 +93,7 @@
     });
   }
 
-  function networkError(err) {
-    if (err && err.name === "AbortError") return "خد وقتك، جرّب تاني.";
+  function networkError() {
     return "النت قطع أو السيرفر مش رادّ. جرّب تاني بعد لحظة.";
   }
 
@@ -114,7 +105,7 @@
       codeRow.classList.remove("err");
       showErr(gateErr, "");
       if (input.value && i < digits.length - 1) digits[i + 1].focus();
-      if (readCode().length === 4) gateForm.requestSubmit ? gateForm.requestSubmit() : submitCode();
+      if (readCode().length === 4) submitCode();
     });
 
     input.addEventListener("keydown", function (event) {
@@ -183,9 +174,7 @@
         digits[0].focus();
         showErr(gateErr, data.error || "الكود مش مظبوط. راجع الرسالة اللي وصلك وجرّب تاني.");
       })
-      .catch(function (err) {
-        showErr(gateErr, networkError(err));
-      })
+      .catch(function () { showErr(gateErr, networkError()); })
       .then(function () {
         busy = false;
         setBusy(gateBtn, false);
@@ -198,61 +187,32 @@
     try { sessionStorage.setItem("codo_pay_code", value); } catch (e) {}
 
     sumService.textContent = data.service || "—";
-    var details = document.getElementById("sumDetails");
-    if (details) {
-      details.textContent = data.details || "";
-      details.hidden = !data.details;
+    if (sumDetails) {
+      sumDetails.textContent = data.details || "";
+      sumDetails.hidden = !data.details;
     }
+    if (sumBadge && data.badge) sumBadge.textContent = data.badge;
     sumTotal.textContent = data.total || "—";
     sumNow.textContent = data.now || "—";
     sumRest.textContent = data.rest || "—";
     if (data.now_label) sumNowLabel.textContent = data.now_label;
     if (data.rest_note) sumRestNote.textContent = data.rest_note;
-    if (data.badge) document.getElementById("sumBadge").textContent = data.badge;
+    if (methodAmount) methodAmount.textContent = data.now || "—";
+    if (stepAmount) stepAmount.textContent = data.now || "المبلغ";
     vodaNumber.textContent = data.vodafone || "هيتبعت لك على واتساب";
-    if (instaNumber) instaNumber.textContent = data.instapay || "هيتبعت لك على واتساب";
 
     gateCard.classList.add("in", "gone");
     summaryCard.classList.add("on", "in");
     methods.classList.add("on");
-    var firstMethod = methods.querySelector(".method");
-    if (firstMethod) {
-      firstMethod.classList.add("reveal", "in");
-      setTimeout(function () { firstMethod.classList.remove("reveal"); }, 800);
+    var card = methods.querySelector(".method");
+    if (card) {
+      card.classList.add("reveal", "in");
+      setTimeout(function () { card.classList.remove("reveal"); }, 800);
     }
     summaryCard.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  /* ---------------- method 1: request to the customer's number ---------------- */
-  cashForm.addEventListener("submit", function (event) {
-    event.preventDefault();
-    if (busy) return;
-    var phone = (cashPhone.value || "").replace(/[^\d+]/g, "");
-    showErr(cashErr, "");
-    if (!/^(\+?2?01[0125]\d{8})$/.test(phone)) {
-      showErr(cashErr, "اكتب رقم موبايل مصري صح، زي 01012345678");
-      cashPhone.focus();
-      return;
-    }
-    busy = true;
-    setBusy(cashBtn, true, "بنبعت…");
-    postJSON(API.request, { code: code, phone: phone })
-      .then(function (data) {
-        if (data.ok) {
-          cashForm.hidden = true;
-          cashDone.classList.add("on");
-          return;
-        }
-        showErr(cashErr, data.error || "مقدرناش نبعت الطلب. جرّب تاني.");
-      })
-      .catch(function (err) { showErr(cashErr, networkError(err)); })
-      .then(function () {
-        busy = false;
-        setBusy(cashBtn, false);
-      });
-  });
-
-  /* ---------------- method 2: receipt upload ---------------- */
+  /* ---------------- receipt upload ---------------- */
   function pickedFile() {
     return receiptFile.files && receiptFile.files[0];
   }
@@ -319,9 +279,7 @@
     busy = true;
     setBusy(receiptBtn, true, "بنرفع…");
     fetch(API.receipt, { method: "POST", body: body, credentials: "same-origin" })
-      .then(function (res) {
-        return res.json().catch(function () { return {}; });
-      })
+      .then(function (res) { return res.json().catch(function () { return {}; }); })
       .then(function (data) {
         if (data && data.ok) {
           receiptForm.hidden = true;
@@ -330,37 +288,34 @@
         }
         showErr(receiptErr, (data && data.error) || "مقدرناش نستلم الإيصال. جرّب تاني أو ابعته على واتساب.");
       })
-      .catch(function (err) { showErr(receiptErr, networkError(err)); })
+      .catch(function () { showErr(receiptErr, networkError()); })
       .then(function () {
         busy = false;
         setBusy(receiptBtn, false);
       });
   });
 
-  /* ---------------- copy a destination ---------------- */
-  function wireCopy(button, target) {
-    if (!button || !target) return;
-    button.addEventListener("click", function () {
-      var text = (target.textContent || "").trim();
-      if (!text || text === "—" || text.indexOf("هيتبعت") === 0) return;
+  /* ---------------- copy the number ---------------- */
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var text = (vodaNumber.textContent || "").replace(/[^\d]/g, "");
+      if (!text) return;
       var done = function () {
-        button.textContent = "اتنسخ";
-        setTimeout(function () { button.textContent = "نسخ"; }, 1600);
+        copyBtn.textContent = "اتنسخ";
+        setTimeout(function () { copyBtn.textContent = "نسخ"; }, 1600);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { button.textContent = "اختاره بيدك"; });
+        navigator.clipboard.writeText(text).then(done, function () { copyBtn.textContent = "اختاره بيدك"; });
       } else {
         var range = document.createRange();
-        range.selectNodeContents(target);
+        range.selectNodeContents(vodaNumber);
         var sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
-        try { document.execCommand("copy"); done(); } catch (e) { button.textContent = "اختاره بيدك"; }
+        try { document.execCommand("copy"); done(); } catch (e) { copyBtn.textContent = "اختاره بيدك"; }
       }
     });
   }
-  wireCopy(copyBtn, vodaNumber);
-  wireCopy(copyInstaBtn, instaNumber);
 
   /* ---------------- restore an unlocked code on reload ---------------- */
   (function restore() {
