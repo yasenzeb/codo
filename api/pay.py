@@ -67,6 +67,9 @@ PAY_CODES = {
 # ===========================================================================
 VODAFONE_CASH = "01095817701"
 
+# رقم/عنوان إنستاباي (لسه مش متاح). سيبه فاضي وهيظهر للعميل "هيتبعت لك على واتساب".
+INSTAPAY_ADDRESS = ""
+
 OWNER_FALLBACK = "y2776970@gmail.com"
 RECEIPT_TYPES = {
     "image/jpeg": ".jpg",
@@ -92,6 +95,7 @@ def cfg():
             or VODAFONE_CASH
             or ""
         ).strip(),
+        "instapay": (os.environ.get("PAY_INSTAPAY_ADDRESS") or INSTAPAY_ADDRESS or "").strip(),
         "dry_run": (os.environ.get("PAY_DRY_RUN") or "").strip() == "1",
     }
 
@@ -296,6 +300,7 @@ def pay_lookup():
         "badge": entry["badge"],
         "rest_note": entry["rest_note"],
         "vodafone": cfg()["vodafone"],
+        "instapay": cfg()["instapay"],
     })
 
 
@@ -420,4 +425,5 @@ def pay_health():
         "codes": len(PAY_CODES),
         "mail": bool(cfg()["smtp_password"]),
         "vodafone": bool(cfg()["vodafone"]),
+        "instapay": bool(cfg()["instapay"]),
     })
