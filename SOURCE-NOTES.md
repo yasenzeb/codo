@@ -37,3 +37,14 @@ changes below **before** anyone builds from it, or the build will silently reint
    again: the ringtone could never be switched on. The click path now defers its `play()` by
    90 ms (after the cleanup) and both play paths ignore AbortError. The component's source
    project needs the same change; the real fix is to not pause in the effect cleanup.
+
+6. **Payment page** (`pay.html`, `pay.css`, `pay.js`, `api/pay.py`, `pay-vodafone-cash.png`)
+   A standalone payment page with its own link. Nothing on the site links to it and it is
+   `noindex`. A 4-digit code opens the amount and the details; the customer transfers the
+   amount on Vodafone Cash and uploads the receipt, which is mailed to `ORDER_NOTIFY_TO`.
+   Codes live in the same `codo_kv` store as the orders (`pay:codes`), payment moments in
+   `pay:events`, and the admin endpoints (`/api/pay/admin/codes`, `/api/pay/events`,
+   `/api/pay/admin/ping`) read the `X-Codo-Key` header, taken from `PAY_ADMIN_KEY` or
+   `ADMIN_PASSWORD`. Mail reuses `SMTP_USER` / `SMTP_APP_PASSWORD`. `vercel.json` builds
+   `pay.html`, `api/pay.py` and root `*.png`, and routes `/api/pay/*` to the pay function and
+   `/pay` to the page.
