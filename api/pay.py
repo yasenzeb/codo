@@ -11,6 +11,7 @@ Everything the owner still has to supply lives in the two blocks below (PAY_CODE
 VODAFONE_CASH). Nothing else needs touching.
 """
 
+import hmac
 import json
 import os
 import re
@@ -19,11 +20,12 @@ import time
 import threading
 from datetime import datetime, timezone, timedelta
 from email.message import EmailMessage
+from urllib.parse import quote
 
 import requests
 from flask import Flask, jsonify, request
 
-APP_VERSION = "2027-01-01-pay"
+APP_VERSION = "2027-01-02-pay-app"
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # one receipt, under Vercel's 4.5 MB body cap
@@ -182,6 +184,158 @@ def rate_limit(bucket, key, limit, window=3600):
     return count <= limit
 
 
+
+
+# --------------------------------------------------------------------------- codes + events store
+CODES_KEY = "pay:codes"
+EVENTS_KEY = "pay:events"
+EVENTS_KEEP = 60
+
+
+class KV:
+    """The same codo_kv table app.py writes: KV (Upstash) -> Supabase -> nothing."""
+
+    @staticmethod
+    def _sb():
+        url = os.environ.get("SUPABASE_URL")
+        key = os.environ.get("SUPABASE_KEY")
+        if url and key:
+            return url.rstrip("/"), key
+        return None
+
+    @staticmethod
+    def backend():
+        if Store._kv():
+            return "kv"
+        if KV._sb():
+            return "supabase"
+        return "none"
+
+    @staticmethod
+    def _sb_request(method, path, payload=None, prefer=None):
+        sb = KV._sb()
+        if not sb:
+            raise RuntimeError("no supabase")
+        url, key = sb
+        headers = {"apikey": key, "Authorization": "Bearer %s" % key,
+                   "Content-Type": "application/json"}
+        if prefer:
+            headers["Prefer"] = prefer
+        res = requests.request(method, "%s/rest/v1/codo_kv%s" % (url, path),
+                               json=payload, headers=headers, timeout=8)
+        if res.status_code >= 400:
+            raise RuntimeError("supabase http %s" % res.status_code)
+        return res
+
+    @staticmethod
+    def get(key):
+        backend = KV.backend()
+        if backend == "kv":
+            raw = Store.cmd("GET", key)
+        elif backend == "supabase":
+            res = KV._sb_request("GET", "?key=eq.%s&select=value" % quote(str(key), safe=""))
+            rows = res.json() or []
+            raw = rows[0]["value"] if rows else None
+        else:
+            return None
+        if raw is None:
+            return None
+        if isinstance(raw, str):
+            try:
+                return json.loads(raw)
+            except Exception:
+                return raw
+        return raw
+
+    @staticmethod
+    def set(key, value):
+        backend = KV.backend()
+        raw = json.dumps(value, ensure_ascii=False)
+        if backend == "kv":
+            Store.cmd("SET", key, raw)
+        elif backend == "supabase":
+            KV._sb_request("POST", "", {"key": key, "value": raw},
+                           prefer="resolution=merge-duplicates")
+        else:
+            return False
+        return True
+
+
+def load_codes():
+    """Live codes from the store; the hardcoded PAY_CODES above seed the first read."""
+    try:
+        blob = KV.get(CODES_KEY)
+    except Exception:
+        blob = None
+    if isinstance(blob, dict) and isinstance(blob.get("codes"), dict):
+        return blob["codes"]
+    return dict(PAY_CODES)
+
+
+def save_codes(codes):
+    return KV.set(CODES_KEY, {"v": 1, "codes": codes})
+
+
+def log_event(kind, entry, phone=""):
+    """One line per payment moment, for the app's notification poller."""
+    try:
+        blob = KV.get(EVENTS_KEY)
+        if not isinstance(blob, dict):
+            blob = {}
+        seq = int(blob.get("seq") or 0) + 1
+        items = [i for i in (blob.get("items") or []) if isinstance(i, dict)]
+        items.append({
+            "seq": seq,
+            "kind": kind,
+            "code": entry["code"],
+            "service": entry["service"],
+            "now": entry["now"],
+            "total": entry["total"],
+            "phone": phone or "",
+            "at": now_text(),
+        })
+        KV.set(EVENTS_KEY, {"seq": seq, "items": items[-EVENTS_KEEP:]})
+        return seq
+    except Exception:
+        return None
+
+
+def admin_key():
+    return (os.environ.get("PAY_ADMIN_KEY") or os.environ.get("ADMIN_PASSWORD") or "").strip()
+
+
+def admin_gate():
+    """None when the caller may continue, else the (body, status) reply to send back."""
+    if not rate_limit("admin", client_ip(), 90):
+        return jsonify({"ok": False, "error": "محاولات كتير. استنى شوية."}), 429
+    key = admin_key()
+    if not key:
+        return jsonify({"ok": False, "error": "مفتاح الأبلكيشن مش متظبط على السيرفر (PAY_ADMIN_KEY)."}), 503
+    got = (request.headers.get("X-Codo-Key") or request.args.get("key") or "").strip()
+    if not got or not hmac.compare_digest(got, key):
+        return jsonify({"ok": False, "error": "المفتاح غلط."}), 401
+    return None
+
+
+def number(value, fallback=0):
+    try:
+        text = str(value if value is not None else "").replace(",", "").strip()
+        if text == "":
+            return fallback
+        return float(text)
+    except Exception:
+        return fallback
+
+
+def public_codes(codes):
+    out = []
+    for code in sorted(codes.keys()):
+        entry = find_code(code)
+        if entry:
+            out.append(entry)
+    return out
+
+
 # --------------------------------------------------------------------------- helpers
 def clean(value, max_len):
     if value is None:
@@ -218,7 +372,7 @@ def find_code(raw):
     code = re.sub(r"\D", "", clean(raw, 12))
     if len(code) != 4:
         return None
-    entry = PAY_CODES.get(code)
+    entry = load_codes().get(code)
     if not entry:
         return None
     total = entry.get("total") or 0
@@ -285,6 +439,7 @@ def pay_lookup():
     entry = find_code(data.get("code"))
     if not entry:
         return jsonify({"ok": False, "error": "الكود مش مظبوط. راجع الرسالة اللي وصلك وجرّب تاني."})
+    log_event("open", entry)
     return jsonify({
         "ok": True,
         "service": entry["service"],
@@ -337,6 +492,7 @@ def pay_receipt():
         return jsonify({"ok": False, "error": "الرقم مش مظبوط. سيبه فاضي أو اكتبه صح."}), 400
 
     safe_code = entry["code"]
+    log_event("receipt", entry, phone or "")
     filename = "codo-receipt-%s-%s%s" % (safe_code, time.strftime("%Y%m%d-%H%M%S"), ext)
     Store.remember("pay:rcp:%s" % time.strftime("%Y%m%d%H%M%S"), {
         "kind": "receipt", "code": safe_code, "service": entry["service"],
@@ -373,7 +529,85 @@ def pay_health():
     return jsonify({
         "ok": True,
         "version": APP_VERSION,
-        "codes": len(PAY_CODES),
+        "codes": len(load_codes()),
+        "store": KV.backend(),
         "mail": bool(cfg()["smtp_password"]),
         "vodafone": bool(cfg()["vodafone"]),
     })
+
+# --------------------------------------------------------------------------- admin (the phone app)
+@app.route("/api/pay/admin/ping", methods=["GET"])
+def pay_admin_ping():
+    gate = admin_gate()
+    if gate:
+        return gate
+    return jsonify({"ok": True, "version": APP_VERSION, "store": KV.backend(),
+                    "codes": len(load_codes())})
+
+
+@app.route("/api/pay/admin/codes", methods=["GET"])
+def pay_admin_codes():
+    gate = admin_gate()
+    if gate:
+        return gate
+    codes = load_codes()
+    return jsonify({"ok": True, "store": KV.backend(), "codes": public_codes(codes)})
+
+
+@app.route("/api/pay/admin/codes", methods=["POST"])
+def pay_admin_codes_save():
+    gate = admin_gate()
+    if gate:
+        return gate
+    data = request.get_json(silent=True) or {}
+    action = (data.get("action") or "save").strip()
+    code = re.sub(r"\D", "", clean(data.get("code"), 12))
+    if len(code) != 4:
+        return jsonify({"ok": False, "error": "الكود لازم 4 أرقام."}), 400
+    if KV.backend() == "none":
+        return jsonify({"ok": False, "error": "مفيش مخزن متظبط على السيرفر (Supabase)."}), 503
+
+    codes = load_codes()
+    if action == "delete":
+        codes.pop(code, None)
+    else:
+        current = codes.get(code) or {}
+        total = number(data.get("total"), number(current.get("total"), 0))
+        now = number(data.get("now"), number(current.get("now"), 0))
+        rest = number(data.get("rest"), None if data.get("rest") not in ("", None) else None)
+        if data.get("rest") in ("", None):
+            rest = max(total - now, 0)
+        codes[code] = {
+            "service": clean(data.get("service") or current.get("service"), 120) or "خدمة كودو",
+            "details": clean(data.get("details") or current.get("details"), 140),
+            "total": total,
+            "now": now,
+            "rest": rest,
+            "now_label": clean(current.get("now_label"), 40) or "المطلوب دلوقتي",
+            "badge": clean(current.get("badge"), 40) or "دفعة مقدمة",
+            "rest_note": clean(current.get("rest_note"), 200) or "الباقي بيتدفع بعد التسليم.",
+        }
+    if not save_codes(codes):
+        return jsonify({"ok": False, "error": "مش قادر أكتب في المخزن."}), 503
+    return jsonify({"ok": True, "codes": public_codes(load_codes())})
+
+
+@app.route("/api/pay/events", methods=["GET"])
+def pay_events():
+    gate = admin_gate()
+    if gate:
+        return gate
+    try:
+        since = int(request.args.get("since") or 0)
+    except Exception:
+        since = 0
+    try:
+        blob = KV.get(EVENTS_KEY) or {}
+    except Exception:
+        blob = {}
+    if not isinstance(blob, dict):
+        blob = {}
+    seq = int(blob.get("seq") or 0)
+    items = [i for i in (blob.get("items") or [])
+             if isinstance(i, dict) and int(i.get("seq") or 0) > since]
+    return jsonify({"ok": True, "seq": seq, "events": items})
